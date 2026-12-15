@@ -1,0 +1,275 @@
+using Microsoft.EntityFrameworkCore;
+using StrataRise.Application.Common.Interfaces;
+using StrataRise.Domain.Entities.Identity;
+using StrataRise.Domain.Entities.Platform;
+using StrataRise.Domain.Entities.Tenancy;
+using StrataRise.Infrastructure.Security;
+
+namespace StrataRise.Infrastructure.Persistence.Seeders;
+
+/// <summary>
+/// Idempotent Slice 0 database seeder for permissions, demo tenant, companies, roles, and baseline configs.
+/// </summary>
+public static class Slice0DatabaseSeeder
+{
+    public static async Task SeedAsync(
+        AppDbContext dbContext,
+        ITenantContext tenantContext,
+        CancellationToken cancellationToken = default)
+    {
+        var now = DateTimeOffset.UtcNow;
+
+        // 1. Seed Global Permissions Catalog
+        (string Module, string Key, string Desc)[] baselinePermissions =
+        [
+            ("platform-saas", "platform.tenants.manage", "Manage SaaS tenants and plans"),
+            ("platform-saas", "platform.billing.manage", "Manage tenant billing and API entitlements"),
+            ("it-admin", "it.rbac.manage", "Manage roles and permission matrix"),
+            ("it-admin", "it.config.manage", "Manage tenant system configurations"),
+            ("core", "core.dashboard.view", "View Core Employee Portal dashboard"),
+            ("core", "core.approvals.manage", "Approve or reject unified inbox items"),
+            ("core", "core.requests.manage", "Submit and track employee requests"),
+            ("core", "core.settings.manage", "Update user language and theme preferences"),
+            ("hr-payroll", "hrm.employees.manage", "Manage employee master profiles"),
+            ("hr-payroll", "hrm.attendance.manage", "Manage shifts, attendance, and OT"),
+            ("hr-payroll", "hrm.payroll.run", "Calculate and finalize payroll runs"),
+            ("audit", "audit.logs.read", "View immutable system audit logs")
+        ];
+
+        var existingPermissionKeys = await dbContext.Permissions
+            .AsNoTracking()
+            .Select(p => p.PermissionKey)
+            .ToListAsync(cancellationToken);
+
+        foreach (var (module, key, desc) in baselinePermissions)
+        {
+            if (!existingPermissionKeys.Contains(key))
+            {
+                dbContext.Permissions.Add(Permission.Create(module, key, desc));
+            }
+        }
+
+        await dbContext.SaveChangesAsync(cancellationToken);
+
+        // 2. Seed Demo Tenant
+        var demoTenant = await dbContext.Tenants
+            .FirstOrDefaultAsync(t => t.Slug == "stratarise-demo", cancellationToken);
+
+        if (demoTenant is null)
+        {
+            demoTenant = Tenant.Create(
+                slug: "stratarise-demo",
+                name: "StrataRise Enterprise Demo",
+                planCode: "ENTERPRISE",
+                maxEmployees: 500,
+                maxStorageMb: 10240,
+                status: TenantStatus.Active);
+
+            dbContext.Tenants.Add(demoTenant);
+            await dbContext.SaveChangesAsync(cancellationToken);
+        }
+
+        // Bind tenant context inside an explicit transaction so FORCE RLS policies pass
+        await using var transaction = await dbContext.Database.BeginTransactionAsync(cancellationToken);
+        tenantContext.SetTenant(demoTenant.Id);
+
+        // 3. Seed Module Entitlements
+        string[] initialModules = ["platform-saas", "core", "hr-payroll", "it-admin"];
+        var existingModules = await dbContext.TenantModuleEntitlements
+            .AsNoTracking()
+            .Where(m => m.TenantId == demoTenant.Id)
+            .Select(m => m.ModuleKey)
+            .ToListAsync(cancellationToken);
+
+        foreach (var moduleKey in initialModules)
+        {
+            if (!existingModules.Contains(moduleKey))
+            {
+                dbContext.TenantModuleEntitlements.Add(
+                    TenantModuleEntitlement.Create(demoTenant.Id, moduleKey, true, now));
+            }
+        }
+
+        // 4. Seed Default Company & HQ Branch
+        var company = await dbContext.Companies
+            .FirstOrDefaultAsync(c => c.TenantId == demoTenant.Id && c.Code == "SR-HQ", cancellationToken);
+
+        if (company is null)
+        {
+            company = Company.Create(
+                demoTenant.Id,
+                code: "SR-HQ",
+                nameTh: "บริษัท สตราทาไรซ์ จำกัด",
+                nameEn: "StrataRise Co., Ltd.",
+                taxId: "0105569000001",
+                isDefault: true);
+
+            dbContext.Companies.Add(company);
+            await dbContext.SaveChangesAsync(cancellationToken);
+        }
+
+        var hqBranchExists = await dbContext.Branches
+            .AnyAsync(b => b.CompanyId == company.Id && b.Code == "HQ-01", cancellationToken);
+
+        if (!hqBranchExists)
+        {
+            dbContext.Branches.Add(Branch.Create(
+                demoTenant.Id,
+                company.Id,
+                code: "HQ-01",
+                nameTh: "สำนักงานใหญ่",
+                nameEn: "Headquarters",
+                isHq: true));
+        }
+
+        // 5. Seed 6 Default Roles
+        (string Code, string Name)[] defaultRoles =
+        [
+            ("USER", "User"),
+            ("OPERATION", "Operation"),
+            ("HR", "HR"),
+            ("ACCOUNTING", "Accounting"),
+            ("ADMIN", "Admin"),
+            ("IT", "IT")
+        ];
+
+        var existingRoles = await dbContext.Roles
+            .Where(r => r.TenantId == demoTenant.Id)
+            .ToListAsync(cancellationToken);
+
+        foreach (var (code, name) in defaultRoles)
+        {
+            if (existingRoles.All(r => r.Code != code))
+            {
+                var role = Role.Create(demoTenant.Id, code, name, isSystem: true);
+                dbContext.Roles.Add(role);
+                existingRoles.Add(role);
+            }
+        }
+
+        await dbContext.SaveChangesAsync(cancellationToken);
+
+        // Map all baseline permissions to ADMIN role
+        var adminRole = existingRoles.First(r => r.Code == "ADMIN");
+        var allPermissions = await dbContext.Permissions.AsNoTracking().ToListAsync(cancellationToken);
+        var existingAdminPermIds = await dbContext.RolePermissions
+            .AsNoTracking()
+            .Where(rp => rp.RoleId == adminRole.Id)
+            .Select(rp => rp.PermissionId)
+            .ToListAsync(cancellationToken);
+
+        foreach (var perm in allPermissions)
+        {
+            if (!existingAdminPermIds.Contains(perm.Id))
+            {
+                dbContext.RolePermissions.Add(RolePermission.Create(adminRole.Id, perm.Id));
+            }
+        }
+
+        // 6. Seed Platform Admin & Tenant Admin Users
+        var superAdminExists = await dbContext.Users
+            .AnyAsync(u => u.Email == "superadmin@stratarise.local", cancellationToken);
+
+        if (!superAdminExists)
+        {
+            dbContext.Users.Add(User.Create(
+                tenantId: null,
+                email: "superadmin@stratarise.local",
+                passwordHash: HashPassword("StrataRise!Dev2026"),
+                displayName: "Platform SuperAdmin",
+                userType: UserType.PlatformAdmin));
+        }
+
+        var tenantAdmin = await dbContext.Users
+            .FirstOrDefaultAsync(u => u.Email == "admin@stratarise.local", cancellationToken);
+
+        if (tenantAdmin is null)
+        {
+            tenantAdmin = User.Create(
+                tenantId: demoTenant.Id,
+                email: "admin@stratarise.local",
+                passwordHash: HashPassword("StrataRise!Dev2026"),
+                displayName: "Demo Tenant Admin",
+                userType: UserType.TenantUser);
+
+            dbContext.Users.Add(tenantAdmin);
+            await dbContext.SaveChangesAsync(cancellationToken);
+        }
+
+        var adminUserRoleExists = await dbContext.UserRoles
+            .AnyAsync(ur => ur.TenantId == demoTenant.Id && ur.UserId == tenantAdmin.Id && ur.RoleId == adminRole.Id, cancellationToken);
+
+        if (!adminUserRoleExists)
+        {
+            dbContext.UserRoles.Add(UserRole.Create(demoTenant.Id, tenantAdmin.Id, adminRole.Id, company.Id));
+        }
+
+        // 7. Seed Baseline System Configs & Document Sequences
+        var hasTimeoutConfig = await dbContext.SystemConfigs
+            .AnyAsync(c => c.TenantId == demoTenant.Id && c.ConfigKey == "auth.session_timeout_minutes", cancellationToken);
+
+        if (!hasTimeoutConfig)
+        {
+            dbContext.SystemConfigs.Add(SystemConfig.Create(
+                demoTenant.Id,
+                company.Id,
+                "auth.session_timeout_minutes",
+                "{\"minutes\": 480}",
+                now));
+        }
+
+        var hasPageSizeConfig = await dbContext.SystemConfigs
+            .AnyAsync(c => c.TenantId == demoTenant.Id && c.ConfigKey == "pagination.default_page_size", cancellationToken);
+
+        if (!hasPageSizeConfig)
+        {
+            dbContext.SystemConfigs.Add(SystemConfig.Create(
+                demoTenant.Id,
+                company.Id,
+                "pagination.default_page_size",
+                "{\"size\": 20}",
+                now));
+        }
+
+        var hasEmpSeq = await dbContext.DocumentSequences
+            .AnyAsync(s => s.TenantId == demoTenant.Id && s.CompanyId == company.Id && s.DocType == "EMP", cancellationToken);
+
+        if (!hasEmpSeq)
+        {
+            dbContext.DocumentSequences.Add(DocumentSequence.Create(demoTenant.Id, company.Id, "EMP", "EMP"));
+        }
+
+        var hasReqSeq = await dbContext.DocumentSequences
+            .AnyAsync(s => s.TenantId == demoTenant.Id && s.CompanyId == company.Id && s.DocType == "REQ", cancellationToken);
+
+        if (!hasReqSeq)
+        {
+            dbContext.DocumentSequences.Add(DocumentSequence.Create(demoTenant.Id, company.Id, "REQ", "REQ"));
+        }
+
+        var seedAuditExists = await dbContext.AuditLogs
+            .AnyAsync(a => a.TenantId == demoTenant.Id && a.Action == "SLICE0_SEED", cancellationToken);
+
+        if (!seedAuditExists)
+        {
+            dbContext.AuditLogs.Add(AuditLog.Create(
+                demoTenant.Id,
+                tenantAdmin.Id,
+                "slice0-bootstrap",
+                "platform-saas",
+                "Tenant",
+                demoTenant.Id,
+                "SLICE0_SEED",
+                newValuesJson: "{\"slug\": \"stratarise-demo\"}"));
+        }
+
+        await dbContext.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+        tenantContext.SetTenant(null);
+    }
+
+    private static string HashPassword(string password)
+    {
+        return new Pbkdf2PasswordHasher().Hash(password);
+    }
+}

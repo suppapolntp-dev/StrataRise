@@ -1,0 +1,23 @@
+using Microsoft.Extensions.DependencyInjection;
+using StrataRise.Application.Features.Auth;
+using StrataRise.Application.Features.Platform;
+using StrataRise.Application.Features.Rbac;
+using StrataRise.Application.Features.SystemConfigs;
+
+namespace StrataRise.Application;
+
+/// <summary>
+/// Registers Application layer services.
+/// </summary>
+public static class DependencyInjection
+{
+    public static IServiceCollection AddApplication(this IServiceCollection services)
+    {
+        services.AddScoped<AuthService>();
+        services.AddScoped<PlatformOverviewService>();
+        services.AddScoped<PlatformManagementService>();
+        services.AddScoped<RbacService>();
+        services.AddScoped<SystemConfigService>();
+        return services;
+    }
+}

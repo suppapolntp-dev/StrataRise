@@ -1,0 +1,12 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/StrataRise.Application/StrataRise.Application.csproj" />
+    <Project Path="src/StrataRise.Domain/StrataRise.Domain.csproj" />
+    <Project Path="src/StrataRise.Infrastructure/StrataRise.Infrastructure.csproj" />
+    <Project Path="src/StrataRise.WebApi/StrataRise.WebApi.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/StrataRise.IntegrationTests/StrataRise.IntegrationTests.csproj" />
+    <Project Path="tests/StrataRise.UnitTests/StrataRise.UnitTests.csproj" />
+  </Folder>
+</Solution>

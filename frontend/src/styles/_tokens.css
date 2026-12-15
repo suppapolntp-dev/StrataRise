@@ -1,0 +1,37 @@
+:root {
+  /* 60-30-10 Monochrome Light Mode Baseline */
+  --bg-canvas: #ffffff;
+  --bg-surface: #f8fafc;
+  --bg-surface-elevated: #ffffff;
+  --border-subtle: #e2e8f0;
+  --border-strong: #cbd5e1;
+
+  --text-primary: #0f172a;
+  --text-secondary: #475569;
+  --text-muted: #64748b;
+
+  /* Monochrome Action Tokens */
+  --action-primary-bg: #0f172a;
+  --action-primary-fg: #ffffff;
+  --action-primary-hover: #1e293b;
+  --action-secondary-bg: #ffffff;
+  --action-secondary-fg: #0f172a;
+  --action-secondary-border: #cbd5e1;
+
+  /* Semantic Status Dots (No Badge Policy) */
+  --status-success: #16a34a;
+  --status-warning: #d97706;
+  --status-danger: #dc2626;
+  --status-neutral: #64748b;
+
+  /* Spacing & Radius (8pt Grid) */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+}

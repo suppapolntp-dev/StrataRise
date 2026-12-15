@@ -1,0 +1,27 @@
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.status-dot {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  vertical-align: middle;
+}
+
+.status-dot--success {
+  background-color: var(--status-success);
+}
+
+.status-dot--warning {
+  background-color: var(--status-warning);
+}
+
+.status-dot--danger {
+  background-color: var(--status-danger);
+}
+
+.status-dot--neutral {
+  background-color: var(--status-neutral);
+}
