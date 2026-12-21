@@ -52,4 +52,23 @@ public sealed class DocumentSequence : TenantScopedEntity
         Touch();
         return LastNumber;
     }
+
+    public void UpdateFormat(string prefix, string dateFormat)
+    {
+        if (string.IsNullOrWhiteSpace(prefix))
+        {
+            throw new DomainException("Prefix is required.");
+        }
+
+        Prefix = prefix.Trim().ToUpperInvariant();
+        DateFormat = string.IsNullOrWhiteSpace(dateFormat) ? "yyyyMM" : dateFormat.Trim();
+        Version++;
+        Touch();
+    }
+
+    public string FormatNumber(long number, DateTimeOffset issuedAtUtc)
+    {
+        var datePart = issuedAtUtc.ToString(DateFormat, System.Globalization.CultureInfo.InvariantCulture);
+        return $"{Prefix}-{datePart}-{number:D4}";
+    }
 }

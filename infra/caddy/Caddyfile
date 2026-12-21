@@ -1,0 +1,21 @@
+# StrataRise Local Dev Reverse Proxy (TLS Termination)
+# Uses Caddy's built-in local CA (`tls internal`) so zero host tools are required.
+# Optional: export Caddy's root cert into Windows Trust Store once to remove browser warnings:
+#   docker cp stratarise-caddy:/data/caddy/pki/authorities/local/root.crt ./caddy-root.crt
+#   certutil -addstore -f "ROOT" ./caddy-root.crt
+
+https://localhost, https://app.stratarise.localhost {
+	tls internal
+
+	# Backend API (.NET Web API inside Docker network)
+	handle /api/* {
+		reverse_proxy backend:8080 {
+			header_up X-Forwarded-Proto https
+		}
+	}
+
+	# Angular Dev Server (running on host via `npm start`)
+	handle {
+		reverse_proxy host.docker.internal:4200
+	}
+}

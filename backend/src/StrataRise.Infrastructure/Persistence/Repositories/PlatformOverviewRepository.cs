@@ -20,68 +20,79 @@ public sealed class PlatformOverviewRepository : IPlatformOverviewRepository
 
     public async Task<PlatformOverviewViewModel> GetOverviewAsync(CancellationToken cancellationToken = default)
     {
-        var tenants = await _dbContext.Tenants
-            .AsNoTracking()
-            .OrderBy(t => t.CreatedAt)
-            .Select(t => new
-            {
-                t.Id,
-                t.Slug,
-                t.Name,
-                t.Status,
-                t.PlanCode,
-                t.MaxEmployees
-            })
-            .ToListAsync(cancellationToken);
+        var previousTenant = _tenantContext.CurrentTenantId;
+        var previousCompany = _tenantContext.CurrentCompanyId;
+        var previousBranch = _tenantContext.CurrentBranchId;
+        var previousUser = _tenantContext.CurrentUserId;
 
-        var totalPermissions = await _dbContext.Permissions
-            .AsNoTracking()
-            .CountAsync(cancellationToken);
-
-        var tenantSummaries = new List<TenantSummaryViewModel>();
-        var totalRoles = 0;
-        var totalActiveConfigs = 0;
-
-        foreach (var tenant in tenants)
+        try
         {
-            // Scope RLS context per tenant for accurate cross-tenant platform summary
-            _tenantContext.SetTenant(tenant.Id);
+            _tenantContext.SetTenant(null, null, null, previousUser);
 
-            var modules = await _dbContext.TenantModuleEntitlements
+            var tenants = await _dbContext.Tenants
                 .AsNoTracking()
-                .Where(m => m.TenantId == tenant.Id)
-                .OrderBy(m => m.ModuleKey)
-                .Select(m => new ModuleEntitlementViewModel(m.ModuleKey, m.IsEnabled, m.EffectiveFrom))
+                .OrderBy(t => t.CreatedAt)
+                .Select(t => new
+                {
+                    t.Id,
+                    t.Slug,
+                    t.Name,
+                    t.Status,
+                    t.PlanCode,
+                    t.MaxEmployees
+                })
                 .ToListAsync(cancellationToken);
 
-            var tenantRolesCount = await _dbContext.Roles
+            var totalPermissions = await _dbContext.Permissions
                 .AsNoTracking()
-                .CountAsync(r => r.TenantId == tenant.Id, cancellationToken);
+                .CountAsync(cancellationToken);
 
-            var tenantConfigsCount = await _dbContext.SystemConfigs
-                .AsNoTracking()
-                .CountAsync(c => c.TenantId == tenant.Id, cancellationToken);
+            var tenantSummaries = new List<TenantSummaryViewModel>();
+            var totalRoles = 0;
+            var totalActiveConfigs = 0;
 
-            totalRoles += tenantRolesCount;
-            totalActiveConfigs += tenantConfigsCount;
+            foreach (var tenant in tenants)
+            {
+                _tenantContext.SetTenant(tenant.Id, null, null, previousUser);
 
-            tenantSummaries.Add(new TenantSummaryViewModel(
-                tenant.Id,
-                tenant.Slug,
-                tenant.Name,
-                tenant.Status,
-                tenant.PlanCode,
-                tenant.MaxEmployees,
-                modules));
+                var modules = await _dbContext.TenantModuleEntitlements
+                    .AsNoTracking()
+                    .Where(m => m.TenantId == tenant.Id)
+                    .OrderBy(m => m.ModuleKey)
+                    .Select(m => new ModuleEntitlementViewModel(m.ModuleKey, m.IsEnabled, m.EffectiveFrom))
+                    .ToListAsync(cancellationToken);
+
+                var tenantRolesCount = await _dbContext.Roles
+                    .AsNoTracking()
+                    .CountAsync(r => r.TenantId == tenant.Id, cancellationToken);
+
+                var tenantConfigsCount = await _dbContext.SystemConfigs
+                    .AsNoTracking()
+                    .CountAsync(c => c.TenantId == tenant.Id, cancellationToken);
+
+                totalRoles += tenantRolesCount;
+                totalActiveConfigs += tenantConfigsCount;
+
+                tenantSummaries.Add(new TenantSummaryViewModel(
+                    tenant.Id,
+                    tenant.Slug,
+                    tenant.Name,
+                    tenant.Status,
+                    tenant.PlanCode,
+                    tenant.MaxEmployees,
+                    modules));
+            }
+
+            return new PlatformOverviewViewModel(
+                tenants.Count,
+                totalPermissions,
+                totalRoles,
+                totalActiveConfigs,
+                tenantSummaries);
         }
-
-        _tenantContext.SetTenant(null);
-
-        return new PlatformOverviewViewModel(
-            tenants.Count,
-            totalPermissions,
-            totalRoles,
-            totalActiveConfigs,
-            tenantSummaries);
+        finally
+        {
+            _tenantContext.SetTenant(previousTenant, previousCompany, previousBranch, previousUser);
+        }
     }
 }

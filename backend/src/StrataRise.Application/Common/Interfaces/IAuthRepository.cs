@@ -37,4 +37,26 @@ public interface IAuthRepository
     Task RevokeSessionAsync(
         Guid sessionId,
         CancellationToken cancellationToken = default);
+
+    Task<bool> RevokeUserSessionAsync(
+        Guid userId,
+        Guid sessionId,
+        CancellationToken cancellationToken = default);
+
+    Task<IReadOnlyList<ActiveSessionViewModel>> GetActiveSessionsAsync(
+        Guid userId,
+        Guid currentSessionId,
+        CancellationToken cancellationToken = default);
+
+    Task ChangePasswordAsync(
+        Guid userId,
+        Guid currentSessionId,
+        string currentPassword,
+        string newPassword,
+        CancellationToken cancellationToken = default);
+
+    Task<bool> IsModuleEnabledAsync(
+        Guid tenantId,
+        string moduleKey,
+        CancellationToken cancellationToken = default);
 }

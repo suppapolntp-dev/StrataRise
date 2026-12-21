@@ -13,5 +13,42 @@ public sealed record PermissionViewModel(
     string PermissionKey,
     string Description);
 
+public sealed record CreateRoleRequestViewModel(
+    string Code,
+    string Name);
+
+public sealed record UpdateRoleRequestViewModel(
+    string Name);
+
 public sealed record UpdateRolePermissionsRequestViewModel(
     IReadOnlyList<string> PermissionKeys);
+
+public sealed record TenantUserViewModel(
+    Guid Id,
+    string Email,
+    string DisplayName,
+    string UserType,
+    string Status,
+    DateTimeOffset? LastLoginAt,
+    IReadOnlyList<UserRoleAssignmentViewModel> Roles);
+
+public sealed record UserRoleAssignmentViewModel(
+    Guid Id,
+    Guid RoleId,
+    string RoleCode,
+    string RoleName,
+    Guid? CompanyId,
+    Guid? BranchId);
+
+public sealed record CreateTenantUserRequestViewModel(
+    string Email,
+    string Password,
+    string DisplayName,
+    Guid? RoleId = null,
+    Guid? CompanyId = null,
+    Guid? BranchId = null);
+
+public sealed record AssignUserRoleRequestViewModel(
+    Guid RoleId,
+    Guid? CompanyId = null,
+    Guid? BranchId = null);

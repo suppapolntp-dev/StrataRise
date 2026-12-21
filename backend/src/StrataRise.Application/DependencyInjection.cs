@@ -1,5 +1,9 @@
 using Microsoft.Extensions.DependencyInjection;
+using StrataRise.Application.Features.AuditLogs;
 using StrataRise.Application.Features.Auth;
+using StrataRise.Application.Features.DocumentSequences;
+using StrataRise.Application.Features.Integrations;
+using StrataRise.Application.Features.Organizations;
 using StrataRise.Application.Features.Platform;
 using StrataRise.Application.Features.Rbac;
 using StrataRise.Application.Features.SystemConfigs;
@@ -16,8 +20,12 @@ public static class DependencyInjection
         services.AddScoped<AuthService>();
         services.AddScoped<PlatformOverviewService>();
         services.AddScoped<PlatformManagementService>();
+        services.AddScoped<OrganizationService>();
         services.AddScoped<RbacService>();
         services.AddScoped<SystemConfigService>();
+        services.AddScoped<DocumentSequenceService>();
+        services.AddScoped<IntegrationService>();
+        services.AddScoped<AuditLogService>();
         return services;
     }
 }

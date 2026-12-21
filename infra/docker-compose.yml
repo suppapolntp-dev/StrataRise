@@ -1,7 +1,9 @@
+name: stratarise
+
 services:
   postgres:
     image: postgres:17-alpine
-    container_name: stratarise-postgres
+    container_name: stratarise-db
     restart: unless-stopped
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-stratarise}
@@ -17,12 +19,14 @@ services:
       interval: 5s
       timeout: 5s
       retries: 5
+    networks:
+      - stratarise_net
 
   backend:
     build:
       context: ../backend
       dockerfile: Dockerfile
-    container_name: stratarise-backend
+    container_name: stratarise-api
     restart: unless-stopped
     depends_on:
       postgres:
@@ -34,10 +38,47 @@ services:
       APP_NAME: StrataRise
       API_PREFIX: /api/v1
       DEFAULT_PAGE_SIZE: 20
-      CORS_ORIGINS: http://localhost:4200
+      CORS_ORIGINS: http://localhost:4200,https://localhost,https://app.stratarise.localhost
+      KNOWN_PROXY_IPS: 172.28.0.10
       DATABASE_URL: Host=postgres;Port=5432;Database=stratarise;Username=app_runtime;Password=stratarise_runtime_dev
       DATABASE_MIGRATOR_URL: Host=postgres;Port=5432;Database=stratarise;Username=app_migrator;Password=stratarise_migrator_dev
       RUN_MIGRATIONS_ON_STARTUP: "true"
+      SESSION_COOKIE_NAME: StrataRise.Sid
+      CSRF_COOKIE_NAME: XSRF-TOKEN
+      SESSION_DURATION_MINUTES: "480"
+      ABSOLUTE_SESSION_MAX_MINUTES: "720"
+      LOGIN_RATE_LIMIT_PER_MINUTE: "20"
+      ALLOW_DEMO_SEED_IN_PRODUCTION: "false"
+    networks:
+      - stratarise_net
+
+  caddy:
+    image: caddy:2-alpine
+    container_name: stratarise-caddy
+    restart: unless-stopped
+    depends_on:
+      - backend
+    ports:
+      - "80:80"
+      - "443:443"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - ./caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - stratarise_caddy_data:/data
+      - stratarise_caddy_config:/config
+    networks:
+      stratarise_net:
+        ipv4_address: 172.28.0.10
+
+networks:
+  stratarise_net:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.28.0.0/24
 
 volumes:
   stratarise_pgdata:
+  stratarise_caddy_data:
+  stratarise_caddy_config:

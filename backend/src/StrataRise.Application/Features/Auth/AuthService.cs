@@ -71,4 +71,44 @@ public sealed class AuthService
     {
         return _authRepository.RevokeSessionAsync(sessionId, cancellationToken);
     }
+
+    public Task<IReadOnlyList<ActiveSessionViewModel>> GetActiveSessionsAsync(
+        Guid userId,
+        Guid currentSessionId,
+        CancellationToken cancellationToken = default)
+    {
+        return _authRepository.GetActiveSessionsAsync(userId, currentSessionId, cancellationToken);
+    }
+
+    public Task<bool> RevokeUserSessionAsync(
+        Guid userId,
+        Guid sessionId,
+        CancellationToken cancellationToken = default)
+    {
+        return _authRepository.RevokeUserSessionAsync(userId, sessionId, cancellationToken);
+    }
+
+    public Task ChangePasswordAsync(
+        Guid userId,
+        Guid currentSessionId,
+        ChangePasswordRequestViewModel request,
+        CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrWhiteSpace(request.CurrentPassword) || string.IsNullOrWhiteSpace(request.NewPassword))
+        {
+            throw new DomainException("Current password and new password are required.");
+        }
+
+        if (request.NewPassword.Trim().Length < 8)
+        {
+            throw new DomainException("New password must be at least 8 characters.");
+        }
+
+        return _authRepository.ChangePasswordAsync(
+            userId,
+            currentSessionId,
+            request.CurrentPassword,
+            request.NewPassword,
+            cancellationToken);
+    }
 }

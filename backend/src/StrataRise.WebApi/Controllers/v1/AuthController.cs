@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.Extensions.Options;
 using StrataRise.Application.Features.Auth;
 using StrataRise.Infrastructure.Options;
@@ -21,6 +22,7 @@ public sealed class AuthController : ControllerBase
 
     [HttpPost("login")]
     [AllowAnonymous]
+    [EnableRateLimiting("AuthLogin")]
     public async Task<ActionResult<AuthMeViewModel>> Login(
         [FromBody] LoginRequestViewModel request,
         CancellationToken cancellationToken)
@@ -35,7 +37,7 @@ public sealed class AuthController : ControllerBase
             {
                 Status = StatusCodes.Status401Unauthorized,
                 Title = "Invalid Credentials",
-                Detail = "Email or password is incorrect.",
+                Detail = "Email or password is incorrect, or account/tenant is inactive.",
                 Instance = HttpContext.Request.Path
             });
         }
@@ -92,15 +94,56 @@ public sealed class AuthController : ControllerBase
         return Ok(new { expiresAt = newExpiresAt });
     }
 
+    [HttpGet("sessions")]
+    [Authorize]
+    public async Task<ActionResult<IReadOnlyList<ActiveSessionViewModel>>> GetActiveSessions(
+        CancellationToken cancellationToken)
+    {
+        var userId = GetGuidClaim("sub");
+        var sessionId = GetGuidClaim("session_id");
+        var sessions = await _authService.GetActiveSessionsAsync(userId, sessionId, cancellationToken);
+        return Ok(sessions);
+    }
+
+    [HttpDelete("sessions/{targetSessionId:guid}")]
+    [Authorize]
+    public async Task<IActionResult> RevokeSession(Guid targetSessionId, CancellationToken cancellationToken)
+    {
+        var userId = GetGuidClaim("sub");
+        var revoked = await _authService.RevokeUserSessionAsync(userId, targetSessionId, cancellationToken);
+        if (!revoked)
+        {
+            return NotFound();
+        }
+
+        var currentSessionId = GetGuidClaim("session_id");
+        if (targetSessionId == currentSessionId)
+        {
+            DeleteAuthCookies();
+        }
+
+        return NoContent();
+    }
+
+    [HttpPost("change-password")]
+    [Authorize]
+    public async Task<IActionResult> ChangePassword(
+        [FromBody] ChangePasswordRequestViewModel request,
+        CancellationToken cancellationToken)
+    {
+        var userId = GetGuidClaim("sub");
+        var sessionId = GetGuidClaim("session_id");
+        await _authService.ChangePasswordAsync(userId, sessionId, request, cancellationToken);
+        return NoContent();
+    }
+
     [HttpPost("logout")]
     [Authorize]
     public async Task<IActionResult> Logout(CancellationToken cancellationToken)
     {
         var sessionId = GetGuidClaim("session_id");
         await _authService.LogoutAsync(sessionId, cancellationToken);
-
-        Response.Cookies.Delete(_settings.SessionCookieName, new CookieOptions { Path = "/" });
-        Response.Cookies.Delete(_settings.CsrfCookieName, new CookieOptions { Path = "/" });
+        DeleteAuthCookies();
         return NoContent();
     }
 
@@ -124,6 +167,27 @@ public sealed class AuthController : ControllerBase
             SameSite = SameSiteMode.Strict,
             Path = "/",
             Expires = expiresAt
+        });
+    }
+
+    private void DeleteAuthCookies()
+    {
+        var isHttps = Request.IsHttps;
+
+        Response.Cookies.Delete(_settings.SessionCookieName, new CookieOptions
+        {
+            HttpOnly = true,
+            Secure = isHttps,
+            SameSite = SameSiteMode.Strict,
+            Path = "/"
+        });
+
+        Response.Cookies.Delete(_settings.CsrfCookieName, new CookieOptions
+        {
+            HttpOnly = false,
+            Secure = isHttps,
+            SameSite = SameSiteMode.Strict,
+            Path = "/"
         });
     }
 

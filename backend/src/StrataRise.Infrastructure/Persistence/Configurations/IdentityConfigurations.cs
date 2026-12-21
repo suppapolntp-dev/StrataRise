@@ -10,7 +10,10 @@ public sealed class UserConfiguration : IEntityTypeConfiguration<User>
     public void Configure(EntityTypeBuilder<User> builder)
     {
         builder.ToTable("users", t =>
-            t.HasCheckConstraint("ck_users_user_type", "user_type IN ('PLATFORM_ADMIN', 'TENANT_USER')"));
+        {
+            t.HasCheckConstraint("ck_users_user_type", "user_type IN ('PLATFORM_ADMIN', 'TENANT_USER')");
+            t.HasCheckConstraint("ck_users_status", "status IN ('ACTIVE', 'SUSPENDED', 'LOCKED')");
+        });
 
         builder.ConfigureBaseColumns();
 

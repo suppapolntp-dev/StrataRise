@@ -36,6 +36,9 @@ public sealed class AppDbContext : DbContext, IAppDbContext
     public DbSet<SystemConfig> SystemConfigs => Set<SystemConfig>();
     public DbSet<DocumentSequence> DocumentSequences => Set<DocumentSequence>();
     public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
+    public DbSet<TenantApiKey> TenantApiKeys => Set<TenantApiKey>();
+    public DbSet<TenantWebhook> TenantWebhooks => Set<TenantWebhook>();
+    public DbSet<SaasInvoice> SaasInvoices => Set<SaasInvoice>();
 
     public Task<bool> CanConnectAsync(CancellationToken cancellationToken = default)
     {
@@ -67,6 +70,14 @@ public sealed class AppDbContext : DbContext, IAppDbContext
         modelBuilder.Entity<SystemConfig>().HasQueryFilter(e =>
             !e.IsDeleted && (!_tenantContext.CurrentTenantId.HasValue || e.TenantId == _tenantContext.CurrentTenantId.Value));
         modelBuilder.Entity<DocumentSequence>().HasQueryFilter(e =>
+            !e.IsDeleted && (!_tenantContext.CurrentTenantId.HasValue || e.TenantId == _tenantContext.CurrentTenantId.Value));
+        modelBuilder.Entity<TenantApiKey>().HasQueryFilter(e =>
+            !e.IsDeleted && (!_tenantContext.CurrentTenantId.HasValue || e.TenantId == _tenantContext.CurrentTenantId.Value));
+        modelBuilder.Entity<TenantWebhook>().HasQueryFilter(e =>
+            !e.IsDeleted && (!_tenantContext.CurrentTenantId.HasValue || e.TenantId == _tenantContext.CurrentTenantId.Value));
+        modelBuilder.Entity<SaasInvoice>().HasQueryFilter(e =>
+            !e.IsDeleted && (!_tenantContext.CurrentTenantId.HasValue || e.TenantId == _tenantContext.CurrentTenantId.Value));
+        modelBuilder.Entity<AuditLog>().HasQueryFilter(e =>
             !e.IsDeleted && (!_tenantContext.CurrentTenantId.HasValue || e.TenantId == _tenantContext.CurrentTenantId.Value));
     }
 }

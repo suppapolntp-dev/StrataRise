@@ -1,14 +1,20 @@
 using System.Text.Json;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 using StrataRise.Domain.Common;
 
 namespace StrataRise.WebApi.Middleware;
 
 /// <summary>
-/// Catches unhandled exceptions and returns RFC 7807 ProblemDetails.
+/// Catches unhandled exceptions and returns RFC 7807 ProblemDetails in camelCase.
 /// </summary>
 public sealed class GlobalExceptionMiddleware
 {
+    private static readonly JsonSerializerOptions JsonOptions = new()
+    {
+        PropertyNamingPolicy = JsonNamingPolicy.CamelCase
+    };
+
     private readonly RequestDelegate _next;
     private readonly ILogger<GlobalExceptionMiddleware> _logger;
     private readonly IHostEnvironment _environment;
@@ -46,14 +52,28 @@ public sealed class GlobalExceptionMiddleware
                 StatusCodes.Status400BadRequest,
                 "Domain Rule Violation",
                 domainEx.Message),
-            UnauthorizedAccessException => (
+            ArgumentException argEx => (
+                StatusCodes.Status400BadRequest,
+                "Invalid Request",
+                argEx.Message),
+            UnauthorizedAccessException unauthorizedEx => (
                 StatusCodes.Status401Unauthorized,
                 "Unauthorized",
-                "Authentication is required to access this resource."),
+                string.IsNullOrWhiteSpace(unauthorizedEx.Message)
+                    ? "Authentication is required to access this resource."
+                    : unauthorizedEx.Message),
             KeyNotFoundException => (
                 StatusCodes.Status404NotFound,
                 "Resource Not Found",
                 exception.Message),
+            DbUpdateConcurrencyException => (
+                StatusCodes.Status409Conflict,
+                "Concurrency Conflict",
+                "The resource was modified by another request. Please refresh and try again."),
+            InvalidOperationException invalidOpEx => (
+                StatusCodes.Status409Conflict,
+                "Conflict",
+                invalidOpEx.Message),
             _ => (
                 StatusCodes.Status500InternalServerError,
                 "Internal Server Error",
@@ -79,6 +99,6 @@ public sealed class GlobalExceptionMiddleware
 
         context.Response.StatusCode = statusCode;
         context.Response.ContentType = "application/problem+json";
-        await context.Response.WriteAsync(JsonSerializer.Serialize(problem));
+        await context.Response.WriteAsync(JsonSerializer.Serialize(problem, JsonOptions));
     }
 }

@@ -9,6 +9,9 @@ public interface ITenantContext
     Guid? CurrentCompanyId { get; }
     Guid? CurrentBranchId { get; }
     Guid? CurrentUserId { get; }
+    string? CorrelationId { get; }
+    string? IpAddress { get; }
 
     void SetTenant(Guid? tenantId, Guid? companyId = null, Guid? branchId = null, Guid? userId = null);
+    void SetRequestMetadata(string? correlationId, string? ipAddress);
 }

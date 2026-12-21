@@ -10,6 +10,11 @@ namespace StrataRise.WebApi.Middleware;
 public sealed class CsrfValidationMiddleware
 {
     private const string HeaderName = "X-XSRF-TOKEN";
+    private static readonly JsonSerializerOptions JsonOptions = new()
+    {
+        PropertyNamingPolicy = JsonNamingPolicy.CamelCase
+    };
+
     private readonly RequestDelegate _next;
 
     public CsrfValidationMiddleware(RequestDelegate next)
@@ -36,6 +41,9 @@ public sealed class CsrfValidationMiddleware
                 || string.IsNullOrWhiteSpace(headerToken)
                 || !TokenCrypto.FixedTimeEqualsHex(TokenCrypto.Sha256Hex(headerToken), expectedHash))
             {
+                var correlationId = context.Items[CorrelationIdMiddleware.HeaderName]?.ToString()
+                    ?? context.TraceIdentifier;
+
                 var problem = new ProblemDetails
                 {
                     Status = StatusCodes.Status403Forbidden,
@@ -43,10 +51,11 @@ public sealed class CsrfValidationMiddleware
                     Detail = "Missing or invalid X-XSRF-TOKEN header.",
                     Instance = context.Request.Path
                 };
+                problem.Extensions["correlationId"] = correlationId;
 
                 context.Response.StatusCode = StatusCodes.Status403Forbidden;
                 context.Response.ContentType = "application/problem+json";
-                await context.Response.WriteAsync(JsonSerializer.Serialize(problem));
+                await context.Response.WriteAsync(JsonSerializer.Serialize(problem, JsonOptions));
                 return;
             }
         }

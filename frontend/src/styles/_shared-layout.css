@@ -1,7 +1,8 @@
 .sr-page {
   padding: var(--space-6);
-  max-width: 1440px;
+  max-width: var(--content-max-width); /* 17" Desktop Baseline (1440px–1920px) */
   margin: 0 auto;
+  width: 100%;
 }
 
 .sr-card {
@@ -9,4 +10,30 @@
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-md);
   padding: var(--space-4);
+}
+
+/* Safe-area padding helper for iOS notch / home indicator & Android edge-to-edge */
+.sr-safe-bottom {
+  padding-bottom: max(var(--space-4), env(safe-area-inset-bottom));
+}
+
+.sr-table-scroll {
+  width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-x: contain;
+}
+
+/* Tablet & Phone fallback (keeps 17" desktop primary) */
+@media (max-width: 1024px) {
+  .sr-page {
+    padding: var(--space-4);
+  }
+}
+
+@media (max-width: 640px) {
+  .sr-page {
+    padding: var(--space-3);
+    padding-bottom: max(var(--space-4), env(safe-area-inset-bottom));
+  }
 }

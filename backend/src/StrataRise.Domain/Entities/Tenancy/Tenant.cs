@@ -95,4 +95,39 @@ public sealed class Tenant : BaseEntity
         Status = status;
         Touch();
     }
+
+    public void UpdateProfile(string name, string planCode, int maxEmployees, int maxStorageMb, string status)
+    {
+        if (string.IsNullOrWhiteSpace(name))
+        {
+            throw new DomainException("Tenant name is required.");
+        }
+
+        if (string.IsNullOrWhiteSpace(planCode))
+        {
+            throw new DomainException("Tenant plan code is required.");
+        }
+
+        if (!TenantStatus.IsValid(status))
+        {
+            throw new DomainException($"Invalid tenant status '{status}'.");
+        }
+
+        if (maxEmployees <= 0)
+        {
+            throw new DomainException("MaxEmployees must be greater than zero.");
+        }
+
+        if (maxStorageMb <= 0)
+        {
+            throw new DomainException("MaxStorageMb must be greater than zero.");
+        }
+
+        Name = name.Trim();
+        PlanCode = planCode.Trim().ToUpperInvariant();
+        MaxEmployees = maxEmployees;
+        MaxStorageMb = maxStorageMb;
+        Status = status;
+        Touch();
+    }
 }

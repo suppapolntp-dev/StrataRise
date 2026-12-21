@@ -15,17 +15,20 @@ public static class Slice0DatabaseSeeder
     public static async Task SeedAsync(
         AppDbContext dbContext,
         ITenantContext tenantContext,
+        bool includeDemoUsers = true,
         CancellationToken cancellationToken = default)
     {
         var now = DateTimeOffset.UtcNow;
 
-        // 1. Seed Global Permissions Catalog
+        // 1. Seed Global Permissions Catalog (Always safe in any environment)
         (string Module, string Key, string Desc)[] baselinePermissions =
         [
             ("platform-saas", "platform.tenants.manage", "Manage SaaS tenants and plans"),
             ("platform-saas", "platform.billing.manage", "Manage tenant billing and API entitlements"),
-            ("it-admin", "it.rbac.manage", "Manage roles and permission matrix"),
-            ("it-admin", "it.config.manage", "Manage tenant system configurations"),
+            ("it-admin", "it.rbac.manage", "Manage roles, users, and permission matrix"),
+            ("it-admin", "it.config.manage", "Manage tenant system configurations and numbering"),
+            ("it-admin", "it.organizations.manage", "Manage companies and branches"),
+            ("integrations", "integrations.manage", "Manage tenant API keys and webhooks"),
             ("core", "core.dashboard.view", "View Core Employee Portal dashboard"),
             ("core", "core.approvals.manage", "Approve or reject unified inbox items"),
             ("core", "core.requests.manage", "Submit and track employee requests"),
@@ -51,6 +54,11 @@ public static class Slice0DatabaseSeeder
 
         await dbContext.SaveChangesAsync(cancellationToken);
 
+        if (!includeDemoUsers)
+        {
+            return;
+        }
+
         // 2. Seed Demo Tenant
         var demoTenant = await dbContext.Tenants
             .FirstOrDefaultAsync(t => t.Slug == "stratarise-demo", cancellationToken);
@@ -74,7 +82,7 @@ public static class Slice0DatabaseSeeder
         tenantContext.SetTenant(demoTenant.Id);
 
         // 3. Seed Module Entitlements
-        string[] initialModules = ["platform-saas", "core", "hr-payroll", "it-admin"];
+        string[] initialModules = ["core", "hr-payroll", "it-admin", "integrations", "audit"];
         var existingModules = await dbContext.TenantModuleEntitlements
             .AsNoTracking()
             .Where(m => m.TenantId == demoTenant.Id)
@@ -149,16 +157,34 @@ public static class Slice0DatabaseSeeder
 
         await dbContext.SaveChangesAsync(cancellationToken);
 
-        // Map all baseline permissions to ADMIN role
+        // Map ONLY non-platform permissions to tenant ADMIN role (least privilege / no privilege escalation).
         var adminRole = existingRoles.First(r => r.Code == "ADMIN");
-        var allPermissions = await dbContext.Permissions.AsNoTracking().ToListAsync(cancellationToken);
-        var existingAdminPermIds = await dbContext.RolePermissions
+        var tenantPermissions = await dbContext.Permissions
             .AsNoTracking()
-            .Where(rp => rp.RoleId == adminRole.Id)
-            .Select(rp => rp.PermissionId)
+            .Where(p => p.ModuleKey != "platform-saas")
             .ToListAsync(cancellationToken);
 
-        foreach (var perm in allPermissions)
+        var platformPermissionIds = await dbContext.Permissions
+            .AsNoTracking()
+            .Where(p => p.ModuleKey == "platform-saas")
+            .Select(p => p.Id)
+            .ToListAsync(cancellationToken);
+
+        var existingAdminRolePerms = await dbContext.RolePermissions
+            .Where(rp => rp.RoleId == adminRole.Id)
+            .ToListAsync(cancellationToken);
+
+        // Remove any previously over-granted platform-saas permissions from tenant ADMIN.
+        var badPlatformLinks = existingAdminRolePerms
+            .Where(rp => platformPermissionIds.Contains(rp.PermissionId))
+            .ToList();
+        if (badPlatformLinks.Count > 0)
+        {
+            dbContext.RolePermissions.RemoveRange(badPlatformLinks);
+        }
+
+        var existingAdminPermIds = existingAdminRolePerms.Select(rp => rp.PermissionId).ToHashSet();
+        foreach (var perm in tenantPermissions)
         {
             if (!existingAdminPermIds.Contains(perm.Id))
             {

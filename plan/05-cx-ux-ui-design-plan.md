@@ -31,11 +31,21 @@
 
 ## 3. High-Density Layout & 5 Mandatory UI States
 
-### 3.1 Layout Ergonomics (Baseline: หน้าจอ 17 นิ้ว ~1440px–1920px)
-- **Desktop-First 17" Baseline:** เน้นออกแบบสำหรับเว็บที่ใช้งานบนคอมพิวเตอร์หน้าจอ 17 นิ้วทั่วไป (`~1440px–1920px` ที่ Browser Zoom 100%) เป็นหลัก จัด Density พอดีสายตา ไม่มี Horizontal Scroll ที่ไม่ตั้งใจ และรองรับ Responsive บนจอเล็ก (13–14 นิ้ว, Tablet, Mobile)
-- **App Shell:** Fixed Left Sidebar (`240px`) + Top Utility Header (`56px`) พร้อมปุ่ม **`TH | EN` Language Switcher** (Monochrome button ขอบ `1px solid var(--border-subtle)`, ไม่ใช้ Badge Pill) และปุ่ม `API: ON / OFF` Toggle (Status Dot + ข้อความ ห้าม Badge Pill)
+### 3.1 Layout Ergonomics & 3-Layer IA (Baseline: หน้าจอ 17 นิ้ว ~1440px–1920px)
+- **Desktop-First 17" Baseline:** เน้นออกแบบสำหรับเว็บที่ใช้งานบนคอมพิวเตอร์หน้าจอ 17 นิ้วทั่วไป (`~1440px–1920px` ที่ Browser Zoom 100%) เป็นหลัก จัด Density พอดีสายตา ไม่มี Horizontal Scroll ที่ไม่ตั้งใจ และรองรับ Responsive บนจอเล็ก (`1280px–1366px`, Tablet, Mobile)
+- **Multi-Shell & 3-Layer IA (`60+ modules ≠ 60+ menus`, `122 features ≠ 122 sidebar items`):**
+  1. **Zone A (`/public/*`):** ไม่มี Sidebar (`0` เมนู)
+  2. **Layer 1 — Top Navbar App Switcher:** ปุ่ม `⊞ <Workspace> ▾` บน Top Header แยก `Core Portal` และ `Department Workspaces` (กรองด้วย `TenantModuleEntitlement && RBAC`; ถ้าผู้ใช้มีสิทธิ์แค่ `Core` ให้ซ่อนปุ่มสลับ)
+  3. **Layer 2 — Contextual Single Sidebar (`240px ↔ 64px` ตาม 8pt Grid):** แสดงเฉพาะ **`4–9` เมนูหลัก** ของ Workspace ที่เปิดอยู่ (เพดานแข็งไม่เกิน `9` ต่อชั้น, มองเห็นพร้อมกันไม่เกิน `12–15` ลิงก์, ตำแหน่งคงที่รักษา Muscle Memory, **ไม่มี Profile ซ้ำท้าย Sidebar**, **ไม่ใช้ Auto-collapse เด้งหนี**) — ใช้ Component Shell ชุดเดียวทั้ง `CoreShell` และ `DeptShell`
+  4. **Layer 3 — In-Page Underline Tabs & Slide-over Drawer:** ฟีเจอร์ย่อย รายงาน Config Export และ Rule Engine ทั้งหมดถูกดูดซับเข้า `UnderlineTabs` (`3–6` tabs/หน้า) และ Drawer (`480px–640px`)
+- **Top Utility Header (`56px` — 3-Zone Layout):**
+  - **ซ้าย:** `[ ⊞ <Active Workspace> ▾ ]` (App Switcher Grid Popover — ตัด Breadcrumb ซ้ำซ้อนออก)
+  - **กลาง:** `[ ⌕ ค้นหาเมนูหรือพนักงาน... ]` (Plain Search Bar ปกติ, `max-width: 440px`, ค้นข้ามเมนู/พนักงานได้จริง, **ไม่ใช้ `Ctrl+K` Command Palette Modal**)
+  - **ขวา:** `[ ● API: ON ]` (Status Dot + ข้อความ ห้าม Badge Pill — **ต้องตรวจทั้ง Env & RBAC Role Gate:** `APP_CONFIG.enableApiToggle === true && hasPermission('system.api_toggle')` เฉพาะ `PlatformAdmin` / `SuperAdmin` / `IT Admin`) + **`[ Profile ]` Popover** (รวม **Company/Branch Switcher**, **Light/Dark Theme**, **`TH | EN` Language**, Settings, Help และ Sign Out)
+- **URL as Source of Truth (F5 Safe):** สถานะ Workspace, หน้าย่อย และ In-Page Tab ต้องเก็บใน URL (route / query param) เพื่อให้กด `F5` แล้วกลับมาที่แท็บและบริบทเดิมเสมอ
 - **High-Density Table:** แถวสูง `44px–48px`, ข้อความชิดซ้าย, ตัวเลข/เงินชิดขวาพร้อม `.tabular-nums`, แก้ไข/ดูรายละเอียดผ่าน Slide-over Drawer (`480px–640px`)
 - **Dashboard Ergonomics:** 1 KPI Band (การ์ด 3–4 คอลัมน์สมดุล) + 2–3 Active Cards ต่อหน้าจอ แยกข้อมูลลึกเข้า Underline Tabs
+- **Canonical 8 Page Layout Archetypes:** ทุกหน้าต้องเลือกใช้ 1 ใน 8 มาตรฐาน (`1. Overview/Dashboard`, `2. List + Slide-over Drawer`, `3. Split-Pane Master–Detail`, `4. Object/Record Detail`, `5. Document/Transaction Builder`, `6. Board/Calendar/Timeline` *ต้องมีปุ่มสลับ Table View*, `7. Settings/Tree + Form`, `8. Focused Task/Standalone`) ตามรายละเอียดใน [design.md](file:///D:/DevProject/Project/StrataRise/design.md) §2.5
 
 ### 3.2 Mandatory 5 UI States (ต้องมีครบทุกหน้า Data View)
 1. **Default State:** แสดงข้อมูลจริงจาก API Contract อย่างมีลำดับชั้น

@@ -16,7 +16,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261215195733_InitialSlice0Foundation";
+    public override string LastMigrationId => "20261221042055_CompleteSlice0Backend";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -233,6 +233,8 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
 
                 b.ToTable("users", t =>
                     {
+                        t.HasCheckConstraint("ck_users_status", "status IN ('ACTIVE', 'SUSPENDED', 'LOCKED')");
+
                         t.HasCheckConstraint("ck_users_user_type", "user_type IN ('PLATFORM_ADMIN', 'TENANT_USER')");
                     });
             });
@@ -537,6 +539,93 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("document_sequences");
             });
 
+        modelBuilder.Entity("StrataRise.Domain.Entities.Platform.SaasInvoice", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<decimal>("Amount")
+                    .HasColumnType("numeric(18,4)")
+                    .HasColumnName("amount");
+
+                b.Property<DateOnly>("BillingPeriodEnd")
+                    .HasColumnType("date")
+                    .HasColumnName("billing_period_end");
+
+                b.Property<DateOnly>("BillingPeriodStart")
+                    .HasColumnType("date")
+                    .HasColumnName("billing_period_start");
+
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("created_at");
+
+                b.Property<string>("CurrencyCode")
+                    .IsRequired()
+                    .HasMaxLength(3)
+                    .HasColumnType("character varying(3)")
+                    .HasColumnName("currency_code");
+
+                b.Property<DateTimeOffset?>("DeletedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("deleted_at");
+
+                b.Property<DateTimeOffset>("DueDate")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("due_date");
+
+                b.Property<string>("InvoiceNumber")
+                    .IsRequired()
+                    .HasMaxLength(60)
+                    .HasColumnType("character varying(60)")
+                    .HasColumnName("invoice_number");
+
+                b.Property<bool>("IsDeleted")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("boolean")
+                    .HasDefaultValue(false)
+                    .HasColumnName("is_deleted");
+
+                b.Property<DateTimeOffset?>("PaidAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("paid_at");
+
+                b.Property<string>("PlanCode")
+                    .IsRequired()
+                    .HasMaxLength(50)
+                    .HasColumnType("character varying(50)")
+                    .HasColumnName("plan_code");
+
+                b.Property<string>("Status")
+                    .IsRequired()
+                    .HasMaxLength(20)
+                    .HasColumnType("character varying(20)")
+                    .HasColumnName("status");
+
+                b.Property<Guid>("TenantId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("tenant_id");
+
+                b.Property<DateTimeOffset?>("UpdatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("updated_at");
+
+                b.HasKey("Id");
+
+                b.HasIndex("InvoiceNumber")
+                    .IsUnique()
+                    .HasDatabaseName("uq_saas_invoices_number");
+
+                b.HasIndex("TenantId", "Status", "DueDate")
+                    .HasDatabaseName("ix_saas_invoices_tenant_status_due");
+
+                b.ToTable("saas_invoices", t =>
+                    {
+                        t.HasCheckConstraint("ck_saas_invoices_status", "status IN ('ISSUED', 'PAID', 'OVERDUE', 'VOID')");
+                    });
+            });
+
         modelBuilder.Entity("StrataRise.Domain.Entities.Platform.SystemConfig", b =>
             {
                 b.Property<Guid>("Id")
@@ -585,6 +674,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasColumnName("updated_at");
 
                 b.Property<int>("Version")
+                    .IsConcurrencyToken()
                     .ValueGeneratedOnAdd()
                     .HasColumnType("integer")
                     .HasDefaultValue(1)
@@ -597,6 +687,146 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasDatabaseName("uq_system_configs_key_version");
 
                 b.ToTable("system_configs");
+            });
+
+        modelBuilder.Entity("StrataRise.Domain.Entities.Platform.TenantApiKey", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("created_at");
+
+                b.Property<DateTimeOffset?>("DeletedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("deleted_at");
+
+                b.Property<DateTimeOffset?>("ExpiresAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("expires_at");
+
+                b.Property<bool>("IsDeleted")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("boolean")
+                    .HasDefaultValue(false)
+                    .HasColumnName("is_deleted");
+
+                b.Property<string>("KeyHash")
+                    .IsRequired()
+                    .HasMaxLength(128)
+                    .HasColumnType("character varying(128)")
+                    .HasColumnName("key_hash");
+
+                b.Property<string>("KeyPrefix")
+                    .IsRequired()
+                    .HasMaxLength(24)
+                    .HasColumnType("character varying(24)")
+                    .HasColumnName("key_prefix");
+
+                b.Property<DateTimeOffset?>("LastUsedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("last_used_at");
+
+                b.Property<string>("Name")
+                    .IsRequired()
+                    .HasMaxLength(120)
+                    .HasColumnType("character varying(120)")
+                    .HasColumnName("name");
+
+                b.Property<DateTimeOffset?>("RevokedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("revoked_at");
+
+                b.Property<string>("ScopesJson")
+                    .IsRequired()
+                    .HasColumnType("jsonb")
+                    .HasColumnName("scopes");
+
+                b.Property<Guid>("TenantId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("tenant_id");
+
+                b.Property<DateTimeOffset?>("UpdatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("updated_at");
+
+                b.HasKey("Id");
+
+                b.HasIndex("KeyHash")
+                    .IsUnique()
+                    .HasDatabaseName("uq_tenant_api_keys_hash");
+
+                b.HasIndex("TenantId", "KeyPrefix")
+                    .HasDatabaseName("ix_tenant_api_keys_tenant_prefix");
+
+                b.ToTable("tenant_api_keys");
+            });
+
+        modelBuilder.Entity("StrataRise.Domain.Entities.Platform.TenantWebhook", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("created_at");
+
+                b.Property<DateTimeOffset?>("DeletedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("deleted_at");
+
+                b.Property<string>("EndpointUrl")
+                    .IsRequired()
+                    .HasMaxLength(500)
+                    .HasColumnType("character varying(500)")
+                    .HasColumnName("endpoint_url");
+
+                b.Property<string>("EventsJson")
+                    .IsRequired()
+                    .HasColumnType("jsonb")
+                    .HasColumnName("events");
+
+                b.Property<bool>("IsActive")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("boolean")
+                    .HasDefaultValue(true)
+                    .HasColumnName("is_active");
+
+                b.Property<bool>("IsDeleted")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("boolean")
+                    .HasDefaultValue(false)
+                    .HasColumnName("is_deleted");
+
+                b.Property<string>("Name")
+                    .IsRequired()
+                    .HasMaxLength(120)
+                    .HasColumnType("character varying(120)")
+                    .HasColumnName("name");
+
+                b.Property<string>("SecretHash")
+                    .IsRequired()
+                    .HasMaxLength(128)
+                    .HasColumnType("character varying(128)")
+                    .HasColumnName("secret_hash");
+
+                b.Property<Guid>("TenantId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("tenant_id");
+
+                b.Property<DateTimeOffset?>("UpdatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("updated_at");
+
+                b.HasKey("Id");
+
+                b.HasIndex("TenantId", "IsActive")
+                    .HasDatabaseName("ix_tenant_webhooks_tenant_active");
+
+                b.ToTable("tenant_webhooks");
             });
 
         modelBuilder.Entity("StrataRise.Domain.Entities.Tenancy.Branch", b =>
@@ -920,7 +1150,34 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .IsRequired();
             });
 
+        modelBuilder.Entity("StrataRise.Domain.Entities.Platform.SaasInvoice", b =>
+            {
+                b.HasOne("StrataRise.Domain.Entities.Tenancy.Tenant", null)
+                    .WithMany()
+                    .HasForeignKey("TenantId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+            });
+
         modelBuilder.Entity("StrataRise.Domain.Entities.Platform.SystemConfig", b =>
+            {
+                b.HasOne("StrataRise.Domain.Entities.Tenancy.Tenant", null)
+                    .WithMany()
+                    .HasForeignKey("TenantId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("StrataRise.Domain.Entities.Platform.TenantApiKey", b =>
+            {
+                b.HasOne("StrataRise.Domain.Entities.Tenancy.Tenant", null)
+                    .WithMany()
+                    .HasForeignKey("TenantId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("StrataRise.Domain.Entities.Platform.TenantWebhook", b =>
             {
                 b.HasOne("StrataRise.Domain.Entities.Tenancy.Tenant", null)
                     .WithMany()

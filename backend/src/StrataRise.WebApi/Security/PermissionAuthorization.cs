@@ -1,5 +1,9 @@
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Filters;
 using Microsoft.Extensions.Options;
+using StrataRise.Application.Common.Interfaces;
+using StrataRise.Domain.Entities.Identity;
 
 namespace StrataRise.WebApi.Security;
 
@@ -11,6 +15,85 @@ public sealed class RequirePermissionAttribute : AuthorizeAttribute
     public RequirePermissionAttribute(string permissionKey)
     {
         Policy = $"{PolicyPrefix}{permissionKey}";
+    }
+}
+
+[AttributeUsage(AttributeTargets.Class | AttributeTargets.Method)]
+public sealed class RequirePlatformAdminAttribute : AuthorizeAttribute
+{
+    public const string PolicyName = "PlatformAdminOnly";
+
+    public RequirePlatformAdminAttribute()
+    {
+        Policy = PolicyName;
+    }
+}
+
+[AttributeUsage(AttributeTargets.Class | AttributeTargets.Method, AllowMultiple = true)]
+public sealed class RequireModuleAttribute : TypeFilterAttribute
+{
+    public RequireModuleAttribute(string moduleKey)
+        : base(typeof(ModuleEntitlementFilter))
+    {
+        Arguments = [moduleKey];
+    }
+}
+
+public sealed class ModuleEntitlementFilter : IAsyncActionFilter
+{
+    private readonly string _moduleKey;
+    private readonly IAuthRepository _authRepository;
+
+    public ModuleEntitlementFilter(string moduleKey, IAuthRepository authRepository)
+    {
+        _moduleKey = moduleKey;
+        _authRepository = authRepository;
+    }
+
+    public async Task OnActionExecutionAsync(ActionExecutingContext context, ActionExecutionDelegate next)
+    {
+        var user = context.HttpContext.User;
+        if (user.Identity?.IsAuthenticated != true)
+        {
+            context.Result = new UnauthorizedResult();
+            return;
+        }
+
+        if (user.FindFirst("user_type")?.Value == UserType.PlatformAdmin)
+        {
+            await next();
+            return;
+        }
+
+        var tenantClaim = user.FindFirst("tenant_id")?.Value;
+        if (!Guid.TryParse(tenantClaim, out var tenantId))
+        {
+            context.Result = new ObjectResult(new ProblemDetails
+            {
+                Status = StatusCodes.Status403Forbidden,
+                Title = "Module Access Denied",
+                Detail = "An active tenant context is required for this module.",
+                Instance = context.HttpContext.Request.Path
+            })
+            { StatusCode = StatusCodes.Status403Forbidden };
+            return;
+        }
+
+        var isEnabled = await _authRepository.IsModuleEnabledAsync(tenantId, _moduleKey, context.HttpContext.RequestAborted);
+        if (!isEnabled)
+        {
+            context.Result = new ObjectResult(new ProblemDetails
+            {
+                Status = StatusCodes.Status403Forbidden,
+                Title = "Module Not Entitled",
+                Detail = $"Module '{_moduleKey}' is not enabled for this tenant.",
+                Instance = context.HttpContext.Request.Path
+            })
+            { StatusCode = StatusCodes.Status403Forbidden };
+            return;
+        }
+
+        await next();
     }
 }
 

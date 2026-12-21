@@ -96,4 +96,41 @@ public sealed class User : BaseEntity
         LastLoginAt = DateTimeOffset.UtcNow;
         Touch();
     }
+
+    public void ChangePassword(string newPasswordHash)
+    {
+        if (string.IsNullOrWhiteSpace(newPasswordHash))
+        {
+            throw new DomainException("New password hash is required.");
+        }
+
+        PasswordHash = newPasswordHash;
+        Touch();
+    }
+
+    public void ChangeStatus(string status)
+    {
+        if (status is not (UserStatus.Active or UserStatus.Suspended or UserStatus.Locked))
+        {
+            throw new DomainException($"Invalid user status '{status}'.");
+        }
+
+        Status = status;
+        Touch();
+    }
+
+    public void UpdatePreferences(string preferredLang, string preferredTheme)
+    {
+        if (!string.IsNullOrWhiteSpace(preferredLang))
+        {
+            PreferredLang = preferredLang.Trim().ToLowerInvariant();
+        }
+
+        if (!string.IsNullOrWhiteSpace(preferredTheme))
+        {
+            PreferredTheme = preferredTheme.Trim().ToLowerInvariant();
+        }
+
+        Touch();
+    }
 }

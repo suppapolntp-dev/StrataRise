@@ -66,7 +66,12 @@ public static class DotEnvLoader
             "DEFAULT_PAGE_SIZE",
             "SESSION_COOKIE_NAME",
             "CSRF_COOKIE_NAME",
-            "SESSION_DURATION_MINUTES"
+            "SESSION_DURATION_MINUTES",
+            "ABSOLUTE_SESSION_MAX_MINUTES",
+            "LOGIN_RATE_LIMIT_PER_MINUTE",
+            "ALLOW_DEMO_SEED_IN_PRODUCTION",
+            "KNOWN_PROXY_IPS",
+            "LOG_LEVEL"
         ];
 
         foreach (var key in knownKeys)
@@ -93,6 +98,11 @@ public static class DotEnvLoader
             "SESSION_COOKIE_NAME" => $"{AppSettings.SectionName}:{nameof(AppSettings.SessionCookieName)}",
             "CSRF_COOKIE_NAME" => $"{AppSettings.SectionName}:{nameof(AppSettings.CsrfCookieName)}",
             "SESSION_DURATION_MINUTES" => $"{AppSettings.SectionName}:{nameof(AppSettings.SessionDurationMinutes)}",
+            "ABSOLUTE_SESSION_MAX_MINUTES" => $"{AppSettings.SectionName}:{nameof(AppSettings.AbsoluteSessionMaxMinutes)}",
+            "LOGIN_RATE_LIMIT_PER_MINUTE" => $"{AppSettings.SectionName}:{nameof(AppSettings.LoginRateLimitPerMinute)}",
+            "ALLOW_DEMO_SEED_IN_PRODUCTION" => $"{AppSettings.SectionName}:{nameof(AppSettings.AllowDemoSeedInProduction)}",
+            "KNOWN_PROXY_IPS" => $"{AppSettings.SectionName}:{nameof(AppSettings.KnownProxyIps)}",
+            "LOG_LEVEL" => $"{AppSettings.SectionName}:{nameof(AppSettings.LogLevel)}",
             _ => null
         };
 

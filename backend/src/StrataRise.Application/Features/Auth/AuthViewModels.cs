@@ -46,7 +46,22 @@ public sealed record AuthenticatedSessionInfo(
     string Email,
     string UserType,
     Guid? TenantId,
+    string? TenantStatus,
     Guid? ActiveCompanyId,
     Guid? ActiveBranchId,
     string CsrfTokenHash,
     IReadOnlyList<string> Permissions);
+
+public sealed record ChangePasswordRequestViewModel(
+    string CurrentPassword,
+    string NewPassword);
+
+public sealed record ActiveSessionViewModel(
+    Guid Id,
+    Guid? ActiveCompanyId,
+    Guid? ActiveBranchId,
+    string? IpAddress,
+    string? UserAgent,
+    DateTimeOffset CreatedAt,
+    DateTimeOffset ExpiresAt,
+    bool IsCurrent);

@@ -39,4 +39,15 @@ public sealed class Role : TenantScopedEntity
 
         return entity;
     }
+
+    public void Rename(string name)
+    {
+        if (string.IsNullOrWhiteSpace(name))
+        {
+            throw new DomainException("Role name is required.");
+        }
+
+        Name = name.Trim();
+        Touch();
+    }
 }

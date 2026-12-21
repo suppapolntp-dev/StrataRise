@@ -55,4 +55,18 @@ public sealed class Company : TenantScopedEntity
 
         return entity;
     }
+
+    public void Update(string nameTh, string nameEn, string? taxId, bool isDefault)
+    {
+        if (string.IsNullOrWhiteSpace(nameTh) || string.IsNullOrWhiteSpace(nameEn))
+        {
+            throw new DomainException("Company Thai and English names are required.");
+        }
+
+        NameTh = nameTh.Trim();
+        NameEn = nameEn.Trim();
+        TaxId = string.IsNullOrWhiteSpace(taxId) ? null : taxId.Trim();
+        IsDefault = isDefault;
+        Touch();
+    }
 }

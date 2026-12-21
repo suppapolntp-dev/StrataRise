@@ -5,7 +5,8 @@ using StrataRise.Application.Common.Interfaces;
 namespace StrataRise.Infrastructure.Persistence;
 
 /// <summary>
-/// Applies PostgreSQL session variable app.current_tenant_id on commands when a tenant is active.
+/// Applies or clears PostgreSQL session variable app.current_tenant_id on every DB command
+/// so pooled connections never leak a previous tenant's context.
 /// </summary>
 public sealed class TenantRlsConnectionInterceptor : DbCommandInterceptor
 {
@@ -54,44 +55,65 @@ public sealed class TenantRlsConnectionInterceptor : DbCommandInterceptor
         return await base.NonQueryExecutingAsync(command, eventData, result, cancellationToken);
     }
 
+    public override InterceptionResult<object> ScalarExecuting(
+        DbCommand command,
+        CommandEventData eventData,
+        InterceptionResult<object> result)
+    {
+        ApplyTenantSettingSync(command);
+        return base.ScalarExecuting(command, eventData, result);
+    }
+
+    public override async ValueTask<InterceptionResult<object>> ScalarExecutingAsync(
+        DbCommand command,
+        CommandEventData eventData,
+        InterceptionResult<object> result,
+        CancellationToken cancellationToken = default)
+    {
+        await ApplyTenantSettingAsync(command, cancellationToken);
+        return await base.ScalarExecutingAsync(command, eventData, result, cancellationToken);
+    }
+
     private void ApplyTenantSettingSync(DbCommand command)
     {
-        if (!_tenantContext.CurrentTenantId.HasValue || command.Connection is null)
+        if (command.Connection is null || IsRlsConfigCommand(command))
         {
             return;
         }
 
-        if (command.CommandText.Contains("set_config('app.current_tenant_id'", StringComparison.Ordinal))
-        {
-            return;
-        }
+        // Always set or explicitly clear to avoid leaking tenant_id across pooled connections.
+        var tenantValue = _tenantContext.CurrentTenantId?.ToString() ?? string.Empty;
+        var isLocal = command.Transaction is not null;
 
         using var setCmd = command.Connection.CreateCommand();
         setCmd.Transaction = command.Transaction;
         setCmd.CommandText = "SELECT set_config('app.current_tenant_id', @tenantId, @isLocal);";
-        AddParameter(setCmd, "@tenantId", _tenantContext.CurrentTenantId.Value.ToString());
-        AddParameter(setCmd, "@isLocal", command.Transaction is not null);
+        AddParameter(setCmd, "@tenantId", tenantValue);
+        AddParameter(setCmd, "@isLocal", isLocal);
         setCmd.ExecuteNonQuery();
     }
 
     private async Task ApplyTenantSettingAsync(DbCommand command, CancellationToken cancellationToken)
     {
-        if (!_tenantContext.CurrentTenantId.HasValue || command.Connection is null)
+        if (command.Connection is null || IsRlsConfigCommand(command))
         {
             return;
         }
 
-        if (command.CommandText.Contains("set_config('app.current_tenant_id'", StringComparison.Ordinal))
-        {
-            return;
-        }
+        var tenantValue = _tenantContext.CurrentTenantId?.ToString() ?? string.Empty;
+        var isLocal = command.Transaction is not null;
 
         await using var setCmd = command.Connection.CreateCommand();
         setCmd.Transaction = command.Transaction;
         setCmd.CommandText = "SELECT set_config('app.current_tenant_id', @tenantId, @isLocal);";
-        AddParameter(setCmd, "@tenantId", _tenantContext.CurrentTenantId.Value.ToString());
-        AddParameter(setCmd, "@isLocal", command.Transaction is not null);
+        AddParameter(setCmd, "@tenantId", tenantValue);
+        AddParameter(setCmd, "@isLocal", isLocal);
         await setCmd.ExecuteNonQueryAsync(cancellationToken);
+    }
+
+    private static bool IsRlsConfigCommand(DbCommand command)
+    {
+        return command.CommandText.Contains("set_config('app.current_tenant_id'", StringComparison.Ordinal);
     }
 
     private static void AddParameter(DbCommand cmd, string name, object value)

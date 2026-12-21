@@ -4,7 +4,9 @@ namespace StrataRise.Application.Common.Interfaces;
 
 public interface ISystemConfigRepository
 {
-    Task<IReadOnlyList<SystemConfigViewModel>> GetConfigsAsync(CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<SystemConfigViewModel>> GetConfigsAsync(
+        Guid? companyId = null,
+        CancellationToken cancellationToken = default);
     Task<SystemConfigViewModel> UpsertConfigAsync(
         string configKey,
         string configValueJson,

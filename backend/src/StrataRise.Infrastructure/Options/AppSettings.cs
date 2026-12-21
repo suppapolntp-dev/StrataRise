@@ -36,4 +36,16 @@ public sealed class AppSettings
 
     [Range(5, 1440)]
     public int SessionDurationMinutes { get; init; } = 480;
+
+    [Range(30, 10080)]
+    public int AbsoluteSessionMaxMinutes { get; init; } = 720;
+
+    [Range(1, 300)]
+    public int LoginRateLimitPerMinute { get; init; } = 20;
+
+    public bool AllowDemoSeedInProduction { get; init; }
+
+    public string KnownProxyIps { get; init; } = string.Empty;
+
+    public string LogLevel { get; init; } = "Information";
 }

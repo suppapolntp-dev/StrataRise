@@ -56,4 +56,24 @@ public sealed class TenantModuleEntitlement : TenantScopedEntity
         EffectiveTo = effectiveTo;
         Touch();
     }
+
+    public bool IsActiveAt(DateTimeOffset utcNow)
+    {
+        if (!IsEnabled)
+        {
+            return false;
+        }
+
+        if (EffectiveFrom > utcNow)
+        {
+            return false;
+        }
+
+        if (EffectiveTo.HasValue && EffectiveTo.Value < utcNow)
+        {
+            return false;
+        }
+
+        return true;
+    }
 }

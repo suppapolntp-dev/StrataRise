@@ -57,6 +57,11 @@ public sealed class CookieSessionAuthHandler : AuthenticationHandler<Authenticat
             claims.Add(new Claim("tenant_id", session.TenantId.Value.ToString()));
         }
 
+        if (!string.IsNullOrWhiteSpace(session.TenantStatus))
+        {
+            claims.Add(new Claim("tenant_status", session.TenantStatus));
+        }
+
         if (session.ActiveCompanyId.HasValue)
         {
             claims.Add(new Claim("company_id", session.ActiveCompanyId.Value.ToString()));

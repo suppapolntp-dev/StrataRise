@@ -55,4 +55,17 @@ public sealed class Branch : TenantScopedEntity
 
         return entity;
     }
+
+    public void Update(string nameTh, string nameEn, bool isHq)
+    {
+        if (string.IsNullOrWhiteSpace(nameTh) || string.IsNullOrWhiteSpace(nameEn))
+        {
+            throw new DomainException("Branch Thai and English names are required.");
+        }
+
+        NameTh = nameTh.Trim();
+        NameEn = nameEn.Trim();
+        IsHq = isHq;
+        Touch();
+    }
 }

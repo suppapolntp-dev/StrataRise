@@ -12,7 +12,7 @@ using StrataRise.Infrastructure.Security;
 namespace StrataRise.Infrastructure;
 
 /// <summary>
-/// Registers Infrastructure layer services (Config, EF Core PostgreSQL, RLS, Security, Repositories).
+/// Registers Infrastructure layer services (Config, EF Core PostgreSQL, RLS, Audit, Security, Repositories).
 /// </summary>
 public static class DependencyInjection
 {
@@ -28,13 +28,15 @@ public static class DependencyInjection
 
         services.AddScoped<ITenantContext, TenantContext>();
         services.AddScoped<TenantRlsConnectionInterceptor>();
+        services.AddScoped<AuditSaveChangesInterceptor>();
 
         services.AddDbContext<AppDbContext>((serviceProvider, options) =>
         {
             var settings = serviceProvider.GetRequiredService<IOptions<AppSettings>>().Value;
-            var interceptor = serviceProvider.GetRequiredService<TenantRlsConnectionInterceptor>();
+            var rlsInterceptor = serviceProvider.GetRequiredService<TenantRlsConnectionInterceptor>();
+            var auditInterceptor = serviceProvider.GetRequiredService<AuditSaveChangesInterceptor>();
             options.UseNpgsql(settings.DatabaseUrl);
-            options.AddInterceptors(interceptor);
+            options.AddInterceptors(rlsInterceptor, auditInterceptor);
         });
 
         services.AddScoped<IAppDbContext>(sp => sp.GetRequiredService<AppDbContext>());
@@ -43,14 +45,19 @@ public static class DependencyInjection
         services.AddScoped<IAuthRepository, AuthRepository>();
         services.AddScoped<IPlatformOverviewRepository, PlatformOverviewRepository>();
         services.AddScoped<IPlatformManagementRepository, PlatformManagementRepository>();
+        services.AddScoped<IOrganizationRepository, OrganizationRepository>();
         services.AddScoped<IRbacRepository, RbacRepository>();
         services.AddScoped<ISystemConfigRepository, SystemConfigRepository>();
+        services.AddScoped<IDocumentSequenceRepository, DocumentSequenceRepository>();
+        services.AddScoped<IIntegrationRepository, IntegrationRepository>();
+        services.AddScoped<IAuditLogRepository, AuditLogRepository>();
 
         return services;
     }
 
     public static async Task ApplyMigrationsAndSeedIfEnabledAsync(
         this IServiceProvider serviceProvider,
+        bool isProduction,
         CancellationToken cancellationToken = default)
     {
         using var scope = serviceProvider.CreateScope();
@@ -72,6 +79,8 @@ public static class DependencyInjection
 
         await using var migratorDbContext = new AppDbContext(optionsBuilder.Options, tenantContext);
         await migratorDbContext.Database.MigrateAsync(cancellationToken);
-        await Slice0DatabaseSeeder.SeedAsync(migratorDbContext, tenantContext, cancellationToken);
+
+        var includeDemoUsers = !isProduction || settings.AllowDemoSeedInProduction;
+        await Slice0DatabaseSeeder.SeedAsync(migratorDbContext, tenantContext, includeDemoUsers, cancellationToken);
     }
 }

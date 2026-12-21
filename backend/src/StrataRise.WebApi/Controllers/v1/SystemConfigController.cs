@@ -6,6 +6,7 @@ namespace StrataRise.WebApi.Controllers.v1;
 
 [ApiController]
 [Route("api/v1/configs")]
+[RequireModule("it-admin")]
 public sealed class SystemConfigController : ControllerBase
 {
     private readonly SystemConfigService _configService;
@@ -17,9 +18,11 @@ public sealed class SystemConfigController : ControllerBase
 
     [HttpGet]
     [RequirePermission("it.config.manage")]
-    public async Task<ActionResult<IReadOnlyList<SystemConfigViewModel>>> GetConfigs(CancellationToken cancellationToken)
+    public async Task<ActionResult<IReadOnlyList<SystemConfigViewModel>>> GetConfigs(
+        [FromQuery] Guid? companyId,
+        CancellationToken cancellationToken)
     {
-        var configs = await _configService.GetConfigsAsync(cancellationToken);
+        var configs = await _configService.GetConfigsAsync(companyId, cancellationToken);
         return Ok(configs);
     }
 

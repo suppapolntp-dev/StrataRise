@@ -17,14 +17,23 @@ public sealed class SystemConfigRepository : ISystemConfigRepository
         _tenantContext = tenantContext;
     }
 
-    public async Task<IReadOnlyList<SystemConfigViewModel>> GetConfigsAsync(CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyList<SystemConfigViewModel>> GetConfigsAsync(
+        Guid? companyId = null,
+        CancellationToken cancellationToken = default)
     {
         var tenantId = _tenantContext.CurrentTenantId
             ?? throw new DomainException("Active tenant context is required.");
 
-        return await _dbContext.SystemConfigs
+        var query = _dbContext.SystemConfigs
             .AsNoTracking()
-            .Where(c => c.TenantId == tenantId)
+            .Where(c => c.TenantId == tenantId);
+
+        if (companyId.HasValue)
+        {
+            query = query.Where(c => c.CompanyId == companyId.Value || c.CompanyId == null);
+        }
+
+        return await query
             .OrderBy(c => c.ConfigKey)
             .Select(c => new SystemConfigViewModel(
                 c.Id,

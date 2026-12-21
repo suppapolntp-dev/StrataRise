@@ -34,44 +34,52 @@
 
 ## 2. Global App Shell, Navbar, Sidebar & Shared Components
 
-### 2.1 Three Trust Zone Shells
+### 2.1 Three Trust Zone Shells & 3-Layer Information Architecture
+
+> **Core IA Rule (`60+ modules ≠ 60+ menus`, `122 features ≠ 122 sidebar items`):**
+> Never pile all workspaces and 122 features into one global sidebar. Separate navigation into **3 layers** so every user sees only **`4–9` primary items** in the sidebar at a time (hard cap `9` per level; max `12–15` visible links at once).
+
 | Shell | Applies To | Layout Structure |
 | :--- | :--- | :--- |
-| **`PublicShell`** | Zone A (`/public/*`) | Minimal top header (Tenant Logo + `TH \| EN` switcher) + Centered single-column container (`max-width: 960px`). **No employee sidebar.** |
-| **`CoreShell`** | Zone B (`/core/*`) | Fixed Left Sidebar (`240px`) + Top Utility Navbar (`56px`) + Main Content Area (`padding: 24px`). |
-| **`DeptShell`** | Zone C (`/<module>/*`) | Same `240px` Sidebar + `56px` Navbar, scoped to entitled department modules + permission-filtered menus. |
+| **`PublicShell`** | Zone A (`/public/*`) | Minimal top header (Tenant Logo + `TH \| EN` switcher) + Centered single-column container (`max-width: 960px`). **No employee sidebar (`0` nav menus).** |
+| **`CoreShell`** | Zone B (`/core/*`) | **Single shared shell component**: Top Navbar (`56px`) + Contextual Single Sidebar (`240px ↔ 64px` 8pt grid) + Content Area (`padding: 24px`) with `UnderlineTabs`. |
+| **`DeptShell`** | Zone C (`/<module>/*`) | **Exact same shell component as `CoreShell`** — swapping workspace via the Top Navbar **App Switcher** updates the sidebar to show only that workspace's `4–9` menus (filtered by `TenantModuleEntitlement && RBAC`). |
 
-### 2.2 Top Utility Navbar (`56px` Height, Sticky Top)
-- **Left Section:**
-  - Sidebar Collapse Toggle (icon button)
-  - Breadcrumb / Current Page Title (e.g., `Core Portal / Approvals`)
-- **Center / Search:**
-  - Global Quick Search Trigger (`Search pages, employees, docs...  Ctrl+K`)
-- **Right Utility Cluster (Monochrome, `8px` gap):**
-  1. **Company / Branch Switcher:** Dropdown (`ACME Corp · HQ Bangkok`)
-  2. **`TH | EN` Language Switcher:** Compact segmented monochrome button (`1px solid var(--border-subtle)`)
-  3. **`API: ON / OFF` Toggle:** Status dot (`6px`) + `API: ON` label (dev/test kill-switch)
-  4. **Notification Bell:** Clean outline icon with subtle dot indicator -> opens Notification Popover
-  5. **User Menu:** Avatar + Name -> dropdown to `/core/settings`, `/core/help`, Switch Company, Sign Out
+### 2.2 Top Utility Navbar (`56px` Height, Sticky Top — 3-Zone Balanced Layout)
+```text
+[ ⊞ HRM & Payroll ▾ ]        [ ⌕ ค้นหาเมนูหรือพนักงาน... ]        [ ● API: ON ] [ กพ กานต์พิชชา ]
+```
+- **Left — App / Workspace Switcher (`⊞ <Active Workspace> ▾`):**
+  - Opens a grouped grid popover separating `Core Portal` (Zone B) and entitled Department Workspaces (Zone C), filtered strictly by `TenantModuleEntitlement && RBAC`.
+  - **Auto-hide rule:** If a user only has access to `Core Portal` (`1` workspace), hide the switcher button cleanly (show only the workspace label or clean space).
+  - No redundant topbar breadcrumb (the Sidebar active item + Page Title directly below already state the current screen).
+- **Center — Global Plain Search Bar (`flex: 1; max-width: 440px`):**
+  - Standard input (`ค้นหาเมนูหรือพนักงาน...`) opening a live dropdown grouped by **ฟีเจอร์และเมนู** (across entitled workspaces) and **พนักงาน**.
+  - **No `Ctrl+K` Command Palette modal / keyboard-shortcut badge** (removed for simplicity across all user demographics).
+- **Right — Minimal Utility Cluster (`8px` gap):**
+  1. **`API: ON / OFF` Toggle (RBAC + Env Gated):** Status dot (`6px`) + `API: ON` label (never a badge pill). **Visible & executable ONLY when `APP_CONFIG.enableApiToggle === true` AND user holds RBAC permission `system.api_toggle`** (`PlatformAdmin` / `SuperAdmin` / `IT Admin`). Hidden for regular employees and non-admin roles.
+  2. **User Profile Trigger (`Avatar + Short Name`):** Opens the **Profile Popover** housing:
+     - User identity & role
+     - **Company / Branch Switcher** (e.g., `ACME Corp · HQ Bangkok`, `Chiang Mai Branch`)
+     - **Theme Toggle** (`Light` / `Dark`)
+     - **`TH | EN` Language Switcher**
+     - Link to `/core/settings` (Account & Security), `/core/help`, and **Sign Out**
 
-### 2.3 Fixed Left Sidebar (`240px` Width, Collapsible to `64px`)
-- **Header:** StrataRise Wordmark + Zone Switcher (`Core Portal` / `Workspaces`)
-- **Section 1 — Core Portal (`/core/*`, always visible to employees):**
-  - `Dashboard` (`/core/dashboard`)
-  - `Attendance & Shifts` (`/core/attendance`)
-  - `Leaves` (`/core/leaves`)
-  - `Approvals` (`/core/approvals`) — with pending count text (tabular-nums, no colored pill)
-  - `Service Requests` (`/core/requests`)
-  - `Expenses` (`/core/expenses`)
-  - `Document Vault` (`/core/vault`)
-  - `Directory & Org` (`/core/directory`)
-  - `Goals & OKRs` (`/core/goals`)
-  - `Knowledge & SOP` (`/core/knowledge`)
-- **Section 2 — Department Workspaces (Dynamically shown by `TenantModuleEntitlement` + RBAC):**
-  - Collapsible Module Groups: `Sales & CRM`, `Procurement`, `Inventory & WMS`, `Accounting & Finance`, `HR & Payroll`, `IT Admin`, `Internal Audit`, `Production & MRP`, `Marketing`, `Content & Creative`, `PMO`, `Customer Service`, `Facility & Fleet`, `Legal & Compliance`, `Quality & EHS`, `POS & Omnichannel`, `Executive BI`, `Platform SaaS`
-- **Footer (Pinned Bottom):**
-  - `Settings` (`/core/settings`)
-  - `Help & Guide` (`/core/help`)
+### 2.3 Contextual Left Sidebar (`240px` Width, Collapsible to `64px` — 8pt Grid)
+- **Header (`56px`):** StrataRise Logo + Collapse Toggle (`240px ↔ 64px`).
+- **Workspace Indicator:** Compact subtle header card showing active Workspace Name + menu count (e.g., `HRM & Payroll` / `7 เมนูหลัก`). Hidden when collapsed to `64px`.
+- **Single-Level Contextual Menu List (`4–9` items, NO nested accordion clutter, NO duplicate user profile footer):**
+  - **Fixed positions preserve muscle memory** — items never jump up/down on click.
+  - Pending counts use plain `.tabular-nums` right-aligned text (never colored pill badges).
+  - Active item uses `--surface-selected` background + `--font-weight-medium` + brand/primary text (**no `border-left` accent stripe**).
+  - **Visibility Rule:** Only show items the user is entitled & permitted to access. Hide empty workspaces/groups entirely.
+  - **URL as Source of Truth:** Active workspace, menu route, and `UnderlineTabs` state MUST be reflected in the URL (route/query param) so `F5` refresh always restores the exact screen and tab.
+- **Core Portal Example (`/core/*` — 13 features condensed to 6 menus):**
+  - `หน้าหลัก` (`/core/dashboard`) · `กล่องอนุมัติ` (`/core/approvals`) · `เวลาและวันลา` (`/core/attendance`, `/core/leaves`) · `เบิกจ่าย & เอกสาร` (`/core/expenses`, `/core/vault`) · `คำร้อง & คู่มือ` (`/core/requests`, `/core/knowledge`) · `เพื่อนร่วมงาน & OKR` (`/core/directory`, `/core/goals`)
+  - *(User Profile, `Settings`, `Help`, `TH | EN`, `Theme`, and `Company / Branch Switcher` live in the Top Navbar Profile Popover.)*
+- **Department Workspace Example (`/hrm/*` — 17 features condensed to 7 menus):**
+  - `ภาพรวมฝ่ายบุคคล` · `พนักงาน & ผังองค์กร` · `เวลา & ตารางกะ` · `เงินเดือน & สวัสดิการ` · `สรรหา & รับคนเข้า` · `ประเมิน & อบรม` · `ตั้งค่าฝ่ายบุคคล`
+  - *(All remaining sub-features, exports, config, and rule engines live inside **Layer 3 `UnderlineTabs`** or **`SlideOverDrawer`**.)*
 
 ### 2.4 Reusable Shared Components (`frontend/src/app/component/`)
 | Component | Spec & Usage |
@@ -83,6 +91,18 @@
 | **`StatusIndicator`** | `6px × 6px` circle dot + semantic text. Never a pill. |
 | **`StateContainer`** | Wraps table/cards to render Skeleton rows, Empty state, or RFC 7807 Error banner with Retry. |
 | **`FilterBar`** | Search input + select dropdowns + Date range + Primary CTA button on the far right. |
+
+### 2.5 Canonical 8 Page Layout Archetypes (All 69 Pages Reuse Only These 8)
+| # | Archetype | Structure | Use For | Example StrataRise Routes |
+| :--- | :--- | :--- | :--- | :--- |
+| **1** | **Overview / Dashboard** | `KpiBand (3–4 cards)` + `2–3 Active Cards` | Morning scan, metrics, exception alerts | `/core/dashboard`, `/executive/bi-dashboard`, `/sales/targets` |
+| **2** | **List + Slide-over Drawer** | `Header` + `UnderlineTabs` + `FilterBar` + `DataTable (44–48px)` + `Drawer (480–640px)` | Bulk lookup, filtering, quick edit/approve (~60% of ERP) | `/hrm/employees`, `/core/approvals`, `/audit/logs`, `/inventory/sku`, `/platform/tenants` |
+| **3** | **Split-Pane Master–Detail** | Left Queue (`320–360px`) + Right Detail/Action Pane | Rapid sequential review (tickets, documents, inbox) | `/service/tickets`, `/core/vault`, `/legal/contracts` |
+| **4** | **Object / Record Detail** | `Summary Header` + `UnderlineTabs (2-col)` + `Activity Timeline` | Complex entities with child tables, attachments & history | Full SO/PO detail, Employee profile, Project/WBS, Payroll run |
+| **5** | **Document / Transaction Builder** | `Doc Header` + `Editable Line Items Grid` + `Sticky Totals Bar` | Financial/operational documents needing live totals | `/sales/quotations`, `/procurement/orders`, `/accounting/gl`, `/procurement/rfq` |
+| **6** | **Board / Calendar / Timeline** | `FilterBar + Table View Toggle` + `Kanban / Roster / Gantt` | Workflows, shift rosters, bookings & capacity planning | `/sales/pipeline`, `/creative/board`, `/hrm/attendance`, `/production/mrp-schedule`, `/facility/bookings` |
+| **7** | **Settings / Tree + Form** | Left Tree (`200–220px`) + Right Grouped Form + `Sticky Save Bar` | Configuration, policies, RBAC, long-form SOP docs | `/core/knowledge`, `/core/settings`, `/it/security`, `/hrm/welfare-compliance` |
+| **8** | **Focused Task / Standalone** | **No Sidebar** — `Minimal Header` + centered form (or full split POS) | Auth, Public External, and single-purpose terminals | `/auth/login`, `/public/*` (8 pages), `/pos/terminal` |
 
 ---
 
@@ -228,8 +248,10 @@ Strict rules:
 - NO gradients, neon glows, or emojis.
 - Right-align all numbers, currency, and dates with tabular-nums.
 Shell:
-- Fixed 240px left sidebar (StrataRise logo, Core Portal + Department Workspaces groups, Settings & Help pinned at bottom).
-- 56px top utility navbar (Breadcrumb left, Ctrl+K search center, Company Switcher + TH|EN button + API:ON dot + Bell + User Avatar right).
+- 3-Layer IA: Top Bar App Switcher + Single Contextual Left Sidebar + In-Page UnderlineTabs.
+- Contextual 240px left sidebar (collapsible to 64px, StrataRise logo + active workspace card + 4–9 flat menu items ONLY, NO duplicate user footer, NO thick border-left active stripe).
+- 56px top utility navbar (Left: Workspace App Switcher grid popover; Center: plain search bar "ค้นหาเมนูหรือพนักงาน..." with NO Ctrl+K badge; Right: API:ON dot indicator + User Profile avatar popover containing Company/Branch Switcher, Light/Dark theme, TH|EN language, Settings, Help, Sign Out).
+- Sync active tab and workspace in URL so browser F5 refresh restores the exact screen.
 Target Page: [INSERT ROUTE & PAGE NAME FROM SECTION 3, e.g. /core/approvals - Unified Approval Inbox]
 Include: [INSERT LAYOUT PATTERN & FEATURES, e.g. UnderlineTabs (All, Leave/OT, Expenses, PR), 44px high-density DataTable, and a 560px right Slide-over Detail Drawer with Approve/Reject/Delegate actions].
 ```
