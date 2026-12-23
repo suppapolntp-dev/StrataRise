@@ -35,3 +35,17 @@
 2. **Backend Verified:** `dotnet test StrataRise.slnx` ผ่านทั้งหมด (รวม Unit Tests ของ Domain Logic และ Integration Tests ของ Auth/RBAC/RLS)
 3. **Frontend Verified:** `npx ng build` ผ่าน + ทดสอบทุกหน้าใน Slice ด้วยปุ่ม `API: ON / OFF` (เข้า Error State ทันทีเมื่อปิด API ไม่มี Mock ค้าง)
 4. **Logged:** บันทึกผลลง [log.md](file:///D:/DevProject/Project/StrataRise/log.md) (และ [error.md](file:///D:/DevProject/Project/StrataRise/error.md) หากมี Error) เรียบร้อยแล้ว
+
+---
+
+## 4. Future Plan (Backlog หลังปิดระบบตัวหลักเสร็จ)
+
+รายการฟีเจอร์ต่อยอดที่ **ยังไม่บล็อก Core Slices** เก็บไว้ทำหลังปิดฟังก์ชันหลักของระบบครบแล้ว:
+
+| ลำดับ | ฟีเจอร์ | ขอบเขตเทคนิคหลัก | จุดที่เสียบใช้งานได้ |
+| :--- | :--- | :--- | :--- |
+| **F1** | **ระบบเอกสารและหลักฐานแนบกลาง (`Attachments`)** | ตาราง `document_attachments` (`FORCE RLS`), `multipart/form-data` + `/api/v1/attachments`, `IFileStorageService` เก็บนอก `wwwroot`, เช็ก Magic Bytes/ขนาดไฟล์ ≤ 10 MB, SHA-256 Hash, Shared UI `<app-attachment-panel>` | `/core/requests`, `/core/expenses`, `/core/vault`, `/hrm/welfare-compliance`, `/legal/contracts`, `/procurement/vendors`, `/quality/ehs`, `/service/tickets` |
+| **F2** | **Canvas E-Sign + PDF Seal** | Angular `SignaturePad` (วาด/พิมพ์ลายเซ็น) + ปักลายเซ็นลง PDF ฝั่ง .NET + บันทึก `sha256Hash`, Timestamp, IP เพื่อกันแก้ไขย้อนหลัง | `/public/offers/:token`, `/service/dispatch`, ใบยืม-คืนทรัพย์สิน, `/legal/contracts` |
+| **F3** | **Zone A Public Magic Link (`/public/*` 8 หน้า)** | `PublicShell` + Signed Token แบบใช้ครั้งเดียว/มีวันหมดอายุ + Rate Limit โดยไม่ต้อง Login | Careers, Offer, RFQ, Quotes, CSAT, Customer Portal, Vendor KYC, Events |
+| **F4** | **Visual Approval Workflow Builder + Live SoD Check** | Rule/Flow Builder กำหนดสายอนุมัติตามเงื่อนไข (เช่น ยอดเกิน 50k ผ่าน CFO) + เชื่อมตรวจสิทธิ์ชนกันใน `/audit/monitoring` | `/it/workflows-reports`, `/core/approvals`, `/hrm/approvals`, `/audit/monitoring` |
+| **F5** | **2FA (TOTP) + One-Time Recovery Codes** | TOTP มาตรฐาน RFC 6238 ด้วย .NET ล้วน (ไม่พึ่ง SMS รายข้อความ) + QR Setup + Recovery Codes + Audit Log ทุกครั้งที่ตั้ง/ปลดล็อก | `/auth/login`, `/core/settings`, `/it/security` |

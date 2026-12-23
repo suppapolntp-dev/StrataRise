@@ -3,7 +3,7 @@
 > **Target Product:** StrataRise Multi-Tenant Composable ERP (`D:\DevProject\Project\StrataRise`)  
 > **Framework Baseline:** Angular v18 / v19+ (100% Standalone Components, Signals, `ChangeDetectionStrategy.OnPush`, Strict TypeScript)  
 > **Architecture Style:** **Layer-First Modular Structure** (`core/`, `page/`, `component/`, `api/`, `types/`) ภายใน `frontend/src/app/`  
-> **Agent Directive:** อ่านไฟล์นี้คู่กับ `00-requirements.md` (และเอกสาร `02`-`07` เมื่อสร้างครบ) ก่อนเขียนโค้ด Angular ทุกครั้ง ห้าม Mock Data ลอยๆ บน UI และห้ามทิ้ง `console.log()` ใน Production
+> **Agent Directive:** อ่านไฟล์นี้คู่กับ [AGENTS.md](../AGENTS.md) (กฎ **HrmSaas UI Reuse**: ตรวจและก็อป UI ทั้งโมดูลจาก `HrmSaas\frontend` แปลงเฉพาะ Model/DTO/API/CSS Token) และ `00-requirements.md` ก่อนเขียนโค้ด Angular ทุกครั้ง ห้าม Mock Data ลอยๆ บน UI และห้ามทิ้ง `console.log()` ใน Production
 
 ---
 

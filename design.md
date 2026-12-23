@@ -104,6 +104,28 @@
 | **7** | **Settings / Tree + Form** | Left Tree (`200–220px`) + Right Grouped Form + `Sticky Save Bar` | Configuration, policies, RBAC, long-form SOP docs | `/core/knowledge`, `/core/settings`, `/it/security`, `/hrm/welfare-compliance` |
 | **8** | **Focused Task / Standalone** | **No Sidebar** — `Minimal Header` + centered form (or full split POS) | Auth, Public External, and single-purpose terminals | `/auth/login`, `/public/*` (8 pages), `/pos/terminal` |
 
+### 2.6 Confirmed Shared UI Component Styles (Locked)
+| Component | Locked Style | Spec & Exceptions |
+| :--- | :--- | :--- |
+| **Table** | **`T1` Clean Horizontal Rules** *(+ **`T4`** exception)* | Standard rows `44–48px` horizontal rules only. **`T4` Compact High-Density Grid (`38px` + subtle vertical rules)** is used **exclusively** for **XLSX / CSV Bulk Import** preview & mapping tables. |
+| **Dropdown / Select** | **`D2` Searchable ComboBox (2 Modes, Boxless)** | Built-in search input (`> 8` items mandatory), **NO native radio circles or checkbox squares** — uses row highlight + right-side `✓` + explicit helper label (**`เลือกได้ 1 รายการ`** / **`เลือกได้หลายรายการ`**). Multi-select includes **`เลือกทั้งหมด` / `ล้างทั้งหมด` / `เลือกทั้งหมดที่ค้นพบ`** + live count. |
+| **Button** | **`B2` Soft Rounded (`9px`)** | Monochrome Primary Lock (`#0f172a` / `#f5f5f7`), `1` Primary CTA per zone, `disabled` + loading state against double-submit. |
+| **Slide-over Drawer** | **`DR3` Floating Inset Sheet** | `500px` standard (`640px` for 2-column forms, `100%` mobile), `12px` inset margin, `12px` border-radius, sticky header/footer, dirty-form confirm, `Esc` + focus trap/restore. |
+| **KPI / Metric Card** | **`K2` Metric + Mini Bar** | Primary `.tabular-nums` value + delta caption left, clean monochrome 7-bar sparkline right. |
+| **Input / Form Field** | **`I2` Soft Filled** | Subtle filled surface (`--bg-surface`), borderless at rest, switches to elevated canvas + `--border-focus` on focus (`16px` min on touch). |
+| **In-Page Tabs** | **`TB1` Hairline Underline *(weighted like `TB3`)*** | Clean crisp hairline active underline with `font-weight: 600` + calm spacing matching `TB3` visual balance. |
+| **Confirm Modal** | **`M1` Centered Minimal** *(+ **`M3`** for Delete)* | Default confirmation uses `M1`; **Delete / irreversible high-risk actions** MUST use **`M3` Type-to-Confirm**. |
+| **Toast Notification** | **`TO3` Bottom-Center Bar** | Centered bottom floating bar with optional **`เลิกทำ (Undo)`** action button. |
+| **Empty & Error State** | **`ES1` Centered Clean** *(+ inline Error)* | Empty lists use `ES1` (thin icon + message + CTA); API failures/`API: OFF` keep uniform `1px` inline error banner (`ES3`) with Retry. |
+| **Filter** | **`Filter Modal`** | Replaces crowded inline multi-dropdown bars: plain search + `ตัวกรอง (N)` button opening a clean Modal (with Reset / Cancel / Apply) + `ล้างตัวกรอง` when active. |
+| **Pagination** | **`PG-A` Prev/Next + Jump Input** | Compact server-side bar: `แสดง X–Y จาก Z · ‹ หน้า [input] / total ›` (syncs `page` to URL, press `Enter` to jump). |
+| **Date / Date Range Picker** | **`DT-B` Squircle Day-Tile Grid + Date Inputs** | Individual gapped rounded-square (`10px`) day tiles (no merged band), solid monochrome endpoints, soft tinted range tiles, micro-dot event/today markers, circular `<` `>` nav arrows, **editable Start–End date inputs** (`DD/MM/YYYY` synced bidirectionally with tiles), and `ปิด | ยืนยัน` footer (hosted inside Modal when used from Filter). |
+| **Page Header** | **List + 4-Tier Detail Stack** | *List:* Title + count + 1-line subtitle + right action group. *Detail:* Breadcrumb -> Monogram/ID + status dot -> `24px` title + `·`-separated metadata + tiered actions (`B2 9px` + `⋯`) -> Underline tabs w/ counts. |
+| **File Upload / Dropzone** | **Diagonal Hatch + Progress/Retry Rows** | `1px dashed` `12px`-radius zone with subtle 45° diagonal hatch, `44px` icon well, split format/max-size footer bar, queued `1px` file cards showing `done`, `uploading` (`5px` monochrome bar + `%`), and `error` with inline `↻ ลองใหม่` retry. |
+| **Row Action Menu (`⋯`)** | **Context Menu w/ Record Header** | Floating `236px` menu (`1px` border + layered shadow), micro-header (`Name / ID`), section headings, `15px` stroke icons, right-aligned key hints (`↵`, `E`, `↗`), divider separating muted-crimson destructive item. |
+| **Tooltip** | **Inverted High-Contrast w/ Pointer Arrow** | Dark/inverted surface (`1px` inner highlight + `6px` rotated pointer arrow), `150ms` delay, 3 tiers: **Compact** / **With Key Hint** / **Rich Description (`max 256px`)**. |
+| **Global System States (`403` / `404` / `401`)** | **Radial Grid + Watermark + Layered Motif** | Centered canvas with radial-masked `32px` hairline grid, oversized `4%–5%` opacity watermark code, 3-card tilted icon motif, calm non-blaming Thai copy, dual `B2 9px` recovery buttons, and inline help links. |
+
 ---
 
 ## 3. Complete Page-to-Feature Architecture (All 122 Features -> 69 Pages)
