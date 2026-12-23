@@ -54,17 +54,13 @@
       [attr.aria-label]="isThai() ? 'ค้นหาผู้เช่า' : 'Search tenants'"
     />
 
-    <select
-      class="sr-select"
+    <app-select-dropdown
+      style="min-width: 170px;"
+      [options]="statusFilterComboOptions()"
       [value]="statusFilter()"
-      (change)="onStatusChange($event)"
-      [attr.aria-label]="isThai() ? 'กรองตามสถานะ' : 'Filter by status'"
-    >
-      <option value="ALL">{{ isThai() ? 'ทุกสถานะ' : 'All statuses' }}</option>
-      @for (code of statusOptions; track code) {
-        <option [value]="code">{{ getStatusLabel(code) }}</option>
-      }
-    </select>
+      (valueChange)="onStatusFilterValue($event)"
+      [ariaLabel]="isThai() ? 'กรองตามสถานะ' : 'Filter by status'"
+    />
 
     <button
       type="button"
@@ -253,11 +249,12 @@
           </app-form-field>
 
           <app-form-field forId="edit-status" [label]="isThai() ? 'สถานะ' : 'Status'" [required]="true">
-            <select id="edit-status" class="sr-select full-width" formControlName="status">
-              @for (code of statusOptions; track code) {
-                <option [value]="code">{{ getStatusLabel(code) }}</option>
-              }
-            </select>
+            <app-select-dropdown
+              [options]="statusComboOptions()"
+              [value]="editForm.controls.status.value"
+              (valueChange)="editForm.controls.status.setValue($any($event))"
+              [ariaLabel]="isThai() ? 'สถานะ' : 'Status'"
+            />
           </app-form-field>
         </div>
 

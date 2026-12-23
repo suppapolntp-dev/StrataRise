@@ -5,6 +5,7 @@ import { OpsApi } from '../../../api/ops.api';
 import { SlideOverDrawerComponent } from '../../../component/drawer/slide-over-drawer.component';
 import { EmptyStateComponent } from '../../../component/empty-state/empty-state.component';
 import { ModalDialogComponent } from '../../../component/modal-dialog/modal-dialog.component';
+import { ComboOption, SelectDropdownComponent } from '../../../component/select-dropdown/select-dropdown.component';
 import { StatusIndicatorComponent } from '../../../component/status-indicator/status-indicator.component';
 import { LanguageService } from '../../../core/i18n/language.service';
 import { statusToneOf } from '../../../core/utils/core-format';
@@ -12,7 +13,7 @@ import { OpsSupportTicketDto } from '../../../types/ops/ops.types';
 
 @Component({
   selector: 'app-service-dispatch-page',
-  imports: [FormsModule, StatusIndicatorComponent, EmptyStateComponent, SlideOverDrawerComponent, ModalDialogComponent],
+  imports: [FormsModule, StatusIndicatorComponent, EmptyStateComponent, SlideOverDrawerComponent, ModalDialogComponent, SelectDropdownComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="sr-page">
@@ -43,7 +44,7 @@ import { OpsSupportTicketDto } from '../../../types/ops/ops.types';
           @if (!editing()) { <div class="sr-field"><label class="sr-field-label">Job No.</label><input class="sr-field-input" [(ngModel)]="form.ticketNumber" name="ticketNumber" required placeholder="DSP-2026-002" /></div> }
           <div class="sr-field"><label class="sr-field-label">{{ isThai() ? 'รายละเอียดงาน' : 'Task' }}</label><input class="sr-field-input" [(ngModel)]="form.subject" name="subject" required /></div>
           <div class="sr-form-grid-2"><div class="sr-field"><label class="sr-field-label">{{ isThai() ? 'ลูกค้า / สถานที่' : 'Customer' }}</label><input class="sr-field-input" [(ngModel)]="form.customerName" name="customerName" required /></div><div class="sr-field"><label class="sr-field-label">{{ isThai() ? 'ช่าง' : 'Technician' }}</label><input class="sr-field-input" [(ngModel)]="form.assigneeName" name="assigneeName" required /></div></div>
-          @if (editing()) { <div class="sr-field"><label class="sr-field-label">Status</label><select class="sr-field-select" [(ngModel)]="form.status" name="status"><option value="OPEN">OPEN</option><option value="DISPATCHED">DISPATCHED</option><option value="COMPLETED">COMPLETED</option></select></div> }
+          @if (editing()) { <div class="sr-field"><label class="sr-field-label">Status</label><app-select-dropdown [options]="statusOptions" [value]="form.status" (valueChange)="form.status = $event" ariaLabel="Status" /></div> }
           <div class="sr-form-actions"><button type="button" class="sr-btn sr-btn--secondary sr-btn--sm" (click)="drawer.set(false)">Cancel</button><button type="submit" class="sr-btn sr-btn--primary sr-btn--sm" [disabled]="saving()">Save</button></div>
         </form>
       </app-slide-over-drawer>
@@ -56,6 +57,11 @@ import { OpsSupportTicketDto } from '../../../types/ops/ops.types';
 export class ServiceDispatchPageComponent implements OnInit {
   private readonly ops = inject(OpsApi); private readonly language = inject(LanguageService); private readonly destroyRef = inject(DestroyRef);
   protected readonly isThai = computed(() => this.language.language() === 'th');
+  protected readonly statusOptions: ComboOption[] = [
+    { value: 'OPEN', label: 'OPEN' },
+    { value: 'DISPATCHED', label: 'DISPATCHED' },
+    { value: 'COMPLETED', label: 'COMPLETED' },
+  ];
   protected readonly items = signal<OpsSupportTicketDto[]>([]); protected readonly loading = signal(false); protected readonly saving = signal(false);
   protected readonly error = signal<string | null>(null); protected readonly toast = signal<string | null>(null);
   protected readonly searchQuery = signal(''); protected readonly drawer = signal(false); protected readonly editing = signal<OpsSupportTicketDto | null>(null); protected readonly del = signal<OpsSupportTicketDto | null>(null); protected delText = '';

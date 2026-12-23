@@ -13,6 +13,7 @@ import { ErpApi } from '../../../api/erp.api';
 import { SlideOverDrawerComponent } from '../../../component/drawer/slide-over-drawer.component';
 import { EmptyStateComponent } from '../../../component/empty-state/empty-state.component';
 import { ModalDialogComponent } from '../../../component/modal-dialog/modal-dialog.component';
+import { ComboOption, SelectDropdownComponent } from '../../../component/select-dropdown/select-dropdown.component';
 import { StatusIndicatorComponent } from '../../../component/status-indicator/status-indicator.component';
 import { LanguageService } from '../../../core/i18n/language.service';
 import { formatCurrencyThb, formatDateShort, statusToneOf } from '../../../core/utils/core-format';
@@ -20,7 +21,7 @@ import { ErpLedgerInvoiceDto } from '../../../types/erp/erp.types';
 
 @Component({
   selector: 'app-accounting-ar-ap-page',
-  imports: [FormsModule, StatusIndicatorComponent, EmptyStateComponent, SlideOverDrawerComponent, ModalDialogComponent],
+  imports: [FormsModule, StatusIndicatorComponent, EmptyStateComponent, SlideOverDrawerComponent, ModalDialogComponent, SelectDropdownComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="sr-page">
@@ -44,9 +45,7 @@ import { ErpLedgerInvoiceDto } from '../../../types/erp/erp.types';
       <div class="sr-toolbar">
         <input type="search" class="sr-toolbar__search" [ngModel]="searchQuery()" (ngModelChange)="searchQuery.set($event)" [placeholder]="isThai() ? 'ค้นหาเลขที่ใบแจ้งหนี้ หรือคู่ค้า...' : 'Search invoice no., partner...'" />
         <div class="sr-toolbar__actions">
-          <select class="sr-field-select sr-toolbar__select" [ngModel]="filterType()" (ngModelChange)="filterType.set($event)">
-            <option value="ALL">AR + AP</option><option value="AR">AR</option><option value="AP">AP</option>
-          </select>
+          <app-select-dropdown style="min-width: 140px;" size="sm" [options]="typeFilterOptions" [value]="filterType()" (valueChange)="filterType.set($event)" ariaLabel="Filter ledger type" />
         </div>
       </div>
 
@@ -92,7 +91,7 @@ import { ErpLedgerInvoiceDto } from '../../../types/erp/erp.types';
       <app-slide-over-drawer [open]="drawerOpen()" [title]="editingItem() ? (isThai() ? 'แก้ไขใบแจ้งหนี้' : 'Edit Invoice') : (isThai() ? 'เพิ่มใบแจ้งหนี้ AR/AP' : 'New Ledger Invoice')" (close)="drawerOpen.set(false)">
         <form class="sr-form-stack" (ngSubmit)="save()">
           <div class="sr-form-grid-2">
-            <div class="sr-field"><label class="sr-field-label">{{ isThai() ? 'ประเภท' : 'Type' }}</label><select class="sr-field-select" [(ngModel)]="form.ledgerType" name="ledgerType"><option value="AR">AR</option><option value="AP">AP</option></select></div>
+            <div class="sr-field"><label class="sr-field-label">{{ isThai() ? 'ประเภท' : 'Type' }}</label><app-select-dropdown [options]="ledgerTypeOptions" [value]="form.ledgerType" (valueChange)="form.ledgerType = $event" ariaLabel="Ledger Type" /></div>
             @if (!editingItem()) { <div class="sr-field"><label class="sr-field-label">{{ isThai() ? 'เลขที่ใบแจ้งหนี้' : 'Invoice No.' }}</label><input class="sr-field-input" [(ngModel)]="form.invoiceNumber" name="invoiceNumber" required placeholder="INV-2026-009" /></div> }
           </div>
           <div class="sr-field"><label class="sr-field-label">{{ isThai() ? 'คู่ค้า / ลูกค้า' : 'Partner' }}</label><input class="sr-field-input" [(ngModel)]="form.partnerName" name="partnerName" required /></div>
@@ -132,6 +131,16 @@ export class AccountingArApPageComponent implements OnInit {
   private readonly destroyRef = inject(DestroyRef);
 
   protected readonly isThai = computed(() => this.language.language() === 'th');
+
+  protected readonly ledgerTypeOptions: ComboOption[] = [
+    { value: 'AR', label: 'AR' },
+    { value: 'AP', label: 'AP' },
+  ];
+
+  protected readonly typeFilterOptions: ComboOption[] = [
+    { value: 'ALL', label: 'AR + AP' },
+    ...this.ledgerTypeOptions,
+  ];
   protected readonly loading = signal(false);
   protected readonly saving = signal(false);
   protected readonly errorMessage = signal<string | null>(null);

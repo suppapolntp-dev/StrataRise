@@ -13,6 +13,7 @@ import { ErpApi } from '../../../api/erp.api';
 import { SlideOverDrawerComponent } from '../../../component/drawer/slide-over-drawer.component';
 import { EmptyStateComponent } from '../../../component/empty-state/empty-state.component';
 import { ModalDialogComponent } from '../../../component/modal-dialog/modal-dialog.component';
+import { ComboOption, SelectDropdownComponent } from '../../../component/select-dropdown/select-dropdown.component';
 import { StatusIndicatorComponent } from '../../../component/status-indicator/status-indicator.component';
 import { LanguageService } from '../../../core/i18n/language.service';
 import { formatCurrencyThb, formatDateShort } from '../../../core/utils/core-format';
@@ -20,7 +21,7 @@ import { ErpStockMovementDto } from '../../../types/erp/erp.types';
 
 @Component({
   selector: 'app-inventory-movements-page',
-  imports: [FormsModule, StatusIndicatorComponent, EmptyStateComponent, SlideOverDrawerComponent, ModalDialogComponent],
+  imports: [FormsModule, StatusIndicatorComponent, EmptyStateComponent, SlideOverDrawerComponent, ModalDialogComponent, SelectDropdownComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="sr-page">
@@ -38,10 +39,7 @@ import { ErpStockMovementDto } from '../../../types/erp/erp.types';
       <div class="sr-toolbar">
         <input type="search" class="sr-toolbar__search" [ngModel]="searchQuery()" (ngModelChange)="searchQuery.set($event)" [placeholder]="isThai() ? 'ค้นหาเลขที่เอกสาร SKU หรือคลัง...' : 'Search movement no., SKU, warehouse...'" />
         <div class="sr-toolbar__actions">
-          <select class="sr-field-select sr-toolbar__select" [ngModel]="filterType()" (ngModelChange)="filterType.set($event)">
-            <option value="ALL">{{ isThai() ? 'ทุกประเภท' : 'All Types' }}</option>
-            <option value="GR">GR</option><option value="GI">GI</option><option value="PICKING">PICKING</option><option value="TRANSFER">TRANSFER</option>
-          </select>
+          <app-select-dropdown style="min-width: 160px;" size="sm" [options]="typeFilterOptions()" [value]="filterType()" (valueChange)="filterType.set($event)" ariaLabel="Filter movement type" />
         </div>
       </div>
 
@@ -83,7 +81,7 @@ import { ErpStockMovementDto } from '../../../types/erp/erp.types';
         <form class="sr-form-stack" (ngSubmit)="save()">
           <div class="sr-form-grid-2">
             <div class="sr-field"><label class="sr-field-label">{{ isThai() ? 'เลขที่' : 'Movement No.' }}</label><input class="sr-field-input" [(ngModel)]="form.movementNumber" name="movementNumber" required placeholder="MOV-2026-005" /></div>
-            <div class="sr-field"><label class="sr-field-label">{{ isThai() ? 'ประเภท' : 'Type' }}</label><select class="sr-field-select" [(ngModel)]="form.movementType" name="movementType"><option value="GR">GR (Receipt)</option><option value="GI">GI (Issue)</option><option value="PICKING">PICKING</option><option value="TRANSFER">TRANSFER</option></select></div>
+            <div class="sr-field"><label class="sr-field-label">{{ isThai() ? 'ประเภท' : 'Type' }}</label><app-select-dropdown [options]="movementTypeOptions" [value]="form.movementType" (valueChange)="form.movementType = $event" ariaLabel="Movement Type" /></div>
           </div>
           <div class="sr-form-grid-2">
             <div class="sr-field"><label class="sr-field-label">SKU</label><input class="sr-field-input" [(ngModel)]="form.skuCode" name="skuCode" required /></div>
@@ -123,6 +121,19 @@ export class InventoryMovementsPageComponent implements OnInit {
   private readonly destroyRef = inject(DestroyRef);
 
   protected readonly isThai = computed(() => this.language.language() === 'th');
+  protected readonly movementTypeOptions: ComboOption[] = [
+    { value: 'GR', label: 'GR (Receipt)' },
+    { value: 'GI', label: 'GI (Issue)' },
+    { value: 'PICKING', label: 'PICKING' },
+    { value: 'TRANSFER', label: 'TRANSFER' },
+  ];
+  protected readonly typeFilterOptions = computed<ComboOption[]>(() => [
+    { value: 'ALL', label: this.isThai() ? 'ทุกประเภท' : 'All Types' },
+    { value: 'GR', label: 'GR' },
+    { value: 'GI', label: 'GI' },
+    { value: 'PICKING', label: 'PICKING' },
+    { value: 'TRANSFER', label: 'TRANSFER' },
+  ]);
   protected readonly loading = signal(false);
   protected readonly saving = signal(false);
   protected readonly errorMessage = signal<string | null>(null);

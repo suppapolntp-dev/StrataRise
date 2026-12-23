@@ -8,6 +8,7 @@ import {
   output,
   signal,
 } from '@angular/core';
+import { ComboOption, SelectDropdownComponent } from '../../../component/select-dropdown/select-dropdown.component';
 import { StatusIndicatorComponent } from '../../../component/status-indicator/status-indicator.component';
 import { StatusTone } from '../../../core/utils/core-format';
 import { GoalItemDto } from '../../../types/core/core.types';
@@ -20,7 +21,7 @@ export interface CoreKpiCellCommitEvent {
 
 @Component({
   selector: 'app-kpi-excel-grid',
-  imports: [StatusIndicatorComponent],
+  imports: [StatusIndicatorComponent, SelectDropdownComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="sr-panel" aria-label="ตารางกรอกคะแนน KPI แบบ Excel">
@@ -97,17 +98,15 @@ export interface CoreKpiCellCommitEvent {
                 </td>
                 <td class="col-numeric">{{ computePercent(goal) }}%</td>
                 <td>
-                  <select
-                    class="sr-grid-cell-select"
-                    style="min-width: 124px;"
+                  <app-select-dropdown
+                    style="min-width: 132px;"
+                    size="sm"
+                    [options]="statusComboOptions()"
                     [value]="getStatusValue(goal)"
                     [disabled]="isSavingRow(goal.id)"
-                    (change)="onStatusChange(goal, $any($event.target).value)"
-                  >
-                    @for (st of statusChoices; track st) {
-                      <option [value]="st" [selected]="getStatusValue(goal) === st">{{ statusLabel(st) }}</option>
-                    }
-                  </select>
+                    (valueChange)="onStatusChange(goal, $event)"
+                    [ariaLabel]="goal.title"
+                  />
                 </td>
                 <td>
                   @if (isSavingRow(goal.id)) {
@@ -156,6 +155,9 @@ export class KpiExcelGridComponent {
   readonly draftValues = signal<Record<string, string>>({});
   readonly draftStatuses = signal<Record<string, string>>({});
   readonly statusChoices: readonly string[] = ['ON_TRACK', 'AT_RISK', 'BEHIND', 'COMPLETED'];
+  protected readonly statusComboOptions = computed<ComboOption[]>(() =>
+    this.statusChoices.map((st) => ({ value: st, label: this.statusLabel(st) })),
+  );
 
   readonly isAnySaving = computed(() => this.savingIds().size > 0);
   readonly hasAnyError = computed(() => Object.keys(this.saveErrorById()).length > 0);

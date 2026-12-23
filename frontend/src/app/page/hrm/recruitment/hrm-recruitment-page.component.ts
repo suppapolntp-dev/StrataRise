@@ -15,6 +15,7 @@ import { HrmApi } from '../../../api/hrm.api';
 import { SlideOverDrawerComponent } from '../../../component/drawer/slide-over-drawer.component';
 import { EmptyStateComponent } from '../../../component/empty-state/empty-state.component';
 import { ModalDialogComponent } from '../../../component/modal-dialog/modal-dialog.component';
+import { ComboOption, SelectDropdownComponent } from '../../../component/select-dropdown/select-dropdown.component';
 import { StatusIndicatorComponent } from '../../../component/status-indicator/status-indicator.component';
 import {
   UnderlineTabItem,
@@ -39,6 +40,7 @@ const CANDIDATE_STAGES = ['APPLIED', 'SCREENING', 'INTERVIEW', 'OFFER', 'HIRED',
     FormsModule,
     UnderlineTabsComponent,
     StatusIndicatorComponent,
+    SelectDropdownComponent,
     EmptyStateComponent,
     SlideOverDrawerComponent,
     ModalDialogComponent,
@@ -154,28 +156,11 @@ const CANDIDATE_STAGES = ['APPLIED', 'SCREENING', 'INTERVIEW', 'OFFER', 'HIRED',
       </div>
 
       @if (activeTab() === 'candidates') {
-        <div class="sr-row-actions" style="flex-wrap: wrap;">
-          <button
-            type="button"
-            class="sr-btn sr-btn--sm"
-            [class.sr-btn--primary]="filterStage() === 'ALL'"
-            [class.sr-btn--secondary]="filterStage() !== 'ALL'"
-            (click)="setStageFilter('ALL')"
-          >
-            All ({{ candidates().length }})
-          </button>
-          @for (st of stageList; track st) {
-            <button
-              type="button"
-              class="sr-btn sr-btn--sm"
-              [class.sr-btn--primary]="filterStage() === st"
-              [class.sr-btn--secondary]="filterStage() !== st"
-              (click)="setStageFilter(st)"
-            >
-              {{ st }} ({{ stageCount(st) }})
-            </button>
-          }
-        </div>
+        <app-underline-tabs
+          [tabs]="stageTabs()"
+          [activeId]="filterStage()"
+          (tabSelect)="setStageFilter($event)"
+        />
       }
 
       @if (toastMessage()) {
@@ -262,11 +247,14 @@ const CANDIDATE_STAGES = ['APPLIED', 'SCREENING', 'INTERVIEW', 'OFFER', 'HIRED',
                       <td>{{ c.openingTitle }}</td>
                       <td class="col-numeric">{{ c.score }}</td>
                       <td>
-                        <select class="sr-field-select sr-toolbar__select" [ngModel]="c.stage" (ngModelChange)="changeStage(c, $event)">
-                          @for (st of stageList; track st) {
-                            <option [value]="st">{{ st }}</option>
-                          }
-                        </select>
+                        <app-select-dropdown
+                          style="min-width: 140px;"
+                          size="sm"
+                          [options]="stageComboOptions()"
+                          [value]="c.stage"
+                          (valueChange)="changeStage(c, $event)"
+                          ariaLabel="Candidate Stage"
+                        />
                       </td>
                       <td class="sr-cell-wrap">{{ c.notes || '—' }}</td>
                       <td class="col-numeric">
@@ -463,11 +451,12 @@ const CANDIDATE_STAGES = ['APPLIED', 'SCREENING', 'INTERVIEW', 'OFFER', 'HIRED',
           @if (editingOpening()) {
             <div class="sr-field">
               <label class="sr-field-label">{{ isThai() ? 'สถานะ' : 'Status' }}</label>
-              <select class="sr-field-select" [(ngModel)]="openingForm.status" name="status">
-                <option value="OPEN">OPEN</option>
-                <option value="PAUSED">PAUSED</option>
-                <option value="CLOSED">CLOSED</option>
-              </select>
+              <app-select-dropdown
+                [options]="openingStatusOptions"
+                [value]="openingForm.status"
+                (valueChange)="openingForm.status = $event"
+                ariaLabel="Opening Status"
+              />
             </div>
           }
           <div class="sr-form-actions">
@@ -491,11 +480,13 @@ const CANDIDATE_STAGES = ['APPLIED', 'SCREENING', 'INTERVIEW', 'OFFER', 'HIRED',
           @if (!editingCandidate()) {
             <div class="sr-field">
               <label class="sr-field-label">{{ isThai() ? 'ตำแหน่งที่สมัคร' : 'Job Opening' }}</label>
-              <select class="sr-field-select" [(ngModel)]="candForm.jobOpeningId" name="jobOpeningId" required>
-                @for (o of openings(); track o.id) {
-                  <option [value]="o.id">{{ o.openingCode }} · {{ o.title }}</option>
-                }
-              </select>
+              <app-select-dropdown
+                [options]="jobOpeningOptions()"
+                [value]="candForm.jobOpeningId"
+                (valueChange)="candForm.jobOpeningId = $event"
+                [searchable]="true"
+                ariaLabel="Job Opening"
+              />
             </div>
           }
           <div class="sr-field">
@@ -515,11 +506,12 @@ const CANDIDATE_STAGES = ['APPLIED', 'SCREENING', 'INTERVIEW', 'OFFER', 'HIRED',
           @if (editingCandidate()) {
             <div class="sr-field">
               <label class="sr-field-label">{{ isThai() ? 'ขั้นตอน' : 'Stage' }}</label>
-              <select class="sr-field-select" [(ngModel)]="candForm.stage" name="stage">
-                @for (st of stageList; track st) {
-                  <option [value]="st">{{ st }}</option>
-                }
-              </select>
+              <app-select-dropdown
+                [options]="stageComboOptions()"
+                [value]="candForm.stage"
+                (valueChange)="candForm.stage = $event"
+                ariaLabel="Stage"
+              />
             </div>
           }
           <div class="sr-field">
@@ -547,19 +539,21 @@ const CANDIDATE_STAGES = ['APPLIED', 'SCREENING', 'INTERVIEW', 'OFFER', 'HIRED',
           <div class="sr-form-grid-2">
             <div class="sr-field">
               <label class="sr-field-label">{{ isThai() ? 'ประเภท' : 'Flow Type' }}</label>
-              <select class="sr-field-select" [(ngModel)]="taskForm.flowType" name="flowType">
-                <option value="ONBOARDING">ONBOARDING</option>
-                <option value="OFFBOARDING">OFFBOARDING</option>
-              </select>
+              <app-select-dropdown
+                [options]="flowTypeOptions"
+                [value]="taskForm.flowType"
+                (valueChange)="taskForm.flowType = $event"
+                ariaLabel="Flow Type"
+              />
             </div>
             <div class="sr-field">
               <label class="sr-field-label">{{ isThai() ? 'ผู้รับผิดชอบ' : 'Owner Role' }}</label>
-              <select class="sr-field-select" [(ngModel)]="taskForm.ownerRole" name="ownerRole">
-                <option value="HR">HR</option>
-                <option value="IT">IT</option>
-                <option value="MANAGER">MANAGER</option>
-                <option value="FINANCE">FINANCE</option>
-              </select>
+              <app-select-dropdown
+                [options]="ownerRoleOptions"
+                [value]="taskForm.ownerRole"
+                (valueChange)="taskForm.ownerRole = $event"
+                ariaLabel="Owner Role"
+              />
             </div>
           </div>
           <div class="sr-field">
@@ -594,12 +588,12 @@ const CANDIDATE_STAGES = ['APPLIED', 'SCREENING', 'INTERVIEW', 'OFFER', 'HIRED',
         <div class="sr-form-stack">
           <div class="sr-field">
             <label class="sr-field-label">{{ isThai() ? 'ขั้นตอน / สถานะ' : 'Stage / Status' }}</label>
-            <select class="sr-field-select" [(ngModel)]="draftStage">
-              <option value="ALL">{{ isThai() ? 'ทั้งหมด' : 'All' }}</option>
-              @for (st of stageList; track st) {
-                <option [value]="st">{{ st }}</option>
-              }
-            </select>
+            <app-select-dropdown
+              [options]="stageFilterOptions()"
+              [value]="draftStage"
+              (valueChange)="draftStage = $event"
+              [ariaLabel]="isThai() ? 'ขั้นตอน / สถานะ' : 'Stage / Status'"
+            />
           </div>
           <div class="sr-form-actions">
             <button type="button" class="sr-btn sr-btn--secondary sr-btn--sm" (click)="draftStage = 'ALL'">
@@ -652,6 +646,37 @@ export class HrmRecruitmentPageComponent implements OnInit {
 
   protected readonly stageList = CANDIDATE_STAGES;
   protected readonly isThai = computed(() => this.language.language() === 'th');
+
+  protected readonly openingStatusOptions: ComboOption[] = [
+    { value: 'OPEN', label: 'OPEN' },
+    { value: 'PAUSED', label: 'PAUSED' },
+    { value: 'CLOSED', label: 'CLOSED' },
+  ];
+
+  protected readonly flowTypeOptions: ComboOption[] = [
+    { value: 'ONBOARDING', label: 'ONBOARDING' },
+    { value: 'OFFBOARDING', label: 'OFFBOARDING' },
+  ];
+
+  protected readonly ownerRoleOptions: ComboOption[] = [
+    { value: 'HR', label: 'HR' },
+    { value: 'IT', label: 'IT' },
+    { value: 'MANAGER', label: 'MANAGER' },
+    { value: 'FINANCE', label: 'FINANCE' },
+  ];
+
+  protected readonly stageComboOptions = computed<ComboOption[]>(() =>
+    this.stageList.map((st) => ({ value: st, label: st })),
+  );
+
+  protected readonly stageFilterOptions = computed<ComboOption[]>(() => [
+    { value: 'ALL', label: this.isThai() ? 'ทั้งหมด' : 'All' },
+    ...this.stageComboOptions(),
+  ]);
+
+  protected readonly jobOpeningOptions = computed<ComboOption[]>(() =>
+    this.openings().map((o) => ({ value: o.id, label: o.title, hint: o.openingCode })),
+  );
   protected readonly activeTab = signal<RecruitmentTab>('candidates');
   protected readonly viewMode = signal<PipelineViewMode>('table');
   protected readonly loading = signal(false);
@@ -697,6 +722,28 @@ export class HrmRecruitmentPageComponent implements OnInit {
     { id: 'openings', label: this.isThai() ? 'ตำแหน่งที่เปิดรับ' : 'Job Openings', count: this.openings().length },
     { id: 'onboarding', label: this.isThai() ? 'รับเข้า-พ้นสภาพ' : 'Onboarding / Offboarding', count: this.tasks().length },
   ]);
+
+  protected readonly stageTabs = computed<UnderlineTabItem[]>(() => [
+    { id: 'ALL', label: this.isThai() ? 'ทั้งหมด' : 'All', count: this.candidates().length },
+    ...this.stageList.map((st) => ({
+      id: st,
+      label: this.stageLabel(st),
+      count: this.stageCount(st),
+    })),
+  ]);
+
+  protected stageLabel(stage: string): string {
+    if (!this.isThai()) return stage;
+    switch (stage) {
+      case 'APPLIED': return 'ยื่นใบสมัคร';
+      case 'SCREENING': return 'คัดกรอง';
+      case 'INTERVIEW': return 'สัมภาษณ์';
+      case 'OFFER': return 'ยื่นข้อเสนอ';
+      case 'HIRED': return 'รับเข้าแล้ว';
+      case 'REJECTED': return 'ไม่ผ่าน';
+      default: return stage;
+    }
+  }
 
   protected readonly openRequisitionCount = computed(() => this.openings().filter((o) => o.status === 'OPEN').length);
   protected readonly offerStageCount = computed(() => this.candidates().filter((c) => c.stage === 'OFFER').length);

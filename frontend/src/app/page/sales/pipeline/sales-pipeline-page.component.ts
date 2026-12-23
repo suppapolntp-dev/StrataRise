@@ -14,6 +14,7 @@ import { ErpApi } from '../../../api/erp.api';
 import { SlideOverDrawerComponent } from '../../../component/drawer/slide-over-drawer.component';
 import { EmptyStateComponent } from '../../../component/empty-state/empty-state.component';
 import { ModalDialogComponent } from '../../../component/modal-dialog/modal-dialog.component';
+import { ComboOption, SelectDropdownComponent } from '../../../component/select-dropdown/select-dropdown.component';
 import { StatusIndicatorComponent } from '../../../component/status-indicator/status-indicator.component';
 import { LanguageService } from '../../../core/i18n/language.service';
 import { formatCurrencyThb, formatDateShort, statusToneOf } from '../../../core/utils/core-format';
@@ -23,7 +24,7 @@ const STAGES = ['LEAD', 'QUALIFIED', 'PROPOSAL', 'NEGOTIATION', 'WON', 'LOST'] a
 
 @Component({
   selector: 'app-sales-pipeline-page',
-  imports: [FormsModule, StatusIndicatorComponent, EmptyStateComponent, SlideOverDrawerComponent, ModalDialogComponent],
+  imports: [FormsModule, StatusIndicatorComponent, EmptyStateComponent, SlideOverDrawerComponent, ModalDialogComponent, SelectDropdownComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="sr-page">
@@ -119,9 +120,7 @@ const STAGES = ['LEAD', 'QUALIFIED', 'PROPOSAL', 'NEGOTIATION', 'WON', 'LOST'] a
                     <td class="col-numeric">{{ d.healthScore }}%</td>
                     <td class="col-numeric">{{ fmtDate(d.expectedCloseDate) }}</td>
                     <td>
-                      <select class="sr-field-select sr-toolbar__select" [ngModel]="d.stage" (ngModelChange)="changeStage(d, $event)">
-                        @for (st of stages; track st) { <option [value]="st">{{ st }}</option> }
-                      </select>
+                      <app-select-dropdown style="min-width: 140px;" size="sm" [options]="stageOptions()" [value]="d.stage" (valueChange)="changeStage(d, $event)" ariaLabel="Deal Stage" />
                     </td>
                     <td class="col-numeric">
                       <div class="sr-row-actions">
@@ -175,7 +174,7 @@ const STAGES = ['LEAD', 'QUALIFIED', 'PROPOSAL', 'NEGOTIATION', 'WON', 'LOST'] a
             <div class="sr-field"><label class="sr-field-label">{{ isThai() ? 'ผู้ดูแล' : 'Owner' }}</label><input class="sr-field-input" [(ngModel)]="form.ownerName" name="ownerName" required /></div>
           </div>
           <div class="sr-form-grid-2">
-            <div class="sr-field"><label class="sr-field-label">{{ isThai() ? 'ขั้นตอน' : 'Stage' }}</label><select class="sr-field-select" [(ngModel)]="form.stage" name="stage">@for (st of stages; track st) { <option [value]="st">{{ st }}</option> }</select></div>
+            <div class="sr-field"><label class="sr-field-label">{{ isThai() ? 'ขั้นตอน' : 'Stage' }}</label><app-select-dropdown [options]="stageOptions()" [value]="form.stage" (valueChange)="form.stage = $event" ariaLabel="Stage" /></div>
             <div class="sr-field"><label class="sr-field-label">{{ isThai() ? 'มูลค่า (บาท)' : 'Value (THB)' }}</label><input class="sr-field-input" type="number" [(ngModel)]="form.expectedValue" name="expectedValue" required /></div>
           </div>
           <div class="sr-form-grid-2">
@@ -213,6 +212,10 @@ export class SalesPipelinePageComponent implements OnInit {
 
   protected readonly stages = STAGES;
   protected readonly isThai = computed(() => this.language.language() === 'th');
+
+  protected readonly stageOptions = computed<ComboOption[]>(() =>
+    this.stages.map((st) => ({ value: st, label: st })),
+  );
   protected readonly viewMode = signal<'table' | 'board'>('table');
   protected readonly loading = signal(false);
   protected readonly saving = signal(false);

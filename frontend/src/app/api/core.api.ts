@@ -3,9 +3,13 @@ import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 import { APP_CONFIG } from '../core/config/app-config.token';
 import {
+  HrmBenefitItemDto,
+} from '../types/hrm/hrm.types';
+import {
   ApprovalInboxItemDto,
   AttendanceItemDto,
   ColleagueOptionDto,
+  CoreCalendarEventDto,
   CoreDashboardDto,
   DelegationDto,
   DirectoryEmployeeDto,
@@ -18,6 +22,7 @@ import {
   LeaveRequestDto,
   LeavesOverviewDto,
   MyRequestsOverviewDto,
+  MyTeamDto,
   OvertimeRequestDto,
   PersonalChangeRequestDto,
   ServiceRequestDto,
@@ -25,6 +30,9 @@ import {
   ShiftSwapDto,
   UserSettingsDto,
   VaultDocumentDto,
+  WorkTaskAssigneeOptionDto,
+  WorkTaskDto,
+  WorkTaskKpiSummaryDto,
 } from '../types/core/core.types';
 
 @Injectable({ providedIn: 'root' })
@@ -202,6 +210,10 @@ export class CoreApi {
     return this.http.get<DirectoryEmployeeDto[]>(`${this.base}/directory`, { params });
   }
 
+  getMyTeam(): Observable<MyTeamDto> {
+    return this.http.get<MyTeamDto>(`${this.base}/directory/my-team`);
+  }
+
   getColleagues(): Observable<ColleagueOptionDto[]> {
     return this.http.get<ColleagueOptionDto[]>(`${this.base}/colleagues`);
   }
@@ -306,5 +318,146 @@ export class CoreApi {
 
   getPayslips(): Observable<EmployeePayslipDto[]> {
     return this.http.get<EmployeePayslipDto[]>(`${this.base}/payslips`);
+  }
+
+  getCalendarEvents(from?: string, to?: string): Observable<CoreCalendarEventDto[]> {
+    let params = new HttpParams();
+    if (from) params = params.set('from', from);
+    if (to) params = params.set('to', to);
+    return this.http.get<CoreCalendarEventDto[]>(`${this.base}/calendar`, { params });
+  }
+
+  createPersonalCalendarEvent(payload: {
+    title: string;
+    visibility: string;
+    startDate: string;
+    endDate: string;
+    isAllDay: boolean;
+    notes: string;
+  }): Observable<CoreCalendarEventDto> {
+    return this.http.post<CoreCalendarEventDto>(`${this.base}/calendar/personal`, payload);
+  }
+
+  updatePersonalCalendarEvent(
+    eventId: string,
+    payload: {
+      title: string;
+      visibility: string;
+      startDate: string;
+      endDate: string;
+      isAllDay: boolean;
+      notes: string;
+    },
+  ): Observable<CoreCalendarEventDto> {
+    return this.http.put<CoreCalendarEventDto>(`${this.base}/calendar/personal/${eventId}`, payload);
+  }
+
+  deletePersonalCalendarEvent(eventId: string): Observable<void> {
+    return this.http.delete<void>(`${this.base}/calendar/personal/${eventId}`);
+  }
+
+  getBenefits(): Observable<HrmBenefitItemDto[]> {
+    return this.http.get<HrmBenefitItemDto[]>(`${this.base}/benefits`);
+  }
+
+  getActiveKpi(): Observable<{
+    isWindowOpen: boolean;
+    cycle: {
+      id: string;
+      cycleCode: string;
+      title: string;
+      description: string;
+      startDate: string;
+      endDate: string;
+      status: string;
+      evaluationMode: string;
+      totalWeightPercent: number;
+    } | null;
+    criteria: {
+      id: string;
+      cycleId: string;
+      title: string;
+      description: string;
+      weightPercent: number;
+      maxScore: number;
+      sortOrder: number;
+    }[];
+    mySubmissions: {
+      id: string;
+      criterionTitle: string;
+      evaluateeName: string;
+      relationType: string;
+      score: number;
+      maxScore: number;
+      comment: string;
+      submittedAt: string;
+    }[];
+  }> {
+    return this.http.get<any>(`${this.base}/kpi/active`);
+  }
+
+  submitKpiScores(payload: {
+    cycleId: string;
+    evaluateeEmployeeId: string | null;
+    evaluateeName: string;
+    relationType: string;
+    scores: { criterionId: string; score: number; comment: string }[];
+  }): Observable<unknown[]> {
+    return this.http.post<unknown[]>(`${this.base}/kpi/submissions`, payload);
+  }
+
+  getWorkTasksInbox(status?: string): Observable<WorkTaskDto[]> {
+    let params = new HttpParams();
+    if (status && status !== 'ALL') params = params.set('status', status);
+    return this.http.get<WorkTaskDto[]>(`${this.base}/tasks/inbox`, { params });
+  }
+
+  getWorkTasksSent(status?: string): Observable<WorkTaskDto[]> {
+    let params = new HttpParams();
+    if (status && status !== 'ALL') params = params.set('status', status);
+    return this.http.get<WorkTaskDto[]>(`${this.base}/tasks/sent`, { params });
+  }
+
+  getWorkTaskSummary(): Observable<WorkTaskKpiSummaryDto> {
+    return this.http.get<WorkTaskKpiSummaryDto>(`${this.base}/tasks/summary`);
+  }
+
+  getWorkTaskAssignees(): Observable<WorkTaskAssigneeOptionDto[]> {
+    return this.http.get<WorkTaskAssigneeOptionDto[]>(`${this.base}/tasks/assignees`);
+  }
+
+  getCanAssignTasks(): Observable<{ canAssign: boolean }> {
+    return this.http.get<{ canAssign: boolean }>(`${this.base}/tasks/can-assign`);
+  }
+
+  createWorkTask(payload: {
+    taskType: string;
+    priority: string;
+    title: string;
+    description: string;
+    assigneeUserId: string;
+    dueAt: string | null;
+  }): Observable<WorkTaskDto> {
+    return this.http.post<WorkTaskDto>(`${this.base}/tasks`, payload);
+  }
+
+  startWorkTask(id: string): Observable<WorkTaskDto> {
+    return this.http.post<WorkTaskDto>(`${this.base}/tasks/${id}/start`, {});
+  }
+
+  submitWorkTask(id: string, submissionNote: string | null): Observable<WorkTaskDto> {
+    return this.http.post<WorkTaskDto>(`${this.base}/tasks/${id}/submit`, { submissionNote });
+  }
+
+  approveWorkTask(id: string, reviewComment: string | null): Observable<WorkTaskDto> {
+    return this.http.post<WorkTaskDto>(`${this.base}/tasks/${id}/approve`, { reviewComment });
+  }
+
+  requestWorkTaskRevision(id: string, reviewComment: string): Observable<WorkTaskDto> {
+    return this.http.post<WorkTaskDto>(`${this.base}/tasks/${id}/revision`, { reviewComment });
+  }
+
+  cancelWorkTask(id: string, reviewComment: string | null): Observable<WorkTaskDto> {
+    return this.http.post<WorkTaskDto>(`${this.base}/tasks/${id}/cancel`, { reviewComment });
   }
 }

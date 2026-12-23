@@ -111,6 +111,47 @@ public static class Slice2HrmSeeder
                 HrmComplianceRecord.Create(demoTenant.Id, HrmComplianceRecordTypes.Disciplinary, "DSC-2026-01", "Verbal Warning — Late Clock-In", "Operations Shift B", "LOW", "CLOSED", today.AddDays(-14), "Resolved after coaching"));
         }
 
+        if (!await dbContext.HrmKpiCycles.AnyAsync(cancellationToken))
+        {
+            var cycle = HrmKpiCycle.Create(
+                demoTenant.Id,
+                "KPI-2026-Q4",
+                "การประเมินผลงานและโหวต 360 ประจำไตรมาส 4/2569",
+                "ประเมินร่วมกันระหว่างทีมและหัวหน้างาน โดยนำผลโหวตมารวมกับเวลาเข้างานและงานที่ตรวจรับผ่านจริง",
+                new DateOnly(2026, 10, 1),
+                new DateOnly(2026, 12, 31),
+                HrmKpiCycleStatuses.Open,
+                HrmKpiEvaluationModes.Mode360,
+                "ALL");
+            dbContext.HrmKpiCycles.Add(cycle);
+            await dbContext.SaveChangesAsync(cancellationToken);
+
+            var c1 = HrmKpiCriterion.Create(demoTenant.Id, cycle.Id, "คุณภาพงานและความรับผิดชอบ", "ส่งมอบงานถูกต้องตามมาตรฐานและรับผิดชอบต่อผลลัพธ์", 30m, 5m, 1);
+            var c2 = HrmKpiCriterion.Create(demoTenant.Id, cycle.Id, "การทำงานร่วมกับทีมและสื่อสาร", "ประสานงานชัดเจน ช่วยเหลือเพื่อนร่วมทีมข้ามแผนก", 25m, 5m, 2);
+            var c3 = HrmKpiCriterion.Create(demoTenant.Id, cycle.Id, "การแก้ปัญหาและความคิดริเริ่ม", "เสนอทางออกและปรับปรุงกระบวนการทำงานให้ดีขึ้น", 25m, 5m, 3);
+            var c4 = HrmKpiCriterion.Create(demoTenant.Id, cycle.Id, "วินัยและการส่งมอบตรงเวลา", "รักษาเวลาและบริหารกำหนดส่งมอบงานได้ดี", 20m, 5m, 4);
+            dbContext.HrmKpiCriteria.AddRange(c1, c2, c3, c4);
+            await dbContext.SaveChangesAsync(cancellationToken);
+
+            var profiles = await dbContext.EmployeeProfiles.AsNoTracking()
+                .Where(p => p.TenantId == demoTenant.Id)
+                .OrderBy(p => p.EmployeeCode)
+                .Take(6)
+                .ToListAsync(cancellationToken);
+
+            decimal[] scoreBases = [4.5m, 4.2m, 4.8m, 4.0m, 4.4m, 3.8m];
+            for (var i = 0; i < profiles.Count; i++)
+            {
+                var emp = profiles[i];
+                var b = scoreBases[i % scoreBases.Length];
+                dbContext.HrmKpiSubmissions.AddRange(
+                    HrmKpiSubmission.Create(demoTenant.Id, cycle.Id, c1.Id, null, "ระบบประเมินตัวอย่าง", emp.Id, emp.FullNameTh, HrmKpiEvaluationModes.Manager, Math.Min(5m, b + 0.2m), 5m, "ผลงานชัดเจน"),
+                    HrmKpiSubmission.Create(demoTenant.Id, cycle.Id, c2.Id, null, "ระบบประเมินตัวอย่าง", emp.Id, emp.FullNameTh, HrmKpiEvaluationModes.Peer, b, 5m, "สื่อสารดีมาก"),
+                    HrmKpiSubmission.Create(demoTenant.Id, cycle.Id, c3.Id, null, "ระบบประเมินตัวอย่าง", emp.Id, emp.FullNameTh, HrmKpiEvaluationModes.Manager, Math.Max(1m, b - 0.1m), 5m, "เสนอไอเดียดี"),
+                    HrmKpiSubmission.Create(demoTenant.Id, cycle.Id, c4.Id, null, "ระบบประเมินตัวอย่าง", emp.Id, emp.FullNameTh, HrmKpiEvaluationModes.Peer, Math.Min(5m, b + 0.1m), 5m, "ตรงต่อเวลา"));
+            }
+        }
+
         await dbContext.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
     }

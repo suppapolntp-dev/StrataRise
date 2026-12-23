@@ -13,6 +13,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { AdminApi } from '../../../api/admin.api';
 import { SlideOverDrawerComponent } from '../../../component/drawer/slide-over-drawer.component';
 import { EmptyStateComponent } from '../../../component/empty-state/empty-state.component';
+import { ComboOption, SelectDropdownComponent } from '../../../component/select-dropdown/select-dropdown.component';
 import { StatusIndicatorComponent } from '../../../component/status-indicator/status-indicator.component';
 import { LanguageService } from '../../../core/i18n/language.service';
 import { formatDateShort, formatTimeShort, statusToneOf } from '../../../core/utils/core-format';
@@ -27,7 +28,7 @@ interface DiffFieldRow {
 
 @Component({
   selector: 'app-audit-logs-page',
-  imports: [FormsModule, StatusIndicatorComponent, EmptyStateComponent, SlideOverDrawerComponent],
+  imports: [FormsModule, StatusIndicatorComponent, EmptyStateComponent, SlideOverDrawerComponent, SelectDropdownComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="sr-page">
@@ -89,31 +90,22 @@ interface DiffFieldRow {
               isThai() ? 'กรอง Entity (เช่น Tenant, Role, LEAVE)...' : 'Filter entity name...'
             "
           />
-          <select
-            class="sr-field-select sr-toolbar__select"
-            [(ngModel)]="moduleFilter"
-            (ngModelChange)="applyFilters()"
-          >
-            <option value="ALL">{{ isThai() ? 'ทุกโมดูล' : 'All modules' }}</option>
-            <option value="platform">platform</option>
-            <option value="it-admin">it-admin</option>
-            <option value="integrations">integrations</option>
-            <option value="core">core</option>
-            <option value="auth">auth</option>
-          </select>
-          <select
-            class="sr-field-select sr-toolbar__select"
-            [(ngModel)]="actionFilter"
-            (ngModelChange)="applyFilters()"
-          >
-            <option value="ALL">{{ isThai() ? 'ทุก Action' : 'All actions' }}</option>
-            <option value="CREATE">CREATE</option>
-            <option value="UPDATE">UPDATE</option>
-            <option value="APPROVE">APPROVE</option>
-            <option value="REJECT">REJECT</option>
-            <option value="DELETE">DELETE</option>
-            <option value="SLICE0_SEED">SLICE0_SEED</option>
-          </select>
+          <app-select-dropdown
+            style="min-width: 150px;"
+            size="sm"
+            [options]="moduleFilterOptions()"
+            [value]="moduleFilter"
+            (valueChange)="moduleFilter = $event; applyFilters()"
+            [ariaLabel]="isThai() ? 'โมดูล' : 'Module'"
+          />
+          <app-select-dropdown
+            style="min-width: 150px;"
+            size="sm"
+            [options]="actionFilterOptions()"
+            [value]="actionFilter"
+            (valueChange)="actionFilter = $event; applyFilters()"
+            [ariaLabel]="isThai() ? 'Action' : 'Action'"
+          />
           <button type="button" class="sr-btn sr-btn--secondary sr-btn--sm" (click)="applyFilters()">
             {{ isThai() ? 'กรองข้อมูล' : 'Apply' }}
           </button>
@@ -386,6 +378,25 @@ export class AuditLogsPageComponent implements OnInit {
   protected readonly languageService = inject(LanguageService);
 
   protected readonly isThai = computed(() => this.languageService.language() === 'th');
+
+  protected readonly moduleFilterOptions = computed<ComboOption[]>(() => [
+    { value: 'ALL', label: this.isThai() ? 'ทุกโมดูล' : 'All modules' },
+    { value: 'platform', label: 'platform' },
+    { value: 'it-admin', label: 'it-admin' },
+    { value: 'integrations', label: 'integrations' },
+    { value: 'core', label: 'core' },
+    { value: 'auth', label: 'auth' },
+  ]);
+
+  protected readonly actionFilterOptions = computed<ComboOption[]>(() => [
+    { value: 'ALL', label: this.isThai() ? 'ทุก Action' : 'All actions' },
+    { value: 'CREATE', label: 'CREATE' },
+    { value: 'UPDATE', label: 'UPDATE' },
+    { value: 'APPROVE', label: 'APPROVE' },
+    { value: 'REJECT', label: 'REJECT' },
+    { value: 'DELETE', label: 'DELETE' },
+    { value: 'SLICE0_SEED', label: 'SLICE0_SEED' },
+  ]);
   protected readonly logs = signal<AuditLogDto[]>([]);
   protected readonly totalCount = signal(0);
   protected readonly page = signal(1);

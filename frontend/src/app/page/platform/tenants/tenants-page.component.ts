@@ -15,6 +15,7 @@ import { Subject, debounceTime, distinctUntilChanged, finalize } from 'rxjs';
 import { PlatformApi } from '../../../api/platform.api';
 import { SlideOverDrawerComponent } from '../../../component/drawer/slide-over-drawer.component';
 import { FormFieldComponent } from '../../../component/form-field/form-field.component';
+import { ComboOption, SelectDropdownComponent } from '../../../component/select-dropdown/select-dropdown.component';
 import {
   StatusIndicatorComponent,
   StatusTone,
@@ -40,6 +41,7 @@ export type DrawerTab = 'profile' | 'modules' | 'sandbox';
     StatusIndicatorComponent,
     SlideOverDrawerComponent,
     FormFieldComponent,
+    SelectDropdownComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './tenants-page.component.css',
@@ -68,6 +70,21 @@ export class TenantsPageComponent implements OnInit {
     'READ_ONLY',
     'SUSPENDED',
   ];
+
+  protected readonly statusComboOptions = computed<ComboOption[]>(() =>
+    this.statusOptions.map((code) => ({ value: code, label: this.getStatusLabel(code) })),
+  );
+
+  protected readonly statusFilterComboOptions = computed<ComboOption[]>(() => [
+    { value: 'ALL', label: this.isThai() ? 'ทุกสถานะ' : 'All statuses' },
+    ...this.statusComboOptions(),
+  ]);
+
+  protected onStatusFilterValue(value: string): void {
+    this.statusFilter.set(value as 'ALL' | TenantStatusCode);
+    this.page.set(1);
+    this.loadTenants();
+  }
 
   // Overview KPI state
   protected readonly overview = signal<PlatformOverviewDto | null>(null);

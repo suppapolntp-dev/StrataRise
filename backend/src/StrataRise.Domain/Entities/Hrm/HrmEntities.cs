@@ -680,3 +680,450 @@ public sealed class HrmComplianceRecord : TenantScopedEntity
         UpdatedAt = DateTimeOffset.UtcNow;
     }
 }
+
+public static class HrmKpiCycleStatuses
+{
+    public const string Draft = "DRAFT";
+    public const string Open = "OPEN";
+    public const string Closed = "CLOSED";
+}
+
+public static class HrmKpiEvaluationModes
+{
+    public const string Self = "SELF";
+    public const string Manager = "MANAGER";
+    public const string Peer = "PEER";
+    public const string Mode360 = "360";
+}
+
+public static class HrmCalendarScopes
+{
+    public const string Company = "COMPANY";
+    public const string Personal = "PERSONAL";
+}
+
+public static class HrmCalendarVisibilities
+{
+    public const string Public = "PUBLIC";
+    public const string Team = "TEAM";
+    public const string HrOnly = "HR_ONLY";
+    public const string Private = "PRIVATE";
+}
+
+public static class HrmCalendarEventTypes
+{
+    public const string Holiday = "HOLIDAY";
+    public const string CompanyHoliday = "COMPANY_HOLIDAY";
+    public const string Outing = "OUTING";
+    public const string Townhall = "TOWNHALL";
+    public const string Training = "TRAINING";
+    public const string Personal = "PERSONAL";
+}
+
+public sealed class HrmKpiCycle : TenantScopedEntity
+{
+    private HrmKpiCycle() { }
+
+    public string CycleCode { get; private set; } = string.Empty;
+    public string Title { get; private set; } = string.Empty;
+    public string Description { get; private set; } = string.Empty;
+    public DateOnly StartDate { get; private set; }
+    public DateOnly EndDate { get; private set; }
+    public string Status { get; private set; } = HrmKpiCycleStatuses.Draft;
+    public string EvaluationMode { get; private set; } = HrmKpiEvaluationModes.Mode360;
+    public string TargetDepartment { get; private set; } = "ALL";
+
+    public static HrmKpiCycle Create(
+        Guid tenantId,
+        string cycleCode,
+        string title,
+        string description,
+        DateOnly startDate,
+        DateOnly endDate,
+        string status = HrmKpiCycleStatuses.Draft,
+        string evaluationMode = HrmKpiEvaluationModes.Mode360,
+        string targetDepartment = "ALL")
+    {
+        if (endDate < startDate)
+        {
+            throw new DomainException("KPI cycle end date cannot be earlier than start date.");
+        }
+
+        return new HrmKpiCycle
+        {
+            Id = Guid.NewGuid(),
+            TenantId = tenantId,
+            CycleCode = cycleCode.Trim().ToUpperInvariant(),
+            Title = title.Trim(),
+            Description = description.Trim(),
+            StartDate = startDate,
+            EndDate = endDate,
+            Status = NormalizeStatus(status),
+            EvaluationMode = NormalizeMode(evaluationMode),
+            TargetDepartment = string.IsNullOrWhiteSpace(targetDepartment) ? "ALL" : targetDepartment.Trim(),
+            CreatedAt = DateTimeOffset.UtcNow
+        };
+    }
+
+    public void Update(
+        string title,
+        string description,
+        DateOnly startDate,
+        DateOnly endDate,
+        string status,
+        string evaluationMode,
+        string targetDepartment)
+    {
+        if (endDate < startDate)
+        {
+            throw new DomainException("KPI cycle end date cannot be earlier than start date.");
+        }
+
+        Title = title.Trim();
+        Description = description.Trim();
+        StartDate = startDate;
+        EndDate = endDate;
+        Status = NormalizeStatus(status);
+        EvaluationMode = NormalizeMode(evaluationMode);
+        TargetDepartment = string.IsNullOrWhiteSpace(targetDepartment) ? "ALL" : targetDepartment.Trim();
+        UpdatedAt = DateTimeOffset.UtcNow;
+    }
+
+    public bool IsWindowOpen(DateOnly today)
+    {
+        return string.Equals(Status, HrmKpiCycleStatuses.Open, StringComparison.OrdinalIgnoreCase)
+               && today >= StartDate
+               && today <= EndDate;
+    }
+
+    private static string NormalizeStatus(string raw)
+    {
+        var value = raw.Trim().ToUpperInvariant();
+        if (value != HrmKpiCycleStatuses.Draft && value != HrmKpiCycleStatuses.Open && value != HrmKpiCycleStatuses.Closed)
+        {
+            throw new DomainException($"Invalid KPI cycle status: {raw}");
+        }
+
+        return value;
+    }
+
+    private static string NormalizeMode(string raw)
+    {
+        var value = raw.Trim().ToUpperInvariant();
+        if (value != HrmKpiEvaluationModes.Self
+            && value != HrmKpiEvaluationModes.Manager
+            && value != HrmKpiEvaluationModes.Peer
+            && value != HrmKpiEvaluationModes.Mode360)
+        {
+            return HrmKpiEvaluationModes.Mode360;
+        }
+
+        return value;
+    }
+}
+
+public sealed class HrmKpiCriterion : TenantScopedEntity
+{
+    private HrmKpiCriterion() { }
+
+    public Guid CycleId { get; private set; }
+    public string Title { get; private set; } = string.Empty;
+    public string Description { get; private set; } = string.Empty;
+    public decimal WeightPercent { get; private set; }
+    public decimal MaxScore { get; private set; } = 5m;
+    public int SortOrder { get; private set; }
+
+    public static HrmKpiCriterion Create(
+        Guid tenantId,
+        Guid cycleId,
+        string title,
+        string description,
+        decimal weightPercent,
+        decimal maxScore,
+        int sortOrder)
+    {
+        if (weightPercent < 0m || weightPercent > 100m)
+        {
+            throw new DomainException("Criterion weight must be between 0 and 100 percent.");
+        }
+
+        if (maxScore <= 0m)
+        {
+            throw new DomainException("Criterion max score must be greater than 0.");
+        }
+
+        return new HrmKpiCriterion
+        {
+            Id = Guid.NewGuid(),
+            TenantId = tenantId,
+            CycleId = cycleId,
+            Title = title.Trim(),
+            Description = description.Trim(),
+            WeightPercent = Math.Round(weightPercent, 2),
+            MaxScore = Math.Round(maxScore, 2),
+            SortOrder = Math.Max(0, sortOrder),
+            CreatedAt = DateTimeOffset.UtcNow
+        };
+    }
+
+    public void Update(string title, string description, decimal weightPercent, decimal maxScore, int sortOrder)
+    {
+        if (weightPercent < 0m || weightPercent > 100m)
+        {
+            throw new DomainException("Criterion weight must be between 0 and 100 percent.");
+        }
+
+        if (maxScore <= 0m)
+        {
+            throw new DomainException("Criterion max score must be greater than 0.");
+        }
+
+        Title = title.Trim();
+        Description = description.Trim();
+        WeightPercent = Math.Round(weightPercent, 2);
+        MaxScore = Math.Round(maxScore, 2);
+        SortOrder = Math.Max(0, sortOrder);
+        UpdatedAt = DateTimeOffset.UtcNow;
+    }
+}
+
+public sealed class HrmKpiSubmission : TenantScopedEntity
+{
+    private HrmKpiSubmission() { }
+
+    public Guid CycleId { get; private set; }
+    public Guid CriterionId { get; private set; }
+    public Guid? EvaluatorUserId { get; private set; }
+    public string EvaluatorName { get; private set; } = string.Empty;
+    public Guid? EvaluateeEmployeeId { get; private set; }
+    public string EvaluateeName { get; private set; } = string.Empty;
+    public string RelationType { get; private set; } = HrmKpiEvaluationModes.Self;
+    public decimal Score { get; private set; }
+    public string Comment { get; private set; } = string.Empty;
+    public DateTimeOffset SubmittedAt { get; private set; }
+
+    public static HrmKpiSubmission Create(
+        Guid tenantId,
+        Guid cycleId,
+        Guid criterionId,
+        Guid? evaluatorUserId,
+        string evaluatorName,
+        Guid? evaluateeEmployeeId,
+        string evaluateeName,
+        string relationType,
+        decimal score,
+        decimal maxScore,
+        string comment)
+    {
+        var safeScore = Math.Clamp(Math.Round(score, 2), 0m, maxScore);
+        return new HrmKpiSubmission
+        {
+            Id = Guid.NewGuid(),
+            TenantId = tenantId,
+            CycleId = cycleId,
+            CriterionId = criterionId,
+            EvaluatorUserId = evaluatorUserId,
+            EvaluatorName = evaluatorName.Trim(),
+            EvaluateeEmployeeId = evaluateeEmployeeId,
+            EvaluateeName = evaluateeName.Trim(),
+            RelationType = relationType.Trim().ToUpperInvariant(),
+            Score = safeScore,
+            Comment = comment.Trim(),
+            SubmittedAt = DateTimeOffset.UtcNow,
+            CreatedAt = DateTimeOffset.UtcNow
+        };
+    }
+
+    public void UpdateScore(decimal score, decimal maxScore, string comment)
+    {
+        Score = Math.Clamp(Math.Round(score, 2), 0m, maxScore);
+        Comment = comment.Trim();
+        SubmittedAt = DateTimeOffset.UtcNow;
+        UpdatedAt = DateTimeOffset.UtcNow;
+    }
+}
+
+public sealed class HrmCalendarEvent : TenantScopedEntity
+{
+    private HrmCalendarEvent() { }
+
+    public string? EventCode { get; private set; }
+    public string Title { get; private set; } = string.Empty;
+    public string EventType { get; private set; } = HrmCalendarEventTypes.CompanyHoliday;
+    public string Scope { get; private set; } = HrmCalendarScopes.Company;
+    public string Visibility { get; private set; } = HrmCalendarVisibilities.Public;
+    public Guid? OwnerUserId { get; private set; }
+    public string OwnerName { get; private set; } = string.Empty;
+    public string DepartmentName { get; private set; } = "ALL";
+    public DateOnly StartDate { get; private set; }
+    public DateOnly EndDate { get; private set; }
+    public bool IsAllDay { get; private set; } = true;
+    public string Notes { get; private set; } = string.Empty;
+
+    public static HrmCalendarEvent Create(
+        Guid tenantId,
+        string? eventCode,
+        string title,
+        string eventType,
+        string scope,
+        string visibility,
+        Guid? ownerUserId,
+        string ownerName,
+        string departmentName,
+        DateOnly startDate,
+        DateOnly endDate,
+        bool isAllDay = true,
+        string notes = "")
+    {
+        if (endDate < startDate)
+        {
+            throw new DomainException("Calendar event end date cannot be earlier than start date.");
+        }
+
+        var normalizedScope = scope.Trim().ToUpperInvariant() == HrmCalendarScopes.Personal
+            ? HrmCalendarScopes.Personal
+            : HrmCalendarScopes.Company;
+
+        var normalizedVisibility = NormalizeVisibility(normalizedScope, visibility);
+
+        return new HrmCalendarEvent
+        {
+            Id = Guid.NewGuid(),
+            TenantId = tenantId,
+            EventCode = string.IsNullOrWhiteSpace(eventCode) ? null : eventCode.Trim().ToUpperInvariant(),
+            Title = title.Trim(),
+            EventType = eventType.Trim().ToUpperInvariant(),
+            Scope = normalizedScope,
+            Visibility = normalizedVisibility,
+            OwnerUserId = ownerUserId,
+            OwnerName = ownerName.Trim(),
+            DepartmentName = string.IsNullOrWhiteSpace(departmentName) ? "ALL" : departmentName.Trim(),
+            StartDate = startDate,
+            EndDate = endDate,
+            IsAllDay = isAllDay,
+            Notes = notes.Trim(),
+            CreatedAt = DateTimeOffset.UtcNow
+        };
+    }
+
+    public void Update(
+        string title,
+        string eventType,
+        string visibility,
+        string departmentName,
+        DateOnly startDate,
+        DateOnly endDate,
+        bool isAllDay,
+        string notes)
+    {
+        if (endDate < startDate)
+        {
+            throw new DomainException("Calendar event end date cannot be earlier than start date.");
+        }
+
+        Title = title.Trim();
+        EventType = eventType.Trim().ToUpperInvariant();
+        Visibility = NormalizeVisibility(Scope, visibility);
+        DepartmentName = string.IsNullOrWhiteSpace(departmentName) ? "ALL" : departmentName.Trim();
+        StartDate = startDate;
+        EndDate = endDate;
+        IsAllDay = isAllDay;
+        Notes = notes.Trim();
+        UpdatedAt = DateTimeOffset.UtcNow;
+    }
+
+    private static string NormalizeVisibility(string scope, string raw)
+    {
+        if (scope == HrmCalendarScopes.Company)
+        {
+            return HrmCalendarVisibilities.Public;
+        }
+
+        var value = raw.Trim().ToUpperInvariant();
+        if (value != HrmCalendarVisibilities.Team
+            && value != HrmCalendarVisibilities.HrOnly
+            && value != HrmCalendarVisibilities.Private)
+        {
+            return HrmCalendarVisibilities.HrOnly;
+        }
+
+        return value;
+    }
+}
+
+public static class HrmBenefitCategories
+{
+    public const string Health = "HEALTH";
+    public const string Financial = "FINANCIAL";
+    public const string Allowance = "ALLOWANCE";
+    public const string Leave = "LEAVE";
+    public const string Wellness = "WELLNESS";
+    public const string Other = "OTHER";
+}
+
+public sealed class HrmBenefitItem : TenantScopedEntity
+{
+    private HrmBenefitItem() { }
+
+    public string BenefitCode { get; private set; } = string.Empty;
+    public string Title { get; private set; } = string.Empty;
+    public string Category { get; private set; } = HrmBenefitCategories.Health;
+    public string AmountText { get; private set; } = string.Empty;
+    public string EligibilityText { get; private set; } = string.Empty;
+    public string Description { get; private set; } = string.Empty;
+    public bool IsActive { get; private set; } = true;
+
+    public static HrmBenefitItem Create(
+        Guid tenantId,
+        string benefitCode,
+        string title,
+        string category,
+        string amountText,
+        string eligibilityText,
+        string description,
+        bool isActive = true)
+    {
+        if (string.IsNullOrWhiteSpace(title))
+        {
+            throw new DomainException("Benefit title is required.");
+        }
+
+        return new HrmBenefitItem
+        {
+            Id = Guid.NewGuid(),
+            TenantId = tenantId,
+            BenefitCode = string.IsNullOrWhiteSpace(benefitCode)
+                ? $"BEN-{Guid.NewGuid().ToString("N")[..6].ToUpperInvariant()}"
+                : benefitCode.Trim().ToUpperInvariant(),
+            Title = title.Trim(),
+            Category = string.IsNullOrWhiteSpace(category) ? HrmBenefitCategories.Other : category.Trim().ToUpperInvariant(),
+            AmountText = amountText.Trim(),
+            EligibilityText = eligibilityText.Trim(),
+            Description = description.Trim(),
+            IsActive = isActive,
+            CreatedAt = DateTimeOffset.UtcNow
+        };
+    }
+
+    public void Update(
+        string title,
+        string category,
+        string amountText,
+        string eligibilityText,
+        string description,
+        bool isActive)
+    {
+        if (string.IsNullOrWhiteSpace(title))
+        {
+            throw new DomainException("Benefit title is required.");
+        }
+
+        Title = title.Trim();
+        Category = string.IsNullOrWhiteSpace(category) ? HrmBenefitCategories.Other : category.Trim().ToUpperInvariant();
+        AmountText = amountText.Trim();
+        EligibilityText = eligibilityText.Trim();
+        Description = description.Trim();
+        IsActive = isActive;
+        UpdatedAt = DateTimeOffset.UtcNow;
+    }
+}

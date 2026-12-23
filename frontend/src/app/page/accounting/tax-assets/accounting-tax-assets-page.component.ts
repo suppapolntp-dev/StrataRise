@@ -13,6 +13,7 @@ import { ErpApi } from '../../../api/erp.api';
 import { SlideOverDrawerComponent } from '../../../component/drawer/slide-over-drawer.component';
 import { EmptyStateComponent } from '../../../component/empty-state/empty-state.component';
 import { ModalDialogComponent } from '../../../component/modal-dialog/modal-dialog.component';
+import { ComboOption, SelectDropdownComponent } from '../../../component/select-dropdown/select-dropdown.component';
 import { StatusIndicatorComponent } from '../../../component/status-indicator/status-indicator.component';
 import { LanguageService } from '../../../core/i18n/language.service';
 import { formatCurrencyThb, statusToneOf } from '../../../core/utils/core-format';
@@ -20,7 +21,7 @@ import { ErpTaxAssetRecordDto } from '../../../types/erp/erp.types';
 
 @Component({
   selector: 'app-accounting-tax-assets-page',
-  imports: [FormsModule, StatusIndicatorComponent, EmptyStateComponent, SlideOverDrawerComponent, ModalDialogComponent],
+  imports: [FormsModule, StatusIndicatorComponent, EmptyStateComponent, SlideOverDrawerComponent, ModalDialogComponent, SelectDropdownComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="sr-page">
@@ -38,9 +39,7 @@ import { ErpTaxAssetRecordDto } from '../../../types/erp/erp.types';
       <div class="sr-toolbar">
         <input type="search" class="sr-toolbar__search" [ngModel]="searchQuery()" (ngModelChange)="searchQuery.set($event)" [placeholder]="isThai() ? 'ค้นหารหัสอ้างอิง หัวข้อ หรือรอบ...' : 'Search ref code, title, period...'" />
         <div class="sr-toolbar__actions">
-          <select class="sr-field-select sr-toolbar__select" [ngModel]="filterType()" (ngModelChange)="filterType.set($event)">
-            <option value="ALL">{{ isThai() ? 'ทุกประเภท' : 'All Types' }}</option><option value="VAT">VAT</option><option value="WHT">WHT</option><option value="ASSET">ASSET</option>
-          </select>
+          <app-select-dropdown style="min-width: 160px;" size="sm" [options]="typeFilterOptions()" [value]="filterType()" (valueChange)="filterType.set($event)" ariaLabel="Filter record type" />
         </div>
       </div>
 
@@ -84,13 +83,13 @@ import { ErpTaxAssetRecordDto } from '../../../types/erp/erp.types';
       <app-slide-over-drawer [open]="drawerOpen()" [title]="editingItem() ? (isThai() ? 'แก้ไขรายการภาษี/สินทรัพย์' : 'Edit Record') : (isThai() ? 'เพิ่มรายการภาษี/สินทรัพย์' : 'Add Tax / Asset')" (close)="drawerOpen.set(false)">
         <form class="sr-form-stack" (ngSubmit)="save()">
           <div class="sr-form-grid-2">
-            <div class="sr-field"><label class="sr-field-label">{{ isThai() ? 'ประเภท' : 'Type' }}</label><select class="sr-field-select" [(ngModel)]="form.recordType" name="recordType"><option value="VAT">VAT (7%)</option><option value="WHT">WHT</option><option value="ASSET">ASSET</option></select></div>
+            <div class="sr-field"><label class="sr-field-label">{{ isThai() ? 'ประเภท' : 'Type' }}</label><app-select-dropdown [options]="recordTypeOptions" [value]="form.recordType" (valueChange)="form.recordType = $event" ariaLabel="Record Type" /></div>
             @if (!editingItem()) { <div class="sr-field"><label class="sr-field-label">{{ isThai() ? 'รหัสอ้างอิง' : 'Ref Code' }}</label><input class="sr-field-input" [(ngModel)]="form.referenceCode" name="referenceCode" required placeholder="VAT-2026-12" /></div> }
           </div>
           <div class="sr-field"><label class="sr-field-label">{{ isThai() ? 'หัวข้อ' : 'Title' }}</label><input class="sr-field-input" [(ngModel)]="form.title" name="title" required /></div>
           <div class="sr-form-grid-2">
             <div class="sr-field"><label class="sr-field-label">{{ isThai() ? 'งวด' : 'Period' }}</label><input class="sr-field-input" [(ngModel)]="form.periodCode" name="periodCode" required placeholder="2026-12" /></div>
-            <div class="sr-field"><label class="sr-field-label">{{ isThai() ? 'สถานะ' : 'Status' }}</label><select class="sr-field-select" [(ngModel)]="form.status" name="status"><option value="DRAFT">DRAFT</option><option value="FILED">FILED</option><option value="POSTED">POSTED</option></select></div>
+            <div class="sr-field"><label class="sr-field-label">{{ isThai() ? 'สถานะ' : 'Status' }}</label><app-select-dropdown [options]="taxStatusOptions" [value]="form.status" (valueChange)="form.status = $event" ariaLabel="Status" /></div>
           </div>
           <div class="sr-form-grid-2">
             <div class="sr-field"><label class="sr-field-label">{{ isThai() ? 'ฐานคำนวณ (บาท)' : 'Base Amount' }}</label><input class="sr-field-input" type="number" [(ngModel)]="form.baseAmount" name="baseAmount" required /></div>
@@ -124,6 +123,25 @@ export class AccountingTaxAssetsPageComponent implements OnInit {
   private readonly destroyRef = inject(DestroyRef);
 
   protected readonly isThai = computed(() => this.language.language() === 'th');
+
+  protected readonly recordTypeOptions: ComboOption[] = [
+    { value: 'VAT', label: 'VAT (7%)' },
+    { value: 'WHT', label: 'WHT' },
+    { value: 'ASSET', label: 'ASSET' },
+  ];
+
+  protected readonly typeFilterOptions = computed<ComboOption[]>(() => [
+    { value: 'ALL', label: this.isThai() ? 'ทุกประเภท' : 'All Types' },
+    { value: 'VAT', label: 'VAT' },
+    { value: 'WHT', label: 'WHT' },
+    { value: 'ASSET', label: 'ASSET' },
+  ]);
+
+  protected readonly taxStatusOptions: ComboOption[] = [
+    { value: 'DRAFT', label: 'DRAFT' },
+    { value: 'FILED', label: 'FILED' },
+    { value: 'POSTED', label: 'POSTED' },
+  ];
   protected readonly loading = signal(false);
   protected readonly saving = signal(false);
   protected readonly errorMessage = signal<string | null>(null);

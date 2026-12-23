@@ -4,6 +4,7 @@ using Microsoft.Extensions.Options;
 using StrataRise.Application.Common.Interfaces;
 using StrataRise.Application.Features.Auth;
 using StrataRise.Domain.Common;
+using StrataRise.Domain.Entities.Core;
 using StrataRise.Domain.Entities.Identity;
 using StrataRise.Domain.Entities.Tenancy;
 using StrataRise.Infrastructure.Options;
@@ -83,6 +84,19 @@ public sealed class AuthRepository : IAuthRepository
         if (user.TenantId.HasValue)
         {
             _tenantContext.SetTenant(user.TenantId.Value, userId: user.Id);
+
+            var isResignedEmployee = await _dbContext.EmployeeProfiles
+                .AsNoTracking()
+                .AnyAsync(p => p.TenantId == user.TenantId.Value
+                    && p.UserId == user.Id
+                    && p.EmploymentStatus == EmploymentStatuses.Resigned,
+                    cancellationToken);
+
+            if (isResignedEmployee)
+            {
+                _logger.LogWarning("Login failed Reason={Reason} UserId={UserId} TenantId={TenantId} Ip={IpAddress}", "employee_resigned", user.Id, user.TenantId.Value, ipAddress);
+                return null;
+            }
 
             var accessibleCompanyIds = await LoadAccessibleCompanyIdsAsync(user.Id, user.TenantId.Value, cancellationToken);
             var companyQuery = _dbContext.Companies
@@ -205,6 +219,18 @@ public sealed class AuthRepository : IAuthRepository
                 sessionRow.ActiveCompanyId,
                 sessionRow.ActiveBranchId,
                 sessionRow.UserId);
+
+            var isResignedEmployee = await _dbContext.EmployeeProfiles
+                .AsNoTracking()
+                .AnyAsync(p => p.TenantId == sessionRow.TenantId.Value
+                    && p.UserId == sessionRow.UserId
+                    && p.EmploymentStatus == EmploymentStatuses.Resigned,
+                    cancellationToken);
+
+            if (isResignedEmployee)
+            {
+                return null;
+            }
 
             permissions = await LoadTenantUserPermissionsAsync(
                 sessionRow.UserId,
@@ -485,6 +511,34 @@ public sealed class AuthRepository : IAuthRepository
                 .FirstOrDefaultAsync(cancellationToken);
 
             if (tenantStatus is null || tenantStatus == TenantStatus.Suspended)
+            {
+                session.Revoke();
+                await _dbContext.SaveChangesAsync(cancellationToken);
+                throw new UnauthorizedAccessException();
+            }
+
+            var prevTenantId = _tenantContext.CurrentTenantId;
+            var prevCompanyId = _tenantContext.CurrentCompanyId;
+            var prevBranchId = _tenantContext.CurrentBranchId;
+            var prevUserId = _tenantContext.CurrentUserId;
+
+            bool isResignedEmployee;
+            try
+            {
+                _tenantContext.SetTenant(session.TenantId.Value, session.ActiveCompanyId, session.ActiveBranchId, session.UserId);
+                isResignedEmployee = await _dbContext.EmployeeProfiles
+                    .AsNoTracking()
+                    .AnyAsync(p => p.TenantId == session.TenantId.Value
+                        && p.UserId == session.UserId
+                        && p.EmploymentStatus == EmploymentStatuses.Resigned,
+                        cancellationToken);
+            }
+            finally
+            {
+                _tenantContext.SetTenant(prevTenantId, prevCompanyId, prevBranchId, prevUserId);
+            }
+
+            if (isResignedEmployee)
             {
                 session.Revoke();
                 await _dbContext.SaveChangesAsync(cancellationToken);

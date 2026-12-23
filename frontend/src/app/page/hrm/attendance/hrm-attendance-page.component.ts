@@ -15,6 +15,7 @@ import { HrmApi } from '../../../api/hrm.api';
 import { SlideOverDrawerComponent } from '../../../component/drawer/slide-over-drawer.component';
 import { EmptyStateComponent } from '../../../component/empty-state/empty-state.component';
 import { ModalDialogComponent } from '../../../component/modal-dialog/modal-dialog.component';
+import { ComboOption, SelectDropdownComponent } from '../../../component/select-dropdown/select-dropdown.component';
 import { StatusIndicatorComponent } from '../../../component/status-indicator/status-indicator.component';
 import {
   UnderlineTabItem,
@@ -43,6 +44,7 @@ interface RosterMatrixRow {
     FormsModule,
     UnderlineTabsComponent,
     StatusIndicatorComponent,
+    SelectDropdownComponent,
     EmptyStateComponent,
     SlideOverDrawerComponent,
     ModalDialogComponent,
@@ -111,46 +113,49 @@ interface RosterMatrixRow {
 
       <app-underline-tabs [tabs]="tabs()" [activeId]="activeTab()" (tabSelect)="selectTab($event)" />
 
-      <div class="sr-toolbar">
-        <input
-          type="search"
-          class="sr-toolbar__search"
-          [ngModel]="searchQuery()"
-          (ngModelChange)="onSearchChange($event)"
-          [placeholder]="isThai() ? 'ค้นหาชื่อพนักงาน แผนก กะ หรือหมายเหตุ...' : 'Search employee, department, shift...'"
-        />
-        <div class="sr-toolbar__actions">
-          @if (activeTab() === 'roster') {
-            <button
-              type="button"
-              class="sr-btn sr-btn--sm"
-              [class.sr-btn--primary]="viewMode() === 'matrix'"
-              [class.sr-btn--secondary]="viewMode() !== 'matrix'"
-              (click)="setViewMode('matrix')"
-            >
-              {{ isThai() ? 'มุมมอง Matrix' : 'Matrix' }}
-            </button>
-            <button
-              type="button"
-              class="sr-btn sr-btn--sm"
-              [class.sr-btn--primary]="viewMode() === 'table'"
-              [class.sr-btn--secondary]="viewMode() !== 'table'"
-              (click)="setViewMode('table')"
-            >
-              {{ isThai() ? 'มุมมองตาราง' : 'Table' }}
-            </button>
-          }
-          <button type="button" class="sr-btn sr-btn--secondary sr-btn--sm" (click)="openFilterModal()">
-            {{ isThai() ? 'ตัวกรอง' : 'Filters' }}
-            @if (activeFilterCount() > 0) {
-              ({{ activeFilterCount() }})
+      <div class="sr-table-panel" style="margin-bottom: 12px;">
+        <div class="sr-table-toolbar">
+          <input
+            type="search"
+            class="sr-field-input"
+            style="min-width: 240px; max-width: 340px;"
+            [ngModel]="searchQuery()"
+            (ngModelChange)="onSearchChange($event)"
+            [placeholder]="searchPlaceholder()"
+          />
+          <div class="sr-toolbar__right">
+            @if (activeTab() === 'roster') {
+              <div class="sr-segmented" role="group" [attr.aria-label]="isThai() ? 'สลับมุมมองกะงาน' : 'Roster view'">
+                <button
+                  type="button"
+                  class="sr-segmented__btn"
+                  [class.is-active]="viewMode() === 'matrix'"
+                  (click)="setViewMode('matrix')"
+                >
+                  {{ isThai() ? 'Matrix' : 'Matrix' }}
+                </button>
+                <button
+                  type="button"
+                  class="sr-segmented__btn"
+                  [class.is-active]="viewMode() === 'table'"
+                  (click)="setViewMode('table')"
+                >
+                  {{ isThai() ? 'ตาราง' : 'Table' }}
+                </button>
+              </div>
             }
-          </button>
-          @if (activeFilterCount() > 0 || searchQuery()) {
-            <button type="button" class="sr-link-btn" (click)="clearAllFilters()">
-              {{ isThai() ? 'ล้างตัวกรอง' : 'Clear' }}
+            <button type="button" class="sr-btn sr-btn--secondary sr-btn--sm" (click)="openFilterModal()">
+              {{ isThai() ? 'ตัวกรอง' : 'Filters' }}
+              @if (activeFilterCount() > 0) {
+                ({{ activeFilterCount() }})
+              }
             </button>
-          }
+            @if (activeFilterCount() > 0 || searchQuery()) {
+              <button type="button" class="sr-link-btn" (click)="clearAllFilters()">
+                {{ isThai() ? 'ล้างตัวกรอง' : 'Clear' }}
+              </button>
+            }
+          </div>
         </div>
       </div>
 
@@ -187,51 +192,240 @@ interface RosterMatrixRow {
             />
           </div>
         } @else if (viewMode() === 'matrix') {
-          <div class="sr-table-panel">
-            <div class="sr-table-scroll">
-              <table class="sr-table">
-                <thead>
-                  <tr>
-                    <th>{{ isThai() ? 'พนักงาน / แผนก' : 'Employee / Dept' }}</th>
-                    @for (d of matrixDates(); track d) {
-                      <th class="col-numeric">{{ fmtDate(d) }}</th>
+          <!-- Top Full-Width Timeline Scheduler (Day 08:00–20:00 / Week / Month) -->
+          <div class="att-matrix-card">
+            <div class="att-matrix-card__head">
+              <div>
+                <h2 class="att-matrix-card__title">
+                  {{
+                    matrixScale() === 'day'
+                      ? (isThai() ? 'ตารางเวลากะงานรายวัน (08:00 – 20:00)' : 'Daily Shift Timeline (08:00 – 20:00)')
+                      : matrixScale() === 'week'
+                        ? (isThai() ? 'ตารางกะงานรายสัปดาห์ (7 วัน)' : 'Weekly Shift Roster (7 Days)')
+                        : (isThai() ? 'ตารางกะงานรายเดือน' : 'Monthly Shift Roster')
+                  }}
+                </h2>
+                <span class="sr-cell-sub">
+                  {{ matrixRows().length }} {{ isThai() ? 'พนักงาน' : 'employees' }} · {{ scaleRangeLabel() }}
+                </span>
+              </div>
+              <div class="att-matrix-controls">
+                <div class="att-range-nav">
+                  <button type="button" class="att-range-nav__btn" (click)="shiftAnchor(-1)" [attr.aria-label]="isThai() ? 'ก่อนหน้า' : 'Previous'">‹</button>
+                  <span class="att-range-nav__label">{{ scaleRangeLabel() }}</span>
+                  <button type="button" class="att-range-nav__btn" (click)="shiftAnchor(1)" [attr.aria-label]="isThai() ? 'ถัดไป' : 'Next'">›</button>
+                </div>
+                <div class="sr-segmented" role="group" [attr.aria-label]="isThai() ? 'สลับช่วงเวลา' : 'Timeline scale'">
+                  <button type="button" class="sr-segmented__btn" [class.is-active]="matrixScale() === 'day'" (click)="matrixScale.set('day')">
+                    {{ isThai() ? 'วัน' : 'Day' }}
+                  </button>
+                  <button type="button" class="sr-segmented__btn" [class.is-active]="matrixScale() === 'week'" (click)="matrixScale.set('week')">
+                    {{ isThai() ? '1 สัปดาห์' : '1 Week' }}
+                  </button>
+                  <button type="button" class="sr-segmented__btn" [class.is-active]="matrixScale() === 'month'" (click)="matrixScale.set('month')">
+                    {{ isThai() ? '1 เดือน' : '1 Month' }}
+                  </button>
+                </div>
+                <button type="button" class="sr-btn sr-btn--secondary sr-btn--sm" (click)="setViewMode('table')">
+                  {{ isThai() ? 'ดูแบบตาราง' : 'Table' }}
+                </button>
+              </div>
+            </div>
+
+            @if (matrixScale() === 'day') {
+              <div class="sr-table-scroll">
+                <div class="att-day-grid">
+                  <div class="att-day-header">
+                    <div class="att-day-header__emp">{{ isThai() ? 'พนักงาน' : 'Employees' }}</div>
+                    @for (h of timelineHours; track h) {
+                      <div class="att-day-header__hour">{{ formatHour(h) }}</div>
                     }
-                  </tr>
-                </thead>
-                <tbody>
+                  </div>
                   @for (row of matrixRows(); track row.employeeName) {
+                    <div class="att-day-row">
+                      <div class="att-day-row__emp">
+                        <div class="sr-emp-cell" style="min-width: 0;">
+                          <span class="sr-emp-avatar">{{ initialsOf(row.employeeName) }}</span>
+                          <div style="min-width: 0;">
+                            <div class="sr-cell-strong">{{ row.employeeName }}</div>
+                            <div class="sr-cell-sub">{{ row.departmentName }}</div>
+                          </div>
+                        </div>
+                      </div>
+                      <div class="att-day-track">
+                        @for (h of timelineHours; track h) {
+                          <div class="att-day-gridline"></div>
+                        }
+                        @if (row.cells[matrixAnchorDate()]; as shift) {
+                          <button
+                            type="button"
+                            class="att-day-bar"
+                            [style.left.%]="shiftLeftPercent(shift.startTime)"
+                            [style.width.%]="shiftWidthPercent(shift.startTime, shift.endTime)"
+                            (click)="openDetailShift(shift)"
+                            [title]="shift.shiftCode + ' · ' + shift.shiftName + ' (' + shift.startTime + '–' + shift.endTime + ')'"
+                          >
+                            <app-status-indicator [tone]="toneOf(shift.status)" [label]="shift.shiftCode" />
+                            <span class="att-day-bar__time">{{ shift.startTime }}–{{ shift.endTime }}</span>
+                          </button>
+                        } @else {
+                          <div class="att-day-empty">
+                            <button
+                              type="button"
+                              class="sr-link-btn"
+                              (click)="openQuickAssign(row.employeeName, row.departmentName, matrixAnchorDate())"
+                            >
+                              + {{ isThai() ? 'จัดกะวันนี้' : 'Assign shift' }}
+                            </button>
+                          </div>
+                        }
+                      </div>
+                    </div>
+                  }
+                </div>
+              </div>
+            } @else {
+              <div class="sr-table-scroll">
+                <table class="att-matrix-table">
+                  <thead>
                     <tr>
-                      <td>
-                        <div class="sr-cell-strong">{{ row.employeeName }}</div>
-                        <div class="sr-cell-sub">{{ row.departmentName }}</div>
-                      </td>
-                      @for (d of matrixDates(); track d) {
-                        <td class="col-numeric">
-                          @if (row.cells[d]; as shift) {
-                            <button
-                              type="button"
-                              class="sr-link-btn"
-                              (click)="openDetailShift(shift)"
-                              [title]="shift.shiftName + ' ' + shift.startTime + '-' + shift.endTime"
-                            >
-                              <app-status-indicator [tone]="toneOf(shift.status)" [label]="shift.shiftCode" />
-                            </button>
-                          } @else {
-                            <button
-                              type="button"
-                              class="sr-link-btn"
-                              (click)="openQuickAssign(row.employeeName, row.departmentName, d)"
-                            >
-                              +
-                            </button>
-                          }
-                        </td>
+                      <th class="is-emp-col is-sticky">{{ isThai() ? 'พนักงาน' : 'Employees' }}</th>
+                      @for (d of scaleDates(); track d) {
+                        <th
+                          [class.is-weekend]="isWeekendDate(d)"
+                          [class.is-today]="isTodayDate(d)"
+                          [class.att-month-cell]="matrixScale() === 'month'"
+                        >
+                          {{ matrixScale() === 'month' ? dayOfMonthLabel(d) : fmtDate(d) }}
+                        </th>
                       }
                     </tr>
+                  </thead>
+                  <tbody>
+                    @for (row of matrixRows(); track row.employeeName) {
+                      <tr>
+                        <td class="is-emp-col is-sticky">
+                          <div class="sr-emp-cell" style="min-width: 0;">
+                            <span class="sr-emp-avatar">{{ initialsOf(row.employeeName) }}</span>
+                            <div style="min-width: 0;">
+                              <div class="sr-cell-strong">{{ row.employeeName }}</div>
+                              <div class="sr-cell-sub">{{ row.departmentName }}</div>
+                            </div>
+                          </div>
+                        </td>
+                        @for (d of scaleDates(); track d) {
+                          <td
+                            [class.is-weekend]="isWeekendDate(d)"
+                            [class.is-today]="isTodayDate(d)"
+                            [class.att-month-cell]="matrixScale() === 'month'"
+                          >
+                            @if (row.cells[d]; as shift) {
+                              <button
+                                type="button"
+                                class="att-shift-slot"
+                                [class.att-shift-slot--compact]="matrixScale() === 'month'"
+                                (click)="openDetailShift(shift)"
+                                [title]="shift.shiftName + ' ' + shift.startTime + '-' + shift.endTime"
+                              >
+                                <app-status-indicator [tone]="toneOf(shift.status)" [label]="shift.shiftCode" />
+                                @if (matrixScale() === 'week') {
+                                  <span class="att-shift-slot__time">{{ shift.startTime }}–{{ shift.endTime }}</span>
+                                }
+                              </button>
+                            } @else {
+                              <button
+                                type="button"
+                                class="att-add-slot"
+                                (click)="openQuickAssign(row.employeeName, row.departmentName, d)"
+                                [title]="isThai() ? 'จัดกะวันนี้' : 'Assign shift'"
+                              >
+                                +
+                              </button>
+                            }
+                          </td>
+                        }
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+            }
+          </div>
+
+          <!-- Lower 3-Column Summary Band (Outcrowd Layout, Real Backend Data, Zero Badges/Orbs) -->
+          <div class="att-lower-grid">
+            <section class="att-summary-card">
+              <div class="att-summary-card__head">
+                <h3 class="att-summary-card__title">{{ isThai() ? 'คำขอ OT ล่าสุด' : 'Recent Overtime' }}</h3>
+                <button type="button" class="sr-link-btn" (click)="selectTab('overtime')">
+                  {{ isThai() ? 'ดูทั้งหมด' : 'View all' }}
+                </button>
+              </div>
+              @if (overtime().length === 0) {
+                <span class="sr-cell-sub">{{ isThai() ? 'ไม่มีคำขอ OT ในขณะนี้' : 'No overtime requests' }}</span>
+              } @else {
+                <div class="att-event-list">
+                  @for (o of overtime().slice(0, 3); track o.id) {
+                    <div class="att-event-item">
+                      <div class="att-event-item__top">
+                        <strong style="font-size: 0.8125rem;">{{ o.employeeName }}</strong>
+                        <app-status-indicator [tone]="toneOf(o.status)" [label]="statusLabel(o.status)" />
+                      </div>
+                      <span class="sr-cell-sub tabular-nums">{{ fmtDate(o.workDate) }} · {{ o.startTime }}–{{ o.endTime }} ({{ o.hours }} {{ isThai() ? 'ชม.' : 'hrs' }})</span>
+                    </div>
                   }
-                </tbody>
-              </table>
-            </div>
+                </div>
+              }
+            </section>
+
+            <section class="att-summary-card">
+              <div class="att-summary-card__head">
+                <h3 class="att-summary-card__title">{{ isThai() ? 'ลงเวลาล่าสุด' : 'Recent Check-ins' }}</h3>
+                <button type="button" class="sr-link-btn" (click)="selectTab('exceptions')">
+                  {{ isThai() ? 'ดูทั้งหมด' : 'View all' }}
+                </button>
+              </div>
+              @if (exceptions().length === 0) {
+                <span class="sr-cell-sub">{{ isThai() ? 'ยังไม่มีบันทึกเวลาเข้า-ออก' : 'No attendance logs yet' }}</span>
+              } @else {
+                <div class="att-mini-grid">
+                  @for (a of exceptions().slice(0, 4); track a.id) {
+                    <div class="att-mini-card">
+                      <span class="sr-emp-avatar">{{ initialsOf(a.employeeName) }}</span>
+                      <div class="sr-cell-strong" style="font-size: 0.78rem;">{{ a.employeeName }}</div>
+                      <span class="sr-cell-sub">{{ modeLabel(a.workMode) }}</span>
+                      <app-status-indicator [tone]="toneOf(a.status)" [label]="statusLabel(a.status)" />
+                    </div>
+                  }
+                </div>
+              }
+            </section>
+
+            <section class="att-summary-card">
+              <div class="att-quick-card">
+                <div>
+                  <h3 class="att-summary-card__title">{{ isThai() ? 'สรุปเร็ววันนี้' : 'Quick Actions' }}</h3>
+                  <p class="sr-page-subtitle" style="margin-top: 6px;">
+                    {{
+                      isThai()
+                        ? 'มีกะงานที่จัดไว้ ' + roster().length + ' รายการ, เวลาผิดปกติ/สาย ' + exceptionLateCount() + ' รายการ และ OT รอตรวจ ' + pendingOvertimeCount() + ' รายการ'
+                        : roster().length + ' scheduled shifts, ' + exceptionLateCount() + ' flagged logs, and ' + pendingOvertimeCount() + ' pending OT requests.'
+                    }}
+                  </p>
+                </div>
+                <div class="att-quick-actions">
+                  <button type="button" class="sr-btn sr-btn--primary sr-btn--sm" (click)="openCreateShift()">
+                    {{ isThai() ? 'จัดกะงาน' : 'Assign Shift' }}
+                  </button>
+                  <button type="button" class="sr-btn sr-btn--secondary sr-btn--sm" (click)="selectTab('exceptions')">
+                    {{ isThai() ? 'ตรวจเวลาเข้า-ออก' : 'Logs' }}
+                  </button>
+                  <button type="button" class="sr-btn sr-btn--secondary sr-btn--sm" (click)="selectTab('overtime')">
+                    {{ isThai() ? 'ตรวจคำขอ OT' : 'Overtime' }}
+                  </button>
+                </div>
+              </div>
+            </section>
           </div>
         } @else {
           <div class="sr-table-panel">
@@ -239,37 +433,37 @@ interface RosterMatrixRow {
               <table class="sr-table">
                 <thead>
                   <tr>
-                    <th class="col-numeric">
-                      <button type="button" class="sr-sort-btn" (click)="toggleSort('workDate')">
+                    <th class="col-date">
+                      <button type="button" class="sr-th-sort" (click)="toggleSort('workDate')">
                         {{ isThai() ? 'วันที่' : 'Work Date' }} {{ sortArrow('workDate') }}
                       </button>
                     </th>
                     <th>
-                      <button type="button" class="sr-sort-btn" (click)="toggleSort('employeeName')">
+                      <button type="button" class="sr-th-sort" (click)="toggleSort('employeeName')">
                         {{ isThai() ? 'พนักงาน' : 'Employee' }} {{ sortArrow('employeeName') }}
                       </button>
                     </th>
                     <th>{{ isThai() ? 'แผนก' : 'Department' }}</th>
                     <th>{{ isThai() ? 'กะงาน' : 'Shift' }}</th>
                     <th class="col-numeric">{{ isThai() ? 'เวลา' : 'Hours' }}</th>
-                    <th>{{ isThai() ? 'สถานะ' : 'Status' }}</th>
-                    <th class="col-numeric">{{ isThai() ? 'จัดการ' : 'Actions' }}</th>
+                    <th class="col-status">{{ isThai() ? 'สถานะ' : 'Status' }}</th>
+                    <th class="col-actions">{{ isThai() ? 'จัดการ' : 'Actions' }}</th>
                   </tr>
                 </thead>
                 <tbody>
                   @for (s of pagedRoster(); track s.id) {
                     <tr>
-                      <td class="col-numeric">{{ fmtDate(s.workDate) }}</td>
+                      <td class="col-date">{{ fmtDate(s.workDate) }}</td>
                       <td class="sr-cell-strong">
-                        <button type="button" class="sr-link-btn" (click)="openDetailShift(s)">
+                        <button type="button" class="sr-link-btn" style="padding: 0;" (click)="openDetailShift(s)">
                           {{ s.employeeName }}
                         </button>
                       </td>
-                      <td>{{ s.departmentName }}</td>
-                      <td><span class="sr-mono-id">{{ s.shiftCode }}</span> · {{ s.shiftName }}</td>
+                      <td style="white-space: nowrap;">{{ s.departmentName }}</td>
+                      <td style="white-space: nowrap;"><span class="sr-mono-id">{{ s.shiftCode }}</span> · {{ s.shiftName }}</td>
                       <td class="col-numeric">{{ s.startTime }} – {{ s.endTime }}</td>
-                      <td><app-status-indicator [tone]="toneOf(s.status)" [label]="s.status" /></td>
-                      <td class="col-numeric">
+                      <td class="col-status"><app-status-indicator [tone]="toneOf(s.status)" [label]="statusLabel(s.status)" /></td>
+                      <td class="col-actions">
                         <div class="sr-row-actions">
                           <button type="button" class="sr-link-btn" (click)="openEditShift(s)">
                             {{ isThai() ? 'แก้ไข' : 'Edit' }}
@@ -308,25 +502,25 @@ interface RosterMatrixRow {
               <table class="sr-table">
                 <thead>
                   <tr>
-                    <th class="col-numeric">{{ isThai() ? 'วันที่' : 'Date' }}</th>
+                    <th class="col-date">{{ isThai() ? 'วันที่' : 'Date' }}</th>
                     <th>{{ isThai() ? 'พนักงาน' : 'Employee' }}</th>
                     <th>{{ isThai() ? 'แผนก' : 'Department' }}</th>
                     <th>{{ isThai() ? 'รูปแบบ' : 'Mode' }}</th>
                     <th class="col-numeric">{{ isThai() ? 'ชั่วโมงรวม' : 'Hours' }}</th>
                     <th>{{ isThai() ? 'หมายเหตุ' : 'Note' }}</th>
-                    <th>{{ isThai() ? 'สถานะ' : 'Status' }}</th>
+                    <th class="col-status">{{ isThai() ? 'สถานะ' : 'Status' }}</th>
                   </tr>
                 </thead>
                 <tbody>
                   @for (a of pagedExceptions(); track a.id) {
                     <tr>
-                      <td class="col-numeric">{{ fmtDate(a.workDate) }}</td>
-                      <td class="sr-cell-strong">{{ a.employeeName }}</td>
-                      <td>{{ a.departmentName }}</td>
-                      <td>{{ a.workMode }}</td>
+                      <td class="col-date">{{ fmtDate(a.workDate) }}</td>
+                      <td class="sr-cell-strong" style="white-space: nowrap;">{{ a.employeeName }}</td>
+                      <td style="white-space: nowrap;">{{ a.departmentName }}</td>
+                      <td style="white-space: nowrap;">{{ modeLabel(a.workMode) }}</td>
                       <td class="col-numeric">{{ a.totalHours ?? '—' }}</td>
                       <td class="sr-cell-wrap">{{ a.note || '—' }}</td>
-                      <td><app-status-indicator [tone]="toneOf(a.status)" [label]="a.status" /></td>
+                      <td class="col-status"><app-status-indicator [tone]="toneOf(a.status)" [label]="statusLabel(a.status)" /></td>
                     </tr>
                   }
                 </tbody>
@@ -356,25 +550,40 @@ interface RosterMatrixRow {
               <table class="sr-table">
                 <thead>
                   <tr>
-                    <th>{{ isThai() ? 'รหัสคำขอ' : 'Ref' }}</th>
-                    <th class="col-numeric">{{ isThai() ? 'วันที่' : 'Date' }}</th>
+                    <th class="col-code">{{ isThai() ? 'รหัสคำขอ' : 'Ref' }}</th>
+                    <th class="col-date">{{ isThai() ? 'วันที่' : 'Date' }}</th>
                     <th>{{ isThai() ? 'พนักงาน' : 'Employee' }}</th>
-                    <th class="col-numeric">{{ isThai() ? 'ช่วงเวลา' : 'Window' }}</th>
+                    <th class="col-date">{{ isThai() ? 'ช่วงเวลา' : 'Window' }}</th>
                     <th class="col-numeric">{{ isThai() ? 'ชั่วโมง' : 'Hours' }}</th>
                     <th>{{ isThai() ? 'เหตุผล' : 'Reason' }}</th>
-                    <th>{{ isThai() ? 'สถานะ' : 'Status' }}</th>
+                    <th class="col-status">{{ isThai() ? 'สถานะ' : 'Status' }}</th>
+                    <th class="col-actions">{{ isThai() ? 'จัดการ' : 'Actions' }}</th>
                   </tr>
                 </thead>
                 <tbody>
                   @for (o of pagedOvertime(); track o.id) {
                     <tr>
-                      <td class="sr-mono-id">{{ o.referenceCode }}</td>
-                      <td class="col-numeric">{{ fmtDate(o.workDate) }}</td>
-                      <td class="sr-cell-strong">{{ o.employeeName }}</td>
-                      <td class="col-numeric">{{ o.startTime }} – {{ o.endTime }}</td>
+                      <td class="col-code"><span class="sr-mono-id">{{ o.referenceCode }}</span></td>
+                      <td class="col-date">{{ fmtDate(o.workDate) }}</td>
+                      <td class="sr-cell-strong" style="white-space: nowrap;">{{ o.employeeName }}</td>
+                      <td class="col-date">{{ o.startTime }} – {{ o.endTime }}</td>
                       <td class="col-numeric">{{ o.hours }}</td>
-                      <td class="sr-cell-wrap">{{ o.reason }}</td>
-                      <td><app-status-indicator [tone]="toneOf(o.status)" [label]="o.status" /></td>
+                      <td class="sr-cell-wrap" style="min-width: 180px;">{{ o.reason }}</td>
+                      <td class="col-status"><app-status-indicator [tone]="toneOf(o.status)" [label]="statusLabel(o.status)" /></td>
+                      <td class="col-actions">
+                        @if (o.status === 'PENDING') {
+                          <div class="sr-row-actions">
+                            <button type="button" class="sr-link-btn" (click)="reviewOt(o.id, true)">
+                              {{ isThai() ? 'อนุมัติ' : 'Approve' }}
+                            </button>
+                            <button type="button" class="sr-link-btn sr-link-btn--danger" (click)="reviewOt(o.id, false)">
+                              {{ isThai() ? 'ปฏิเสธ' : 'Reject' }}
+                            </button>
+                          </div>
+                        } @else {
+                          <span class="sr-cell-sub">—</span>
+                        }
+                      </td>
                     </tr>
                   }
                 </tbody>
@@ -441,12 +650,12 @@ interface RosterMatrixRow {
           @if (editingShift()) {
             <div class="sr-field">
               <label class="sr-field-label">{{ isThai() ? 'สถานะ' : 'Status' }}</label>
-              <select class="sr-field-select" [(ngModel)]="form.status" name="status">
-                <option value="SCHEDULED">SCHEDULED</option>
-                <option value="CONFIRMED">CONFIRMED</option>
-                <option value="SWAPPED">SWAPPED</option>
-                <option value="ABSENT">ABSENT</option>
-              </select>
+              <app-select-dropdown
+                [options]="formStatusOptions"
+                [value]="form.status"
+                (valueChange)="form.status = $event"
+                ariaLabel="Status"
+              />
             </div>
           }
           <div class="sr-form-actions">
@@ -498,26 +707,21 @@ interface RosterMatrixRow {
         <div class="sr-form-stack">
           <div class="sr-field">
             <label class="sr-field-label">{{ isThai() ? 'แผนก' : 'Department' }}</label>
-            <select class="sr-field-select" [(ngModel)]="draftDept">
-              <option value="ALL">{{ isThai() ? 'ทุกแผนก' : 'All Departments' }}</option>
-              @for (d of departments(); track d) {
-                <option [value]="d">{{ d }}</option>
-              }
-            </select>
+            <app-select-dropdown
+              [options]="deptFilterOptions()"
+              [value]="draftDept"
+              (valueChange)="draftDept = $event"
+              [ariaLabel]="isThai() ? 'แผนก' : 'Department'"
+            />
           </div>
           <div class="sr-field">
             <label class="sr-field-label">{{ isThai() ? 'สถานะ' : 'Status' }}</label>
-            <select class="sr-field-select" [(ngModel)]="draftStatus">
-              <option value="ALL">{{ isThai() ? 'ทุกสถานะ' : 'All Statuses' }}</option>
-              <option value="SCHEDULED">SCHEDULED</option>
-              <option value="CONFIRMED">CONFIRMED</option>
-              <option value="PRESENT">PRESENT</option>
-              <option value="LATE">LATE</option>
-              <option value="PENDING">PENDING</option>
-              <option value="APPROVED">APPROVED</option>
-              <option value="SWAPPED">SWAPPED</option>
-              <option value="ABSENT">ABSENT</option>
-            </select>
+            <app-select-dropdown
+              [options]="statusFilterOptions()"
+              [value]="draftStatus"
+              (valueChange)="draftStatus = $event"
+              [ariaLabel]="isThai() ? 'สถานะ' : 'Status'"
+            />
           </div>
           <div class="sr-form-actions">
             <button type="button" class="sr-btn sr-btn--secondary sr-btn--sm" (click)="resetFilterDraft()">
@@ -573,6 +777,30 @@ export class HrmAttendancePageComponent implements OnInit {
   private readonly destroyRef = inject(DestroyRef);
 
   protected readonly isThai = computed(() => this.language.language() === 'th');
+
+  protected readonly formStatusOptions: ComboOption[] = [
+    { value: 'SCHEDULED', label: 'SCHEDULED' },
+    { value: 'CONFIRMED', label: 'CONFIRMED' },
+    { value: 'SWAPPED', label: 'SWAPPED' },
+    { value: 'ABSENT', label: 'ABSENT' },
+  ];
+
+  protected readonly deptFilterOptions = computed<ComboOption[]>(() => [
+    { value: 'ALL', label: this.isThai() ? 'ทุกแผนก' : 'All Departments' },
+    ...this.departments().map((d) => ({ value: d, label: d })),
+  ]);
+
+  protected readonly statusFilterOptions = computed<ComboOption[]>(() => [
+    { value: 'ALL', label: this.isThai() ? 'ทุกสถานะ' : 'All Statuses' },
+    { value: 'SCHEDULED', label: 'SCHEDULED' },
+    { value: 'CONFIRMED', label: 'CONFIRMED' },
+    { value: 'PRESENT', label: 'PRESENT' },
+    { value: 'LATE', label: 'LATE' },
+    { value: 'PENDING', label: 'PENDING' },
+    { value: 'APPROVED', label: 'APPROVED' },
+    { value: 'SWAPPED', label: 'SWAPPED' },
+    { value: 'ABSENT', label: 'ABSENT' },
+  ]);
   protected readonly activeTab = signal<AttendanceTab>('roster');
   protected readonly viewMode = signal<RosterViewMode>('matrix');
   protected readonly loading = signal(false);
@@ -994,6 +1222,25 @@ export class HrmAttendancePageComponent implements OnInit {
     });
   }
 
+  protected reviewOt(id: string, approve: boolean): void {
+    this.hrmApi
+      .reviewOvertimeRequest(id, approve, null)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: () => {
+          this.showToast(
+            approve
+              ? this.isThai() ? 'อนุมัติคำขอ OT แล้ว' : 'Overtime approved'
+              : this.isThai() ? 'ปฏิเสธคำขอ OT แล้ว' : 'Overtime rejected',
+          );
+          this.loadAll();
+        },
+        error: (err) => {
+          this.errorMessage.set(err?.error?.detail ?? err?.error?.title ?? 'OT review failed');
+        },
+      });
+  }
+
   private showToast(msg: string): void {
     this.toastMessage.set(msg);
     setTimeout(() => this.toastMessage.set(null), 3000);
@@ -1005,5 +1252,158 @@ export class HrmAttendancePageComponent implements OnInit {
 
   protected toneOf(status: string) {
     return statusToneOf(status);
+  }
+
+  protected searchPlaceholder(): string {
+    const tab = this.activeTab();
+    if (!this.isThai()) {
+      if (tab === 'exceptions') return 'Search employee, department, or mode...';
+      if (tab === 'overtime') return 'Search ref code, employee, or reason...';
+      return 'Search employee, department, or shift...';
+    }
+    if (tab === 'exceptions') return 'ค้นหาชื่อพนักงาน แผนก หรือรูปแบบงาน...';
+    if (tab === 'overtime') return 'ค้นหารหัสคำขอ ชื่อพนักงาน หรือเหตุผล OT...';
+    return 'ค้นหาชื่อพนักงาน แผนก หรือกะงาน...';
+  }
+
+  protected statusLabel(status: string): string {
+    if (!this.isThai()) return status;
+    switch ((status || '').toUpperCase()) {
+      case 'SCHEDULED': return 'จัดกะแล้ว';
+      case 'CONFIRMED': return 'ยืนยันแล้ว';
+      case 'SWAPPED': return 'สลับกะแล้ว';
+      case 'PRESENT': return 'เข้างานแล้ว';
+      case 'ON_TIME': return 'ตรงเวลา';
+      case 'LATE': return 'สาย';
+      case 'ABSENT': return 'ขาดงาน';
+      case 'LEAVE': return 'ลาหยุด';
+      case 'PENDING': return 'รอตรวจสอบ';
+      case 'APPROVED': return 'อนุมัติแล้ว';
+      case 'REJECTED': return 'ไม่อนุมัติ';
+      default: return status;
+    }
+  }
+
+  protected modeLabel(mode: string): string {
+    if (!this.isThai()) return mode;
+    switch ((mode || '').toUpperCase()) {
+      case 'OFFICE': return 'เข้าออฟฟิศ';
+      case 'REMOTE': return 'ทำงานทางไกล';
+      case 'HYBRID': return 'ไฮบริด';
+      default: return mode;
+    }
+  }
+
+  protected initialsOf(name: string): string {
+    const parts = (name || '').trim().split(/\s+/).filter(Boolean);
+    if (parts.length === 0) return '?';
+    if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+    return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+  }
+
+  protected isWeekendDate(isoDate: string): boolean {
+    const d = new Date(isoDate);
+    if (Number.isNaN(d.getTime())) return false;
+    const day = d.getDay();
+    return day === 0 || day === 6;
+  }
+
+  protected isTodayDate(isoDate: string): boolean {
+    const todayIso = new Date().toISOString().slice(0, 10);
+    return (isoDate || '').slice(0, 10) === todayIso;
+  }
+
+  protected readonly matrixScale = signal<'day' | 'week' | 'month'>('day');
+  protected readonly matrixAnchorDate = signal<string>(new Date().toISOString().slice(0, 10));
+  protected readonly timelineHours = [8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20];
+
+  protected readonly scaleDates = computed<string[]>(() => {
+    const anchor = new Date(this.matrixAnchorDate() + 'T00:00:00');
+    if (Number.isNaN(anchor.getTime())) return this.matrixDates();
+
+    if (this.matrixScale() === 'week') {
+      const day = anchor.getDay();
+      const diffToMonday = day === 0 ? -6 : 1 - day;
+      const monday = new Date(anchor);
+      monday.setDate(anchor.getDate() + diffToMonday);
+      const out: string[] = [];
+      for (let i = 0; i < 7; i++) {
+        const d = new Date(monday);
+        d.setDate(monday.getDate() + i);
+        out.push(this.toIsoDate(d));
+      }
+      return out;
+    }
+
+    const year = anchor.getFullYear();
+    const month = anchor.getMonth();
+    const daysInMonth = new Date(year, month + 1, 0).getDate();
+    const out: string[] = [];
+    for (let dayNum = 1; dayNum <= daysInMonth; dayNum++) {
+      out.push(this.toIsoDate(new Date(year, month, dayNum)));
+    }
+    return out;
+  });
+
+  protected readonly scaleRangeLabel = computed<string>(() => {
+    const scale = this.matrixScale();
+    if (scale === 'day') {
+      return this.fmtDate(this.matrixAnchorDate());
+    }
+    const dates = this.scaleDates();
+    if (dates.length === 0) return '';
+    return `${this.fmtDate(dates[0])} – ${this.fmtDate(dates[dates.length - 1])}`;
+  });
+
+  protected shiftAnchor(step: number): void {
+    const anchor = new Date(this.matrixAnchorDate() + 'T00:00:00');
+    if (Number.isNaN(anchor.getTime())) return;
+    const scale = this.matrixScale();
+    if (scale === 'day') {
+      anchor.setDate(anchor.getDate() + step);
+    } else if (scale === 'week') {
+      anchor.setDate(anchor.getDate() + step * 7);
+    } else {
+      anchor.setMonth(anchor.getMonth() + step);
+    }
+    this.matrixAnchorDate.set(this.toIsoDate(anchor));
+  }
+
+  protected formatHour(hour: number): string {
+    return `${String(hour).padStart(2, '0')}:00`;
+  }
+
+  protected dayOfMonthLabel(isoDate: string): string {
+    return isoDate.slice(8, 10);
+  }
+
+  protected shiftLeftPercent(startTime: string): number {
+    const minutes = this.parseMinutes(startTime);
+    const startBound = 8 * 60;
+    const totalSpan = 13 * 60;
+    const clamped = Math.max(startBound, Math.min(startBound + totalSpan, minutes));
+    return ((clamped - startBound) / totalSpan) * 100;
+  }
+
+  protected shiftWidthPercent(startTime: string, endTime: string): number {
+    const start = this.parseMinutes(startTime);
+    const end = this.parseMinutes(endTime);
+    const startBound = 8 * 60;
+    const endBound = 21 * 60;
+    const clampedStart = Math.max(startBound, Math.min(endBound, start));
+    const clampedEnd = Math.max(clampedStart + 30, Math.min(endBound, end));
+    return ((clampedEnd - clampedStart) / (13 * 60)) * 100;
+  }
+
+  private parseMinutes(hhmm: string): number {
+    const [h, m] = (hhmm || '09:00').split(':').map((v) => Number(v) || 0);
+    return h * 60 + m;
+  }
+
+  private toIsoDate(d: Date): string {
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${y}-${m}-${day}`;
   }
 }

@@ -291,11 +291,6 @@ export class LoginPageComponent {
       return;
     }
 
-    if (!me.tenantId && me.permissions.includes('platform.tenants.manage')) {
-      void this.router.navigateByUrl('/platform/tenants');
-      return;
-    }
-
     void this.router.navigateByUrl('/core/dashboard');
   }
 

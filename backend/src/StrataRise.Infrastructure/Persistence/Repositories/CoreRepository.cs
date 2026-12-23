@@ -887,11 +887,18 @@ public sealed class CoreRepository : ICoreRepository
         }
 
         var rows = await query.OrderBy(p => p.EmployeeCode).ToListAsync(ct);
-        return rows.Select(p => new DirectoryEmployeeViewModel(
-            p.Id, p.UserId, p.ManagerProfileId, p.EmployeeCode,
-            p.FullNameTh, p.FullNameEn, p.Email, p.Phone,
-            p.DepartmentName, p.PositionTitle, p.WorkLocation,
-            p.JoinedDate, p.EmploymentStatus)).ToList();
+        return rows.Select(CoreService.MapDirectoryEmployee).ToList();
+    }
+
+    public async Task<MyTeamViewModel> GetMyTeamAsync(
+        Guid tenantId, Guid userId, CancellationToken ct)
+    {
+        var profiles = await _db.EmployeeProfiles.AsNoTracking()
+            .Where(p => p.TenantId == tenantId && p.EmploymentStatus != EmploymentStatuses.Resigned)
+            .OrderBy(p => p.EmployeeCode)
+            .ToListAsync(ct);
+
+        return CoreService.BuildMyTeam(profiles, userId);
     }
 
     public async Task<IReadOnlyList<CoreLookupOptionViewModel>> GetColleagueOptionsAsync(Guid tenantId, CancellationToken ct)

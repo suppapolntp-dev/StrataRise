@@ -13,6 +13,7 @@ import { ErpApi } from '../../../api/erp.api';
 import { SlideOverDrawerComponent } from '../../../component/drawer/slide-over-drawer.component';
 import { EmptyStateComponent } from '../../../component/empty-state/empty-state.component';
 import { ModalDialogComponent } from '../../../component/modal-dialog/modal-dialog.component';
+import { ComboOption, SelectDropdownComponent } from '../../../component/select-dropdown/select-dropdown.component';
 import { StatusIndicatorComponent } from '../../../component/status-indicator/status-indicator.component';
 import { LanguageService } from '../../../core/i18n/language.service';
 import { formatCurrencyThb, formatDateShort, statusToneOf } from '../../../core/utils/core-format';
@@ -20,7 +21,7 @@ import { ErpJournalEntryDto } from '../../../types/erp/erp.types';
 
 @Component({
   selector: 'app-accounting-gl-page',
-  imports: [FormsModule, StatusIndicatorComponent, EmptyStateComponent, SlideOverDrawerComponent, ModalDialogComponent],
+  imports: [FormsModule, StatusIndicatorComponent, EmptyStateComponent, SlideOverDrawerComponent, ModalDialogComponent, SelectDropdownComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="sr-page">
@@ -44,9 +45,7 @@ import { ErpJournalEntryDto } from '../../../types/erp/erp.types';
       <div class="sr-toolbar">
         <input type="search" class="sr-toolbar__search" [ngModel]="searchQuery()" (ngModelChange)="searchQuery.set($event)" [placeholder]="isThai() ? 'ค้นหาเลขที่ JV รหัสบัญชี หรือคำอธิบาย...' : 'Search entry no., account, description...'" />
         <div class="sr-toolbar__actions">
-          <select class="sr-field-select sr-toolbar__select" [ngModel]="filterStatus()" (ngModelChange)="filterStatus.set($event)">
-            <option value="ALL">{{ isThai() ? 'ทุกสถานะ' : 'All Statuses' }}</option><option value="DRAFT">DRAFT</option><option value="POSTED">POSTED</option>
-          </select>
+          <app-select-dropdown style="min-width: 160px;" size="sm" [options]="statusFilterOptions()" [value]="filterStatus()" (valueChange)="filterStatus.set($event)" ariaLabel="Filter GL status" />
         </div>
       </div>
 
@@ -136,6 +135,12 @@ export class AccountingGlPageComponent implements OnInit {
   private readonly destroyRef = inject(DestroyRef);
 
   protected readonly isThai = computed(() => this.language.language() === 'th');
+
+  protected readonly statusFilterOptions = computed<ComboOption[]>(() => [
+    { value: 'ALL', label: this.isThai() ? 'ทุกสถานะ' : 'All Statuses' },
+    { value: 'DRAFT', label: 'DRAFT' },
+    { value: 'POSTED', label: 'POSTED' },
+  ]);
   protected readonly loading = signal(false);
   protected readonly saving = signal(false);
   protected readonly errorMessage = signal<string | null>(null);

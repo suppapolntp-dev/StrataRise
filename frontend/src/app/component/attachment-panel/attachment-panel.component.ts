@@ -10,22 +10,24 @@ import {
   DocumentAttachmentKind,
 } from '../../types/common/attachment.types';
 import { EmptyStateComponent } from '../empty-state/empty-state.component';
+import { ComboOption, SelectDropdownComponent } from '../select-dropdown/select-dropdown.component';
 import { StatusIndicatorComponent } from '../status-indicator/status-indicator.component';
 
 @Component({
   selector: 'app-attachment-panel',
-  imports: [FormsModule, StatusIndicatorComponent, EmptyStateComponent],
+  imports: [FormsModule, StatusIndicatorComponent, EmptyStateComponent, SelectDropdownComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="sr-form-stack">
       <div class="sr-form-grid-2">
         <div>
           <label class="sr-field-label">{{ isThai() ? 'ประเภทเอกสารรับรอง' : 'Document Kind' }}</label>
-          <select class="sr-field-select" [(ngModel)]="docKind" name="attDocKind">
-            @for (opt of kindOptions; track opt.value) {
-              <option [value]="opt.value">{{ isThai() ? opt.labelTh : opt.labelEn }}</option>
-            }
-          </select>
+          <app-select-dropdown
+            [options]="kindComboOptions()"
+            [value]="docKind"
+            (valueChange)="docKind = $any($event)"
+            [ariaLabel]="isThai() ? 'ประเภทเอกสารรับรอง' : 'Document Kind'"
+          />
         </div>
         <div>
           <label class="sr-field-label">{{ isThai() ? 'เลือกไฟล์ (สูงสุด 10 MB)' : 'Select File (max 10 MB)' }}</label>
@@ -97,13 +99,20 @@ import { StatusIndicatorComponent } from '../status-indicator/status-indicator.c
 export class AttachmentPanelComponent {
   private readonly api = inject(AttachmentsApi);
   private readonly destroyRef = inject(DestroyRef);
-  protected readonly isThai = computed(() => inject(LanguageService).language() === 'th');
+  private readonly languageService = inject(LanguageService);
+  protected readonly isThai = computed(() => this.languageService.language() === 'th');
 
   readonly entityType = input.required<string>();
   readonly entityId = input.required<string>();
   readonly defaultKind = input<DocumentAttachmentKind>('BORROW_FORM');
 
   protected readonly kindOptions = ATTACHMENT_KIND_OPTIONS;
+  protected readonly kindComboOptions = computed<ComboOption[]>(() =>
+    this.kindOptions.map((opt) => ({
+      value: opt.value,
+      label: this.isThai() ? opt.labelTh : opt.labelEn,
+    })),
+  );
   protected readonly items = signal<DocumentAttachmentDto[]>([]);
   protected readonly selectedFile = signal<File | null>(null);
   protected readonly isLoading = signal(false);

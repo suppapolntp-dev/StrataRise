@@ -15,6 +15,7 @@ import { HrmApi } from '../../../api/hrm.api';
 import { SlideOverDrawerComponent } from '../../../component/drawer/slide-over-drawer.component';
 import { EmptyStateComponent } from '../../../component/empty-state/empty-state.component';
 import { ModalDialogComponent } from '../../../component/modal-dialog/modal-dialog.component';
+import { ComboOption, SelectDropdownComponent } from '../../../component/select-dropdown/select-dropdown.component';
 import { StatusIndicatorComponent } from '../../../component/status-indicator/status-indicator.component';
 import {
   UnderlineTabItem,
@@ -22,7 +23,7 @@ import {
 } from '../../../component/underline-tabs/underline-tabs.component';
 import { LanguageService } from '../../../core/i18n/language.service';
 import { formatCurrencyThb, formatDateShort, statusToneOf } from '../../../core/utils/core-format';
-import { HrmEmployeeLoanDto, HrmPayrollRunDto } from '../../../types/hrm/hrm.types';
+import { HrmEmployeeDto, HrmEmployeeLoanDto, HrmPayrollRunDto } from '../../../types/hrm/hrm.types';
 
 type PayrollTab = 'runs' | 'loans' | 'export';
 
@@ -32,6 +33,7 @@ type PayrollTab = 'runs' | 'loans' | 'export';
     FormsModule,
     UnderlineTabsComponent,
     StatusIndicatorComponent,
+    SelectDropdownComponent,
     EmptyStateComponent,
     SlideOverDrawerComponent,
     ModalDialogComponent,
@@ -288,30 +290,151 @@ type PayrollTab = 'runs' | 'loans' | 'export';
           }
         </div>
       } @else {
-        <div class="sr-table-panel">
-          <div class="sr-form-stack">
-            <h2 class="sr-section-title">{{ isThai() ? 'ส่งออกไฟล์นำส่งธนาคารและหน่วยงานรัฐ (e-Filing)' : 'Bank & Government e-Filing Exports' }}</h2>
-            <p class="sr-page-subtitle">
-              {{
-                isThai()
-                  ? 'ดาวน์โหลดไฟล์สรุปจากข้อมูลจริงในระบบเพื่อส่งธนาคาร กรมสรรพากร และสำนักงานประกันสังคม'
-                  : 'Download live CSV exports generated from finalized and draft payroll runs.'
-              }}
-            </p>
-            <div class="sr-row-actions">
-              <button type="button" class="sr-btn sr-btn--primary sr-btn--sm" [disabled]="runs().length === 0" (click)="exportBankCsv()">
-                {{ isThai() ? 'ดาวน์โหลดไฟล์ธนาคาร (CSV)' : 'Download Bank Transfer CSV' }}
-              </button>
-              <button type="button" class="sr-btn sr-btn--secondary sr-btn--sm" [disabled]="runs().length === 0" (click)="exportPnd1Csv()">
-                {{ isThai() ? 'ดาวน์โหลด ภ.ง.ด.1 (CSV)' : 'Download PND.1 CSV' }}
-              </button>
-              <button type="button" class="sr-btn sr-btn--secondary sr-btn--sm" [disabled]="runs().length === 0" (click)="exportSsoCsv()">
-                {{ isThai() ? 'ดาวน์โหลด สปส.1-10 (CSV)' : 'Download SSO 1-10 CSV' }}
-              </button>
+        <div style="display: flex; flex-direction: column; gap: 14px;">
+          <div class="sr-table-panel" style="padding: 20px 24px;">
+            <div style="display: flex; flex-direction: column; gap: 14px;">
+              <div>
+                <h2 class="sr-section-title" style="margin: 0 0 4px;">{{ isThai() ? 'ส่งออกไฟล์นำส่งธนาคารและหน่วยงานรัฐ (e-Filing)' : 'Bank & Government e-Filing Exports' }}</h2>
+                <p class="sr-page-subtitle" style="margin: 0;">
+                  {{
+                    isThai()
+                      ? 'ดาวน์โหลดไฟล์สรุปจากข้อมูลจริงในระบบเพื่อส่งธนาคาร กรมสรรพากร และสำนักงานประกันสังคม'
+                      : 'Download live CSV exports generated from finalized and draft payroll runs.'
+                  }}
+                </p>
+              </div>
+              <div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: center;">
+                <button type="button" class="sr-btn sr-btn--primary sr-btn--sm" [disabled]="runs().length === 0" (click)="exportBankCsv()">
+                  {{ isThai() ? 'ดาวน์โหลดไฟล์ธนาคาร (CSV)' : 'Download Bank Transfer CSV' }}
+                </button>
+                <button type="button" class="sr-btn sr-btn--secondary sr-btn--sm" [disabled]="runs().length === 0" (click)="exportPnd1Csv()">
+                  {{ isThai() ? 'ดาวน์โหลด ภ.ง.ด.1 (CSV)' : 'Download PND.1 CSV' }}
+                </button>
+                <button type="button" class="sr-btn sr-btn--secondary sr-btn--sm" [disabled]="runs().length === 0" (click)="exportSsoCsv()">
+                  {{ isThai() ? 'ดาวน์โหลด สปส.1-10 (CSV)' : 'Download SSO 1-10 CSV' }}
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- 50 ทวิ & Salary Certificate Generator -->
+          <div class="sr-table-panel" style="padding: 20px 24px;">
+            <div style="display: flex; flex-direction: column; gap: 14px;">
+              <div>
+                <h2 class="sr-section-title" style="margin: 0 0 4px;">
+                  {{ isThai() ? 'ออกหนังสือรับรอง 50 ทวิ & หนังสือรับรองเงินเดือน' : '50 Bis Tax & Salary Certificates' }}
+                </h2>
+                <p class="sr-page-subtitle" style="margin: 0;">
+                  {{
+                    isThai()
+                      ? 'สร้างเอกสารรับรองรายบุคคลจากฐานข้อมูลพนักงานและงวดเงินเดือนจริง พร้อมพิมพ์หรือบันทึกเป็น PDF'
+                      : 'Generate printable employee certificates calculated from live employee and payroll records.'
+                  }}
+                </p>
+              </div>
+
+              <div class="sr-form-grid-2">
+                <div>
+                  <label class="sr-field-label">{{ isThai() ? 'เลือกพนักงาน *' : 'Employee *' }}</label>
+                  <app-select-dropdown
+                    [options]="employeeOptions()"
+                    [value]="certEmployeeId()"
+                    (valueChange)="certEmployeeId.set($event)"
+                    [searchable]="true"
+                    [ariaLabel]="isThai() ? 'เลือกพนักงาน' : 'Select employee'"
+                  />
+                </div>
+                <div>
+                  <label class="sr-field-label">{{ isThai() ? 'ปีภาษี' : 'Tax Year' }}</label>
+                  <app-select-dropdown
+                    [options]="certYearOptions"
+                    [value]="certYear()"
+                    (valueChange)="certYear.set($event)"
+                    [ariaLabel]="isThai() ? 'ปีภาษี' : 'Tax year'"
+                  />
+                </div>
+              </div>
+
+              <div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: center;">
+                <button
+                  type="button"
+                  class="sr-btn sr-btn--primary sr-btn--sm"
+                  [disabled]="!selectedCertEmployee()"
+                  (click)="openCertificate('50bis')"
+                >
+                  {{ isThai() ? 'ออกใบ 50 ทวิ (PDF/พิมพ์)' : 'Generate 50 Bis' }}
+                </button>
+                <button
+                  type="button"
+                  class="sr-btn sr-btn--secondary sr-btn--sm"
+                  [disabled]="!selectedCertEmployee()"
+                  (click)="openCertificate('salary')"
+                >
+                  {{ isThai() ? 'ออกหนังสือรับรองเงินเดือน' : 'Generate Salary Certificate' }}
+                </button>
+              </div>
             </div>
           </div>
         </div>
       }
+
+      <!-- Certificate Preview Modal (Printable / Save as PDF) -->
+      <app-modal-dialog
+        [open]="certModalOpen()"
+        [title]="certType() === '50bis' ? (isThai() ? 'หนังสือรับรองการหักภาษี ณ ที่จ่าย (50 ทวิ)' : 'Withholding Tax Certificate (50 Bis)') : (isThai() ? 'หนังสือรับรองเงินเดือน' : 'Salary Certificate')"
+        width="640px"
+        (close)="certModalOpen.set(false)"
+      >
+        @if (selectedCertEmployee(); as emp) {
+          <div style="display: flex; flex-direction: column; gap: 16px;">
+            <div style="padding: 20px; border: 1px solid var(--border-subtle); border-radius: 10px; background: var(--bg-canvas); display: flex; flex-direction: column; gap: 12px; font-size: 0.875rem;">
+              <div style="display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 1px solid var(--border-subtle); padding-bottom: 10px;">
+                <div>
+                  <div style="font-weight: 600; font-size: 1rem;">StrataRise Enterprise Co., Ltd.</div>
+                  <div class="sr-cell-sub">{{ isThai() ? 'เอกสารออกโดยระบบฝ่ายทรัพยากรบุคคล' : 'Issued by Human Resources Department' }}</div>
+                </div>
+                <div class="sr-cell-sub tabular-nums">{{ isThai() ? 'ปีภาษี' : 'Year' }} {{ certYear() }}</div>
+              </div>
+
+              <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px 16px;">
+                <div><span class="sr-cell-sub">{{ isThai() ? 'รหัสพนักงาน:' : 'Code:' }}</span> <strong>{{ emp.employeeCode }}</strong></div>
+                <div><span class="sr-cell-sub">{{ isThai() ? 'ชื่อ-นามสกุล:' : 'Name:' }}</span> <strong>{{ emp.fullNameTh }}</strong></div>
+                <div><span class="sr-cell-sub">{{ isThai() ? 'แผนก:' : 'Department:' }}</span> {{ emp.departmentName }}</div>
+                <div><span class="sr-cell-sub">{{ isThai() ? 'ตำแหน่ง:' : 'Position:' }}</span> {{ emp.positionTitle }}</div>
+                <div><span class="sr-cell-sub">{{ isThai() ? 'วันเริ่มงาน:' : 'Joined:' }}</span> {{ fmtDate(emp.joinedDate) }}</div>
+                <div><span class="sr-cell-sub">{{ isThai() ? 'วันที่ออกเอกสาร:' : 'Issued:' }}</span> {{ todayLabel }}</div>
+              </div>
+
+              <div style="border-top: 1px solid var(--border-subtle); padding-top: 12px; display: flex; flex-direction: column; gap: 6px;" class="tabular-nums">
+                @if (certType() === '50bis') {
+                  <div style="display: flex; justify-content: space-between;"><span>{{ isThai() ? 'ประมาณการรายได้เฉลี่ยต่อเดือน (40(1))' : 'Avg Monthly Gross' }}</span><strong>฿{{ fmtMoney(certSummary().monthlyGross) }}</strong></div>
+                  <div style="display: flex; justify-content: space-between;"><span>{{ isThai() ? 'ประมาณการเงินได้ทั้งปี (12 เดือน)' : 'Annualized Gross' }}</span><strong>฿{{ fmtMoney(certSummary().annualGross) }}</strong></div>
+                  <div style="display: flex; justify-content: space-between;"><span>{{ isThai() ? 'ภาษีหัก ณ ที่จ่าย (ภ.ง.ด.1 ประมาณการ)' : 'Estimated Tax Withheld' }}</span><strong>฿{{ fmtMoney(certSummary().annualTax) }}</strong></div>
+                  <div style="display: flex; justify-content: space-between;"><span>{{ isThai() ? 'ประกันสังคมสะสมทั้งปี' : 'Annual Social Security' }}</span><strong>฿{{ fmtMoney(certSummary().annualSso) }}</strong></div>
+                  <div style="display: flex; justify-content: space-between;"><span>{{ isThai() ? 'กองทุนสำรองเลี้ยงชีพ (PVD) สะสม' : 'Annual PVD Contribution' }}</span><strong>฿{{ fmtMoney(certSummary().annualPvd) }}</strong></div>
+                } @else {
+                  <p style="margin: 0; line-height: 1.65;">
+                    {{
+                      isThai()
+                        ? 'บริษัทฯ ขอรับรองว่า ' + emp.fullNameTh + ' (' + emp.employeeCode + ') ปฏิบัติงานในตำแหน่ง ' + emp.positionTitle + ' แผนก ' + emp.departmentName + ' ตั้งแต่วันที่ ' + fmtDate(emp.joinedDate) + ' โดยได้รับค่าตอบแทนเฉลี่ยประมาณ ฿' + fmtMoney(certSummary().monthlyGross) + ' ต่อเดือน'
+                        : 'This certifies that ' + emp.fullNameEn + ' (' + emp.employeeCode + ') is employed as ' + emp.positionTitle + ' in ' + emp.departmentName + ' since ' + fmtDate(emp.joinedDate) + ' with an average monthly compensation of THB ' + fmtMoney(certSummary().monthlyGross) + '.'
+                    }}
+                  </p>
+                }
+              </div>
+            </div>
+
+            <div style="display: flex; justify-content: flex-end; gap: 10px;">
+              <button type="button" class="sr-btn sr-btn--secondary sr-btn--sm" (click)="certModalOpen.set(false)">
+                {{ isThai() ? 'ปิด' : 'Close' }}
+              </button>
+              <button type="button" class="sr-btn sr-btn--primary sr-btn--sm" (click)="printCertificate()">
+                {{ isThai() ? 'พิมพ์ / บันทึก PDF' : 'Print / Save PDF' }}
+              </button>
+            </div>
+          </div>
+        }
+      </app-modal-dialog>
 
       <!-- Create / Edit Payroll Run Drawer -->
       <app-slide-over-drawer
@@ -452,19 +575,21 @@ type PayrollTab = 'runs' | 'loans' | 'export';
           <div class="sr-form-grid-2">
             <div class="sr-field">
               <label class="sr-field-label">{{ isThai() ? 'ประเภท' : 'Loan Type' }}</label>
-              <select class="sr-field-select" [(ngModel)]="loanForm.loanType" name="loanType">
-                <option value="WELFARE">WELFARE</option>
-                <option value="EMERGENCY">EMERGENCY</option>
-                <option value="HOUSING">HOUSING</option>
-              </select>
+              <app-select-dropdown
+                [options]="loanTypeOptions"
+                [value]="loanForm.loanType"
+                (valueChange)="loanForm.loanType = $event"
+                ariaLabel="Loan Type"
+              />
             </div>
             <div class="sr-field">
               <label class="sr-field-label">{{ isThai() ? 'สถานะ' : 'Status' }}</label>
-              <select class="sr-field-select" [(ngModel)]="loanForm.status" name="status">
-                <option value="ACTIVE">ACTIVE</option>
-                <option value="CLOSED">CLOSED</option>
-                <option value="PAUSED">PAUSED</option>
-              </select>
+              <app-select-dropdown
+                [options]="loanStatusOptions"
+                [value]="loanForm.status"
+                (valueChange)="loanForm.status = $event"
+                ariaLabel="Loan Status"
+              />
             </div>
           </div>
           <div class="sr-form-grid-2">
@@ -503,14 +628,12 @@ type PayrollTab = 'runs' | 'loans' | 'export';
         <div class="sr-form-stack">
           <div class="sr-field">
             <label class="sr-field-label">{{ isThai() ? 'สถานะ' : 'Status' }}</label>
-            <select class="sr-field-select" [(ngModel)]="draftStatus">
-              <option value="ALL">{{ isThai() ? 'ทุกสถานะ' : 'All Statuses' }}</option>
-              <option value="DRAFT">DRAFT</option>
-              <option value="APPROVED">APPROVED</option>
-              <option value="PAID">PAID</option>
-              <option value="ACTIVE">ACTIVE</option>
-              <option value="CLOSED">CLOSED</option>
-            </select>
+            <app-select-dropdown
+              [options]="statusFilterOptions()"
+              [value]="draftStatus"
+              (valueChange)="draftStatus = $event"
+              [ariaLabel]="isThai() ? 'สถานะ' : 'Status'"
+            />
           </div>
           <div class="sr-form-actions">
             <button type="button" class="sr-btn sr-btn--secondary sr-btn--sm" (click)="draftStatus = 'ALL'">
@@ -560,6 +683,27 @@ export class HrmPayrollPageComponent implements OnInit {
   private readonly destroyRef = inject(DestroyRef);
 
   protected readonly isThai = computed(() => this.language.language() === 'th');
+
+  protected readonly loanTypeOptions: ComboOption[] = [
+    { value: 'WELFARE', label: 'WELFARE' },
+    { value: 'EMERGENCY', label: 'EMERGENCY' },
+    { value: 'HOUSING', label: 'HOUSING' },
+  ];
+
+  protected readonly loanStatusOptions: ComboOption[] = [
+    { value: 'ACTIVE', label: 'ACTIVE' },
+    { value: 'CLOSED', label: 'CLOSED' },
+    { value: 'PAUSED', label: 'PAUSED' },
+  ];
+
+  protected readonly statusFilterOptions = computed<ComboOption[]>(() => [
+    { value: 'ALL', label: this.isThai() ? 'ทุกสถานะ' : 'All Statuses' },
+    { value: 'DRAFT', label: 'DRAFT' },
+    { value: 'APPROVED', label: 'APPROVED' },
+    { value: 'PAID', label: 'PAID' },
+    { value: 'ACTIVE', label: 'ACTIVE' },
+    { value: 'CLOSED', label: 'CLOSED' },
+  ]);
   protected readonly activeTab = signal<PayrollTab>('runs');
   protected readonly loading = signal(false);
   protected readonly saving = signal(false);
@@ -568,6 +712,54 @@ export class HrmPayrollPageComponent implements OnInit {
 
   protected readonly runs = signal<HrmPayrollRunDto[]>([]);
   protected readonly loans = signal<HrmEmployeeLoanDto[]>([]);
+  protected readonly employees = signal<HrmEmployeeDto[]>([]);
+
+  protected readonly certEmployeeId = signal('');
+  protected readonly certYear = signal('2026');
+  protected readonly certType = signal<'50bis' | 'salary'>('50bis');
+  protected readonly certModalOpen = signal(false);
+  protected readonly certYearOptions: ComboOption[] = [
+    { value: '2026', label: '2026 (2569)' },
+    { value: '2025', label: '2025 (2568)' },
+  ];
+  protected readonly todayLabel = formatDateShort(new Date().toISOString().slice(0, 10));
+
+  protected readonly employeeOptions = computed<ComboOption[]>(() =>
+    this.employees().map((e) => ({
+      value: e.id,
+      label: `${e.employeeCode} · ${e.fullNameTh}`,
+      hint: `${e.departmentName} · ${e.positionTitle}`,
+    })),
+  );
+
+  protected readonly selectedCertEmployee = computed(() =>
+    this.employees().find((e) => e.id === this.certEmployeeId()) ?? null,
+  );
+
+  protected readonly certSummary = computed(() => {
+    const run = this.latestRun();
+    const divisor = run && run.employeeCount > 0 ? run.employeeCount : 1;
+    const monthlyGross = run ? Math.round((run.grossTotal / divisor) * 100) / 100 : 0;
+    const monthlyTax = run ? Math.round((run.taxPnd1Total / divisor) * 100) / 100 : 0;
+    const monthlySso = run ? Math.round((run.socialSecurityTotal / divisor) * 100) / 100 : 0;
+    const monthlyPvd = run ? Math.round((run.pvdTotal / divisor) * 100) / 100 : 0;
+    return {
+      monthlyGross,
+      annualGross: monthlyGross * 12,
+      annualTax: monthlyTax * 12,
+      annualSso: monthlySso * 12,
+      annualPvd: monthlyPvd * 12,
+    };
+  });
+
+  protected openCertificate(type: '50bis' | 'salary'): void {
+    this.certType.set(type);
+    this.certModalOpen.set(true);
+  }
+
+  protected printCertificate(): void {
+    window.print();
+  }
 
   protected readonly searchQuery = signal('');
   protected readonly filterStatus = signal('ALL');
@@ -683,12 +875,17 @@ export class HrmPayrollPageComponent implements OnInit {
     forkJoin({
       runs: this.hrmApi.getPayrollRuns(),
       loans: this.hrmApi.getLoans(),
+      employees: this.hrmApi.getEmployees(),
     })
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (res) => {
           this.runs.set(res.runs);
           this.loans.set(res.loans);
+          this.employees.set(res.employees);
+          if (!this.certEmployeeId() && res.employees.length > 0) {
+            this.certEmployeeId.set(res.employees[0].id);
+          }
           this.loading.set(false);
         },
         error: () => {

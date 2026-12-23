@@ -13,6 +13,7 @@ import { ErpApi } from '../../../api/erp.api';
 import { SlideOverDrawerComponent } from '../../../component/drawer/slide-over-drawer.component';
 import { EmptyStateComponent } from '../../../component/empty-state/empty-state.component';
 import { ModalDialogComponent } from '../../../component/modal-dialog/modal-dialog.component';
+import { ComboOption, SelectDropdownComponent } from '../../../component/select-dropdown/select-dropdown.component';
 import { StatusIndicatorComponent } from '../../../component/status-indicator/status-indicator.component';
 import { LanguageService } from '../../../core/i18n/language.service';
 import { formatCurrencyThb, formatDateShort, statusToneOf } from '../../../core/utils/core-format';
@@ -20,7 +21,7 @@ import { ErpPurchaseDocumentDto } from '../../../types/erp/erp.types';
 
 @Component({
   selector: 'app-procurement-rfq-page',
-  imports: [FormsModule, StatusIndicatorComponent, EmptyStateComponent, SlideOverDrawerComponent, ModalDialogComponent],
+  imports: [FormsModule, StatusIndicatorComponent, EmptyStateComponent, SlideOverDrawerComponent, ModalDialogComponent, SelectDropdownComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="sr-page">
@@ -38,9 +39,7 @@ import { ErpPurchaseDocumentDto } from '../../../types/erp/erp.types';
       <div class="sr-toolbar">
         <input type="search" class="sr-toolbar__search" [ngModel]="searchQuery()" (ngModelChange)="searchQuery.set($event)" [placeholder]="isThai() ? 'ค้นหาเลขที่เอกสาร หรือคู่ค้า...' : 'Search doc number, vendor...'" />
         <div class="sr-toolbar__actions">
-          <select class="sr-field-select sr-toolbar__select" [ngModel]="filterType()" (ngModelChange)="filterType.set($event)">
-            <option value="ALL">PR + RFQ</option><option value="PR">PR</option><option value="RFQ">RFQ</option>
-          </select>
+          <app-select-dropdown style="min-width: 140px;" size="sm" [options]="typeFilterOptions" [value]="filterType()" (valueChange)="filterType.set($event)" ariaLabel="Filter doc type" />
         </div>
       </div>
 
@@ -84,7 +83,7 @@ import { ErpPurchaseDocumentDto } from '../../../types/erp/erp.types';
       <app-slide-over-drawer [open]="drawerOpen()" [title]="editingItem() ? (isThai() ? 'แก้ไข PR / RFQ' : 'Edit PR / RFQ') : (isThai() ? 'สร้าง PR / RFQ' : 'New PR / RFQ')" (close)="drawerOpen.set(false)">
         <form class="sr-form-stack" (ngSubmit)="save()">
           <div class="sr-form-grid-2">
-            <div class="sr-field"><label class="sr-field-label">{{ isThai() ? 'ประเภท' : 'Type' }}</label><select class="sr-field-select" [(ngModel)]="form.docType" name="docType"><option value="PR">PR</option><option value="RFQ">RFQ</option></select></div>
+            <div class="sr-field"><label class="sr-field-label">{{ isThai() ? 'ประเภท' : 'Type' }}</label><app-select-dropdown [options]="docTypeOptions" [value]="form.docType" (valueChange)="form.docType = $event" ariaLabel="Doc Type" /></div>
             @if (!editingItem()) { <div class="sr-field"><label class="sr-field-label">{{ isThai() ? 'เลขที่' : 'Doc No.' }}</label><input class="sr-field-input" [(ngModel)]="form.docNumber" name="docNumber" required placeholder="PR-2026-004" /></div> }
           </div>
           <div class="sr-field"><label class="sr-field-label">{{ isThai() ? 'คู่ค้า' : 'Vendor' }}</label><input class="sr-field-input" [(ngModel)]="form.vendorName" name="vendorName" required /></div>
@@ -92,7 +91,7 @@ import { ErpPurchaseDocumentDto } from '../../../types/erp/erp.types';
             <div class="sr-field"><label class="sr-field-label">{{ isThai() ? 'วันที่' : 'Issue Date' }}</label><input class="sr-field-input" type="date" [(ngModel)]="form.issueDate" name="issueDate" required /></div>
             <div class="sr-field"><label class="sr-field-label">{{ isThai() ? 'มูลค่า (บาท)' : 'Amount' }}</label><input class="sr-field-input" type="number" [(ngModel)]="form.totalAmount" name="totalAmount" required /></div>
           </div>
-          @if (editingItem()) { <div class="sr-field"><label class="sr-field-label">{{ isThai() ? 'สถานะ' : 'Status' }}</label><select class="sr-field-select" [(ngModel)]="form.status" name="status"><option value="DRAFT">DRAFT</option><option value="PENDING">PENDING</option><option value="APPROVED">APPROVED</option><option value="REJECTED">REJECTED</option></select></div> }
+          @if (editingItem()) { <div class="sr-field"><label class="sr-field-label">{{ isThai() ? 'สถานะ' : 'Status' }}</label><app-select-dropdown [options]="rfqStatusOptions" [value]="form.status" (valueChange)="form.status = $event" ariaLabel="Status" /></div> }
           <div class="sr-form-actions">
             <button type="button" class="sr-btn sr-btn--secondary sr-btn--sm" (click)="drawerOpen.set(false)">{{ isThai() ? 'ยกเลิก' : 'Cancel' }}</button>
             <button type="submit" class="sr-btn sr-btn--primary sr-btn--sm" [disabled]="saving()">{{ isThai() ? 'บันทึก' : 'Save' }}</button>
@@ -121,6 +120,23 @@ export class ProcurementRfqPageComponent implements OnInit {
   private readonly destroyRef = inject(DestroyRef);
 
   protected readonly isThai = computed(() => this.language.language() === 'th');
+
+  protected readonly docTypeOptions: ComboOption[] = [
+    { value: 'PR', label: 'PR' },
+    { value: 'RFQ', label: 'RFQ' },
+  ];
+
+  protected readonly typeFilterOptions: ComboOption[] = [
+    { value: 'ALL', label: 'PR + RFQ' },
+    ...this.docTypeOptions,
+  ];
+
+  protected readonly rfqStatusOptions: ComboOption[] = [
+    { value: 'DRAFT', label: 'DRAFT' },
+    { value: 'PENDING', label: 'PENDING' },
+    { value: 'APPROVED', label: 'APPROVED' },
+    { value: 'REJECTED', label: 'REJECTED' },
+  ];
   protected readonly loading = signal(false);
   protected readonly saving = signal(false);
   protected readonly errorMessage = signal<string | null>(null);

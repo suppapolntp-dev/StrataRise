@@ -15,6 +15,7 @@ import { AttachmentPanelComponent } from '../../../component/attachment-panel/at
 import { SlideOverDrawerComponent } from '../../../component/drawer/slide-over-drawer.component';
 import { EmptyStateComponent } from '../../../component/empty-state/empty-state.component';
 import { ModalDialogComponent } from '../../../component/modal-dialog/modal-dialog.component';
+import { ComboOption, SelectDropdownComponent } from '../../../component/select-dropdown/select-dropdown.component';
 import { StatusIndicatorComponent } from '../../../component/status-indicator/status-indicator.component';
 import {
   UnderlineTabItem,
@@ -23,8 +24,9 @@ import {
 import { LanguageService } from '../../../core/i18n/language.service';
 import { formatDateShort, statusToneOf } from '../../../core/utils/core-format';
 import { HrmComplianceRecordDto } from '../../../types/hrm/hrm.types';
+import { HrmBenefitsCardsComponent } from './hrm-benefits-cards.component';
 
-type ComplianceTab = 'ALL' | 'WELFARE' | 'DISCIPLINARY' | 'LABOR_LAW';
+type ComplianceTab = 'BENEFITS' | 'ALL' | 'WELFARE' | 'DISCIPLINARY' | 'LABOR_LAW';
 
 @Component({
   selector: 'app-hrm-welfare-compliance-page',
@@ -32,10 +34,12 @@ type ComplianceTab = 'ALL' | 'WELFARE' | 'DISCIPLINARY' | 'LABOR_LAW';
     FormsModule,
     UnderlineTabsComponent,
     StatusIndicatorComponent,
+    SelectDropdownComponent,
     EmptyStateComponent,
     SlideOverDrawerComponent,
     ModalDialogComponent,
     AttachmentPanelComponent,
+    HrmBenefitsCardsComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -101,6 +105,9 @@ type ComplianceTab = 'ALL' | 'WELFARE' | 'DISCIPLINARY' | 'LABOR_LAW';
 
       <app-underline-tabs [tabs]="tabs()" [activeId]="activeTab()" (tabSelect)="selectTab($event)" />
 
+      @if (activeTab() === 'BENEFITS') {
+        <app-hrm-benefits-cards />
+      } @else {
       <div class="sr-toolbar">
         <input
           type="search"
@@ -226,6 +233,7 @@ type ComplianceTab = 'ALL' | 'WELFARE' | 'DISCIPLINARY' | 'LABOR_LAW';
           }
         </div>
       }
+      }
 
       <!-- Detail & Evidence Drawer -->
       <app-slide-over-drawer
@@ -274,11 +282,12 @@ type ComplianceTab = 'ALL' | 'WELFARE' | 'DISCIPLINARY' | 'LABOR_LAW';
           <div class="sr-form-grid-2">
             <div class="sr-field">
               <label class="sr-field-label">{{ isThai() ? 'ประเภท' : 'Type' }}</label>
-              <select class="sr-field-select" [(ngModel)]="form.recordType" name="recordType">
-                <option value="WELFARE">WELFARE</option>
-                <option value="DISCIPLINARY">DISCIPLINARY</option>
-                <option value="LABOR_LAW">LABOR_LAW</option>
-              </select>
+              <app-select-dropdown
+                [options]="recordTypeOptions"
+                [value]="form.recordType"
+                (valueChange)="form.recordType = $event"
+                ariaLabel="Record Type"
+              />
             </div>
             @if (!editingRecord()) {
               <div class="sr-field">
@@ -288,11 +297,12 @@ type ComplianceTab = 'ALL' | 'WELFARE' | 'DISCIPLINARY' | 'LABOR_LAW';
             } @else {
               <div class="sr-field">
                 <label class="sr-field-label">{{ isThai() ? 'สถานะ' : 'Status' }}</label>
-                <select class="sr-field-select" [(ngModel)]="form.status" name="status">
-                  <option value="OPEN">OPEN</option>
-                  <option value="UNDER_REVIEW">UNDER_REVIEW</option>
-                  <option value="CLOSED">CLOSED</option>
-                </select>
+                <app-select-dropdown
+                  [options]="statusOptions"
+                  [value]="form.status"
+                  (valueChange)="form.status = $event"
+                  ariaLabel="Status"
+                />
               </div>
             }
           </div>
@@ -307,11 +317,12 @@ type ComplianceTab = 'ALL' | 'WELFARE' | 'DISCIPLINARY' | 'LABOR_LAW';
             </div>
             <div class="sr-field">
               <label class="sr-field-label">{{ isThai() ? 'ระดับ' : 'Severity' }}</label>
-              <select class="sr-field-select" [(ngModel)]="form.severity" name="severity">
-                <option value="LOW">LOW</option>
-                <option value="MEDIUM">MEDIUM</option>
-                <option value="HIGH">HIGH</option>
-              </select>
+              <app-select-dropdown
+                [options]="severityOptions"
+                [value]="form.severity"
+                (valueChange)="form.severity = $event"
+                ariaLabel="Severity"
+              />
             </div>
           </div>
           <div class="sr-field">
@@ -342,21 +353,21 @@ type ComplianceTab = 'ALL' | 'WELFARE' | 'DISCIPLINARY' | 'LABOR_LAW';
         <div class="sr-form-stack">
           <div class="sr-field">
             <label class="sr-field-label">{{ isThai() ? 'ระดับความรุนแรง' : 'Severity' }}</label>
-            <select class="sr-field-select" [(ngModel)]="draftSeverity">
-              <option value="ALL">{{ isThai() ? 'ทุกระดับ' : 'All Severities' }}</option>
-              <option value="HIGH">HIGH</option>
-              <option value="MEDIUM">MEDIUM</option>
-              <option value="LOW">LOW</option>
-            </select>
+            <app-select-dropdown
+              [options]="severityFilterOptions()"
+              [value]="draftSeverity"
+              (valueChange)="draftSeverity = $event"
+              [ariaLabel]="isThai() ? 'ระดับความรุนแรง' : 'Severity'"
+            />
           </div>
           <div class="sr-field">
             <label class="sr-field-label">{{ isThai() ? 'สถานะ' : 'Status' }}</label>
-            <select class="sr-field-select" [(ngModel)]="draftStatus">
-              <option value="ALL">{{ isThai() ? 'ทุกสถานะ' : 'All Statuses' }}</option>
-              <option value="OPEN">OPEN</option>
-              <option value="UNDER_REVIEW">UNDER_REVIEW</option>
-              <option value="CLOSED">CLOSED</option>
-            </select>
+            <app-select-dropdown
+              [options]="statusFilterOptions()"
+              [value]="draftStatus"
+              (valueChange)="draftStatus = $event"
+              [ariaLabel]="isThai() ? 'สถานะ' : 'Status'"
+            />
           </div>
           <div class="sr-form-actions">
             <button type="button" class="sr-btn sr-btn--secondary sr-btn--sm" (click)="resetFilterDraft()">
@@ -408,6 +419,36 @@ export class HrmWelfareCompliancePageComponent implements OnInit {
   private readonly destroyRef = inject(DestroyRef);
 
   protected readonly isThai = computed(() => this.language.language() === 'th');
+
+  protected readonly recordTypeOptions: ComboOption[] = [
+    { value: 'WELFARE', label: 'WELFARE' },
+    { value: 'DISCIPLINARY', label: 'DISCIPLINARY' },
+    { value: 'LABOR_LAW', label: 'LABOR_LAW' },
+  ];
+
+  protected readonly statusOptions: ComboOption[] = [
+    { value: 'OPEN', label: 'OPEN' },
+    { value: 'UNDER_REVIEW', label: 'UNDER_REVIEW' },
+    { value: 'CLOSED', label: 'CLOSED' },
+  ];
+
+  protected readonly severityOptions: ComboOption[] = [
+    { value: 'LOW', label: 'LOW' },
+    { value: 'MEDIUM', label: 'MEDIUM' },
+    { value: 'HIGH', label: 'HIGH' },
+  ];
+
+  protected readonly severityFilterOptions = computed<ComboOption[]>(() => [
+    { value: 'ALL', label: this.isThai() ? 'ทุกระดับ' : 'All Severities' },
+    { value: 'HIGH', label: 'HIGH' },
+    { value: 'MEDIUM', label: 'MEDIUM' },
+    { value: 'LOW', label: 'LOW' },
+  ]);
+
+  protected readonly statusFilterOptions = computed<ComboOption[]>(() => [
+    { value: 'ALL', label: this.isThai() ? 'ทุกสถานะ' : 'All Statuses' },
+    ...this.statusOptions,
+  ]);
   protected readonly activeTab = signal<ComplianceTab>('ALL');
   protected readonly loading = signal(false);
   protected readonly saving = signal(false);
@@ -442,8 +483,9 @@ export class HrmWelfareCompliancePageComponent implements OnInit {
   };
 
   protected readonly tabs = computed<UnderlineTabItem[]>(() => [
-    { id: 'ALL', label: this.isThai() ? 'ทั้งหมด' : 'All', count: this.records().length },
-    { id: 'WELFARE', label: this.isThai() ? 'สวัสดิการ & ยืมทรัพย์สิน' : 'Welfare', count: this.countByType('WELFARE') },
+    { id: 'BENEFITS', label: this.isThai() ? 'สวัสดิการบริษัท' : 'Company Benefits' },
+    { id: 'ALL', label: this.isThai() ? 'บันทึกทั้งหมด' : 'All Records', count: this.records().length },
+    { id: 'WELFARE', label: this.isThai() ? 'ยืมทรัพย์สิน / เคสสวัสดิการ' : 'Welfare Cases', count: this.countByType('WELFARE') },
     { id: 'DISCIPLINARY', label: this.isThai() ? 'เคสวินัย' : 'Disciplinary', count: this.countByType('DISCIPLINARY') },
     { id: 'LABOR_LAW', label: this.isThai() ? 'กฎหมายแรงงาน' : 'Labor Law', count: this.countByType('LABOR_LAW') },
   ]);
@@ -487,7 +529,7 @@ export class HrmWelfareCompliancePageComponent implements OnInit {
   ngOnInit(): void {
     const qp = this.route.snapshot.queryParamMap;
     const t = qp.get('tab');
-    if (t === 'ALL' || t === 'WELFARE' || t === 'DISCIPLINARY' || t === 'LABOR_LAW') this.activeTab.set(t);
+    if (t === 'BENEFITS' || t === 'ALL' || t === 'WELFARE' || t === 'DISCIPLINARY' || t === 'LABOR_LAW') this.activeTab.set(t);
     if (qp.get('search')) this.searchQuery.set(qp.get('search') ?? '');
     if (qp.get('severity')) this.filterSeverity.set(qp.get('severity') ?? 'ALL');
     if (qp.get('status')) this.filterStatus.set(qp.get('status') ?? 'ALL');

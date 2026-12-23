@@ -46,9 +46,6 @@ export const guestOnlyGuard: CanActivateFn = () => {
       if (sessionStore.companies().length > 1 && !sessionStore.activeCompanyId()) {
         return router.createUrlTree(['/auth/select-company']);
       }
-      if (!sessionStore.user()?.tenantId && sessionStore.hasPermission('platform.tenants.manage')) {
-        return router.createUrlTree(['/platform/tenants']);
-      }
       return router.createUrlTree(['/core/dashboard']);
     }),
   );

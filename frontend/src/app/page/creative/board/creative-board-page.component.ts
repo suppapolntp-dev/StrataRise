@@ -5,6 +5,7 @@ import { OpsApi } from '../../../api/ops.api';
 import { SlideOverDrawerComponent } from '../../../component/drawer/slide-over-drawer.component';
 import { EmptyStateComponent } from '../../../component/empty-state/empty-state.component';
 import { ModalDialogComponent } from '../../../component/modal-dialog/modal-dialog.component';
+import { ComboOption, SelectDropdownComponent } from '../../../component/select-dropdown/select-dropdown.component';
 import { StatusIndicatorComponent } from '../../../component/status-indicator/status-indicator.component';
 import { LanguageService } from '../../../core/i18n/language.service';
 import { statusToneOf } from '../../../core/utils/core-format';
@@ -14,7 +15,7 @@ const CREATIVE_STAGES = ['BRIEF', 'DESIGN', 'REVIEW', 'APPROVED'] as const;
 
 @Component({
   selector: 'app-creative-board-page',
-  imports: [FormsModule, StatusIndicatorComponent, EmptyStateComponent, SlideOverDrawerComponent, ModalDialogComponent],
+  imports: [FormsModule, StatusIndicatorComponent, EmptyStateComponent, SlideOverDrawerComponent, ModalDialogComponent, SelectDropdownComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="sr-page">
@@ -54,7 +55,7 @@ const CREATIVE_STAGES = ['BRIEF', 'DESIGN', 'REVIEW', 'APPROVED'] as const;
           <thead><tr><th>Code</th><th>Title</th><th>Assignee</th><th>Stage</th><th>Status</th><th class="col-numeric">Actions</th></tr></thead>
           <tbody>
             @for (c of filtered(); track c.id) {
-              <tr><td class="sr-mono-id">{{ c.code }}</td><td class="sr-cell-strong">{{ c.title }}</td><td>{{ c.assigneeOrCreator }}</td><td><select class="sr-field-select sr-toolbar__select" [ngModel]="c.stageOrCategory" (ngModelChange)="changeStage(c, $event)">@for (st of stages; track st) { <option [value]="st">{{ st }}</option> }</select></td><td><app-status-indicator [tone]="toneOf(c.status)" [label]="c.status" /></td><td class="col-numeric"><div class="sr-row-actions"><button type="button" class="sr-link-btn" (click)="openEdit(c)">Edit</button><button type="button" class="sr-link-btn sr-link-btn--danger" (click)="promptDelete(c)">Delete</button></div></td></tr>
+              <tr><td class="sr-mono-id">{{ c.code }}</td><td class="sr-cell-strong">{{ c.title }}</td><td>{{ c.assigneeOrCreator }}</td><td><app-select-dropdown style="min-width: 140px;" size="sm" [options]="stageOptions()" [value]="c.stageOrCategory" (valueChange)="changeStage(c, $event)" ariaLabel="Stage" /></td><td><app-status-indicator [tone]="toneOf(c.status)" [label]="c.status" /></td><td class="col-numeric"><div class="sr-row-actions"><button type="button" class="sr-link-btn" (click)="openEdit(c)">Edit</button><button type="button" class="sr-link-btn sr-link-btn--danger" (click)="promptDelete(c)">Delete</button></div></td></tr>
             }
           </tbody>
         </table></div></div>
@@ -63,7 +64,7 @@ const CREATIVE_STAGES = ['BRIEF', 'DESIGN', 'REVIEW', 'APPROVED'] as const;
         <form class="sr-form-stack" (ngSubmit)="save()">
           @if (!editing()) { <div class="sr-field"><label class="sr-field-label">Code</label><input class="sr-field-input" [(ngModel)]="form.code" name="code" required placeholder="ART-002" /></div> }
           <div class="sr-field"><label class="sr-field-label">Title</label><input class="sr-field-input" [(ngModel)]="form.title" name="title" required /></div>
-          <div class="sr-form-grid-2"><div class="sr-field"><label class="sr-field-label">Assignee</label><input class="sr-field-input" [(ngModel)]="form.assigneeOrCreator" name="assigneeOrCreator" required /></div><div class="sr-field"><label class="sr-field-label">Stage</label><select class="sr-field-select" [(ngModel)]="form.stageOrCategory" name="stageOrCategory">@for (st of stages; track st) { <option [value]="st">{{ st }}</option> }</select></div></div>
+          <div class="sr-form-grid-2"><div class="sr-field"><label class="sr-field-label">Assignee</label><input class="sr-field-input" [(ngModel)]="form.assigneeOrCreator" name="assigneeOrCreator" required /></div><div class="sr-field"><label class="sr-field-label">Stage</label><app-select-dropdown [options]="stageOptions()" [value]="form.stageOrCategory" (valueChange)="form.stageOrCategory = $event" ariaLabel="Stage" /></div></div>
           <div class="sr-form-actions"><button type="button" class="sr-btn sr-btn--secondary sr-btn--sm" (click)="drawer.set(false)">Cancel</button><button type="submit" class="sr-btn sr-btn--primary sr-btn--sm" [disabled]="saving()">Save</button></div>
         </form>
       </app-slide-over-drawer>
@@ -77,6 +78,9 @@ export class CreativeBoardPageComponent implements OnInit {
   private readonly ops = inject(OpsApi); private readonly language = inject(LanguageService); private readonly destroyRef = inject(DestroyRef);
   protected readonly stages = CREATIVE_STAGES;
   protected readonly isThai = computed(() => this.language.language() === 'th');
+  protected readonly stageOptions = computed<ComboOption[]>(() =>
+    this.stages.map((st) => ({ value: st, label: st })),
+  );
   protected readonly view = signal<'board' | 'table'>('board');
   protected readonly items = signal<OpsCreativeItemDto[]>([]); protected readonly loading = signal(false); protected readonly saving = signal(false);
   protected readonly error = signal<string | null>(null); protected readonly toast = signal<string | null>(null);

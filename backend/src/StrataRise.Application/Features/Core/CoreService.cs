@@ -204,6 +204,81 @@ public sealed class CoreService
         return _repository.GetDirectoryAsync(tenantId, search, department, ct);
     }
 
+    public Task<MyTeamViewModel> GetMyTeamAsync(CancellationToken ct)
+    {
+        var (tenantId, userId) = RequireContext();
+        return _repository.GetMyTeamAsync(tenantId, userId, ct);
+    }
+
+    public static MyTeamViewModel BuildMyTeam(IReadOnlyList<Domain.Entities.Core.EmployeeProfile> profiles, Guid userId)
+    {
+        var byId = profiles.ToDictionary(p => p.Id);
+        var me = profiles.FirstOrDefault(p => p.UserId == userId);
+        if (me is null)
+        {
+            return new MyTeamViewModel(null, null, null, [], []);
+        }
+
+        var directManager = me.ManagerProfileId.HasValue && byId.TryGetValue(me.ManagerProfileId.Value, out var mgr)
+            ? mgr
+            : null;
+
+        // Walk up the reporting chain while staying within the same department to locate the department head.
+        var deptHead = me;
+        var visited = new HashSet<Guid> { me.Id };
+        while (deptHead.ManagerProfileId.HasValue
+               && byId.TryGetValue(deptHead.ManagerProfileId.Value, out var parent)
+               && visited.Add(parent.Id))
+        {
+            if (string.Equals(parent.DepartmentName, me.DepartmentName, StringComparison.OrdinalIgnoreCase))
+            {
+                deptHead = parent;
+            }
+            else
+            {
+                break;
+            }
+        }
+
+        var directReports = profiles
+            .Where(p => p.ManagerProfileId == me.Id)
+            .OrderBy(p => p.EmployeeCode)
+            .Select(MapDirectoryEmployee)
+            .ToList();
+
+        // Only return peers who share the exact same direct manager AND same department.
+        // Team leads / department heads do not see other sibling teams' members or leads.
+        var managerIdsWithReports = profiles
+            .Where(p => p.ManagerProfileId.HasValue)
+            .Select(p => p.ManagerProfileId!.Value)
+            .ToHashSet();
+
+        var teammates = me.ManagerProfileId.HasValue && directReports.Count == 0
+            ? profiles
+                .Where(p => p.Id != me.Id
+                            && p.ManagerProfileId == me.ManagerProfileId
+                            && string.Equals(p.DepartmentName, me.DepartmentName, StringComparison.OrdinalIgnoreCase)
+                            && !managerIdsWithReports.Contains(p.Id))
+                .OrderBy(p => p.EmployeeCode)
+                .Select(MapDirectoryEmployee)
+                .ToList()
+            : [];
+
+        return new MyTeamViewModel(
+            Self: MapDirectoryEmployee(me),
+            DirectManager: directManager is null ? null : MapDirectoryEmployee(directManager),
+            DepartmentHead: MapDirectoryEmployee(deptHead),
+            Teammates: teammates,
+            DirectReports: directReports);
+    }
+
+    public static DirectoryEmployeeViewModel MapDirectoryEmployee(Domain.Entities.Core.EmployeeProfile p) =>
+        new(
+            p.Id, p.UserId, p.ManagerProfileId, p.EmployeeCode,
+            p.FullNameTh, p.FullNameEn, p.Email, p.Phone,
+            p.DepartmentName, p.PositionTitle, p.WorkLocation,
+            p.JoinedDate, p.EmploymentStatus);
+
     public Task<IReadOnlyList<CoreLookupOptionViewModel>> GetColleagueOptionsAsync(CancellationToken ct)
     {
         var (tenantId, _) = RequireContext();

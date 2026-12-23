@@ -53,11 +53,16 @@ export const routes: Routes = [
               ),
           },
           {
-            path: 'leaves',
+            path: 'calendar',
             loadComponent: () =>
-              import('./page/core/leaves/core-leaves-page.component').then(
-                (m) => m.CoreLeavesPageComponent,
+              import('./page/core/calendar/core-calendar-page.component').then(
+                (m) => m.CoreCalendarPageComponent,
               ),
+          },
+          {
+            path: 'leaves',
+            redirectTo: () => 'attendance?tab=leaves',
+            pathMatch: 'full',
           },
           {
             path: 'approvals',
@@ -81,6 +86,13 @@ export const routes: Routes = [
               ),
           },
           {
+            path: 'benefits',
+            loadComponent: () =>
+              import('./page/core/benefits/core-benefits-page.component').then(
+                (m) => m.CoreBenefitsPageComponent,
+              ),
+          },
+          {
             path: 'vault',
             loadComponent: () =>
               import('./page/core/vault/core-vault-page.component').then(
@@ -99,6 +111,13 @@ export const routes: Routes = [
             loadComponent: () =>
               import('./page/core/goals/core-goals-page.component').then(
                 (m) => m.CoreGoalsPageComponent,
+              ),
+          },
+          {
+            path: 'kpi-vote',
+            loadComponent: () =>
+              import('./page/core/kpi-vote/core-kpi-vote-page.component').then(
+                (m) => m.CoreKpiVotePageComponent,
               ),
           },
           {
@@ -171,6 +190,30 @@ export const routes: Routes = [
         loadComponent: () =>
           import('./page/hrm/talent/hrm-talent-page.component').then(
             (m) => m.HrmTalentPageComponent,
+          ),
+      },
+      {
+        path: 'hrm/kpi',
+        canActivate: [permissionGuard('hrm.employees.manage')],
+        loadComponent: () =>
+          import('./page/hrm/kpi/hrm-kpi-page.component').then(
+            (m) => m.HrmKpiPageComponent,
+          ),
+      },
+      {
+        path: 'hrm/calendar',
+        canActivate: [permissionGuard('hrm.attendance.manage')],
+        loadComponent: () =>
+          import('./page/hrm/calendar/hrm-calendar-page.component').then(
+            (m) => m.HrmCalendarPageComponent,
+          ),
+      },
+      {
+        path: 'hrm/announcements',
+        canActivate: [permissionGuard('hrm.employees.manage')],
+        loadComponent: () =>
+          import('./page/hrm/announcements/hrm-announcements-page.component').then(
+            (m) => m.HrmAnnouncementsPageComponent,
           ),
       },
       {

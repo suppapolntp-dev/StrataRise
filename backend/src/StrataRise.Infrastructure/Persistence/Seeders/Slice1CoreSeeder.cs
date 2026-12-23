@@ -364,8 +364,226 @@ public static class Slice1CoreSeeder
                 ServiceResourceItem.Create(demoTenant.Id, ServiceCategories.Facility, "FAC-KEY-01", "คีย์การ์ดจอดรถชั่วคราว", "ติดต่อรับที่เคาน์เตอร์อาคารชั้น 1", 5));
         }
 
+        // 15. Multi-team Engineering structure + loginable test accounts (idempotent for existing DBs)
+        if (userRole is not null)
+        {
+            var hasher = new Pbkdf2PasswordHasher();
+            var ceoProfile = await db.EmployeeProfiles
+                .FirstOrDefaultAsync(p => p.TenantId == demoTenant.Id && p.EmployeeCode == "EMP-0001", ct);
+            var engDeptHead = await db.EmployeeProfiles
+                .FirstOrDefaultAsync(p => p.TenantId == demoTenant.Id && p.EmployeeCode == "EMP-0003", ct);
+
+            if (engDeptHead is not null)
+            {
+                var deptHeadUser = await EnsureDemoUserAsync(
+                    db, demoTenant.Id, userRole.Id, company.Id, branch.Id, hasher,
+                    "thanakorn.p@stratarise.local", "ธนกร พงศ์ไพบูลย์", ct);
+
+                engDeptHead.AssignUserAndManager(deptHeadUser.Id, ceoProfile?.Id);
+                engDeptHead.UpdateRolePlacement("Engineering", "VP of Engineering (หัวหน้าแผนก)");
+                await db.SaveChangesAsync(ct);
+
+                // Team A: Platform Core
+                var platformLeadUser = await EnsureDemoUserAsync(
+                    db, demoTenant.Id, userRole.Id, company.Id, branch.Id, hasher,
+                    "nattapong.k@stratarise.local", "ณัฐพงศ์ กิตติศักดิ์", ct);
+                var platformLead = await EnsureEmployeeAsync(
+                    db, demoTenant.Id, company.Id, branch.Id,
+                    "EMP-0008", platformLeadUser.Id, engDeptHead.Id,
+                    "ณัฐพงศ์ กิตติศักดิ์", "Nattapong Kittisak",
+                    "nattapong.k@stratarise.local", "083-210-4455",
+                    "Engineering", "Platform Team Lead (หัวหน้าทีม Platform)", "HQ Bangkok · ชั้น 11",
+                    new DateOnly(2023, 8, 1), ct);
+
+                var pitiphatUser = await EnsureDemoUserAsync(
+                    db, demoTenant.Id, userRole.Id, company.Id, branch.Id, hasher,
+                    "pitiphat.c@stratarise.local", "ปิติภัทร เจริญผล", ct);
+                var pitiphatProfile = await db.EmployeeProfiles
+                    .FirstOrDefaultAsync(p => p.TenantId == demoTenant.Id && p.EmployeeCode == "EMP-0006", ct);
+                pitiphatProfile?.AssignUserAndManager(pitiphatUser.Id, platformLead.Id);
+
+                var wipadaProfile = await db.EmployeeProfiles
+                    .FirstOrDefaultAsync(p => p.TenantId == demoTenant.Id && p.EmployeeCode == "EMP-0007", ct);
+                wipadaProfile?.AssignUserAndManager(null, platformLead.Id);
+
+                // Team B: Mobile Experience (sibling team inside the same Engineering department)
+                var mobileLeadUser = await EnsureDemoUserAsync(
+                    db, demoTenant.Id, userRole.Id, company.Id, branch.Id, hasher,
+                    "kanyarat.w@stratarise.local", "กัญญารัตน์ วงศ์สวัสดิ์", ct);
+                var mobileLead = await EnsureEmployeeAsync(
+                    db, demoTenant.Id, company.Id, branch.Id,
+                    "EMP-0009", mobileLeadUser.Id, engDeptHead.Id,
+                    "กัญญารัตน์ วงศ์สวัสดิ์", "Kanyarat Wongsawat",
+                    "kanyarat.w@stratarise.local", "087-540-3321",
+                    "Engineering", "Mobile Team Lead (หัวหน้าทีม Mobile)", "HQ Bangkok · ชั้น 11",
+                    new DateOnly(2023, 9, 15), ct);
+
+                var sarawutUser = await EnsureDemoUserAsync(
+                    db, demoTenant.Id, userRole.Id, company.Id, branch.Id, hasher,
+                    "sarawut.t@stratarise.local", "ศราวุธ ทองดี", ct);
+                await EnsureEmployeeAsync(
+                    db, demoTenant.Id, company.Id, branch.Id,
+                    "EMP-0010", sarawutUser.Id, mobileLead.Id,
+                    "ศราวุธ ทองดี", "Sarawut Thongdee",
+                    "sarawut.t@stratarise.local", "092-118-7744",
+                    "Engineering", "iOS Engineer (ทีม Mobile)", "HQ Bangkok · ชั้น 11",
+                    new DateOnly(2024, 5, 6), ct);
+
+                var pornpanUser = await EnsureDemoUserAsync(
+                    db, demoTenant.Id, userRole.Id, company.Id, branch.Id, hasher,
+                    "pornpan.s@stratarise.local", "พรพรรณ ศรีเจริญ", ct);
+                await EnsureEmployeeAsync(
+                    db, demoTenant.Id, company.Id, branch.Id,
+                    "EMP-0011", pornpanUser.Id, mobileLead.Id,
+                    "พรพรรณ ศรีเจริญ", "Pornpan Sricharoen",
+                    "pornpan.s@stratarise.local", "094-662-1098",
+                    "Engineering", "Android Engineer (ทีม Mobile)", "Hybrid · Bangkok",
+                    new DateOnly(2024, 7, 1), ct);
+            }
+        }
+
+        if (!await db.CoreWorkTasks.AnyAsync(t => t.TenantId == demoTenant.Id, ct))
+        {
+            var profiles = await db.EmployeeProfiles.AsNoTracking()
+                .Where(p => p.TenantId == demoTenant.Id && p.UserId != null)
+                .ToListAsync(ct);
+
+            var ceoProfile = profiles.FirstOrDefault(p => p.EmployeeCode == "EMP-0001");
+            var engLeadProfile = profiles.FirstOrDefault(p => p.EmployeeCode == "EMP-0003");
+            var userProfile = profiles.FirstOrDefault(p => p.EmployeeCode == "EMP-0007");
+            var webLeadProfile = profiles.FirstOrDefault(p => p.EmployeeCode == "EMP-0008");
+
+            if (webLeadProfile is not null && userProfile is not null)
+            {
+                var t1 = CoreWorkTask.Create(
+                    demoTenant.Id, "TSK-0001", WorkTaskTypes.Assigned, WorkTaskPriorities.High,
+                    "ตรวจสอบหน้า Landing Page เวอร์ชันใหม่ก่อนปล่อยขึ้น Production",
+                    "เช็กความถูกต้องของข้อความ ราคา และหน้าจอบนมือถือ พร้อมแนบภาพหน้าจอหลังตรวจเสร็จ",
+                    webLeadProfile.UserId!.Value, webLeadProfile.Id, webLeadProfile.FullNameTh, webLeadProfile.DepartmentName,
+                    userProfile.UserId!.Value, userProfile.Id, userProfile.FullNameTh, userProfile.DepartmentName,
+                    now.AddDays(2));
+                db.CoreWorkTasks.Add(t1);
+            }
+
+            if (ceoProfile is not null && userProfile is not null)
+            {
+                var t2 = CoreWorkTask.Create(
+                    demoTenant.Id, "TSK-0002", WorkTaskTypes.ReviewRequest, WorkTaskPriorities.Medium,
+                    "ฝากตรวจเอกสารสรุปผลไตรมาส Q4 ฝั่งระบบภายใน",
+                    "แผนกบริหารฝากตรวจความถูกต้องของตัวเลข SLA และความพร้อมระบบก่อนนำเข้าประชุมผู้บริหาร",
+                    ceoProfile.UserId!.Value, ceoProfile.Id, ceoProfile.FullNameTh, ceoProfile.DepartmentName,
+                    userProfile.UserId!.Value, userProfile.Id, userProfile.FullNameTh, userProfile.DepartmentName,
+                    now.AddDays(4));
+                t2.Start();
+                db.CoreWorkTasks.Add(t2);
+            }
+
+            if (engLeadProfile is not null && ceoProfile is not null)
+            {
+                var t3 = CoreWorkTask.Create(
+                    demoTenant.Id, "TSK-0003", WorkTaskTypes.ReviewRequest, WorkTaskPriorities.High,
+                    "ฝากตรวจเอกสารอนุมัติงบอัปเกรดเซิร์ฟเวอร์ปี 2027",
+                    "แนบตารางเปรียบเทียบราคา Cloud และแผนย้ายระบบเรียบร้อยแล้ว รอฝ่ายบริหารตรวจรับรอง",
+                    engLeadProfile.UserId!.Value, engLeadProfile.Id, engLeadProfile.FullNameTh, engLeadProfile.DepartmentName,
+                    ceoProfile.UserId!.Value, ceoProfile.Id, ceoProfile.FullNameTh, ceoProfile.DepartmentName,
+                    now.AddDays(1));
+                t3.Start();
+                t3.Submit("แนบเอกสารเปรียบเทียบราคา Cloud ครบ 3 เจ้าแล้วครับ");
+                db.CoreWorkTasks.Add(t3);
+            }
+
+            if (webLeadProfile is not null && userProfile is not null)
+            {
+                var t4 = CoreWorkTask.Create(
+                    demoTenant.Id, "TSK-0004", WorkTaskTypes.Assigned, WorkTaskPriorities.Low,
+                    "อัปเดตคู่มือ Deploy ระบบบน Wiki ภายในทีม",
+                    "เพิ่มขั้นตอนตรวจสอบ Docker health check และวิธี rollback เวอร์ชัน",
+                    webLeadProfile.UserId!.Value, webLeadProfile.Id, webLeadProfile.FullNameTh, webLeadProfile.DepartmentName,
+                    userProfile.UserId!.Value, userProfile.Id, userProfile.FullNameTh, userProfile.DepartmentName,
+                    now.AddDays(-1));
+                t4.Start();
+                t4.Submit("อัปเดตคู่มือเสร็จแล้วครับ");
+                t4.Approve("ชัดเจนมากครับ พร้อมใช้งาน");
+                db.CoreWorkTasks.Add(t4);
+            }
+        }
+
         await db.SaveChangesAsync(ct);
         await tx.CommitAsync(ct);
         tenantContext.SetTenant(null);
+    }
+
+    private static async Task<User> EnsureDemoUserAsync(
+        AppDbContext db,
+        Guid tenantId,
+        Guid roleId,
+        Guid companyId,
+        Guid branchId,
+        Pbkdf2PasswordHasher hasher,
+        string email,
+        string displayName,
+        CancellationToken ct)
+    {
+        var user = await db.Users.FirstOrDefaultAsync(u => u.Email == email, ct);
+        if (user is null)
+        {
+            user = User.Create(
+                tenantId: tenantId,
+                email: email,
+                passwordHash: hasher.Hash("StrataRise!Dev2026"),
+                displayName: displayName,
+                userType: UserType.TenantUser);
+            db.Users.Add(user);
+            await db.SaveChangesAsync(ct);
+        }
+
+        if (!await db.UserRoles.AnyAsync(ur => ur.TenantId == tenantId && ur.UserId == user.Id && ur.RoleId == roleId, ct))
+        {
+            db.UserRoles.Add(UserRole.Create(tenantId, user.Id, roleId, companyId, branchId));
+        }
+
+        if (!await db.UserPreferences.AnyAsync(p => p.TenantId == tenantId && p.UserId == user.Id, ct))
+        {
+            db.UserPreferences.Add(UserPreference.CreateDefault(tenantId, user.Id));
+        }
+
+        return user;
+    }
+
+    private static async Task<EmployeeProfile> EnsureEmployeeAsync(
+        AppDbContext db,
+        Guid tenantId,
+        Guid companyId,
+        Guid branchId,
+        string employeeCode,
+        Guid userId,
+        Guid? managerProfileId,
+        string fullNameTh,
+        string fullNameEn,
+        string email,
+        string phone,
+        string departmentName,
+        string positionTitle,
+        string workLocation,
+        DateOnly joinedDate,
+        CancellationToken ct)
+    {
+        var existing = await db.EmployeeProfiles
+            .FirstOrDefaultAsync(p => p.TenantId == tenantId && p.EmployeeCode == employeeCode, ct);
+
+        if (existing is not null)
+        {
+            existing.AssignUserAndManager(userId, managerProfileId);
+            existing.UpdateRolePlacement(departmentName, positionTitle);
+            return existing;
+        }
+
+        var profile = EmployeeProfile.Create(
+            tenantId, companyId, branchId, userId, managerProfileId,
+            employeeCode, fullNameTh, fullNameEn, email, phone,
+            departmentName, positionTitle, workLocation, joinedDate, EmploymentStatuses.Active);
+        db.EmployeeProfiles.Add(profile);
+        await db.SaveChangesAsync(ct);
+        return profile;
     }
 }

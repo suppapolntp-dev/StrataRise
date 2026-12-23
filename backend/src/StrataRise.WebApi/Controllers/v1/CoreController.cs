@@ -167,6 +167,10 @@ public sealed class CoreController : Controller, IAsyncActionFilter
         [FromQuery] string? search, [FromQuery] string? department, CancellationToken ct)
         => _coreService.GetDirectoryAsync(search, department, ct);
 
+    [HttpGet("directory/my-team")]
+    public Task<MyTeamViewModel> GetMyTeam(CancellationToken ct)
+        => _coreService.GetMyTeamAsync(ct);
+
     [HttpGet("colleagues")]
     public Task<IReadOnlyList<CoreLookupOptionViewModel>> GetColleagueOptions(CancellationToken ct)
         => _coreService.GetColleagueOptionsAsync(ct);

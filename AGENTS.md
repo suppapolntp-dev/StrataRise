@@ -100,3 +100,15 @@
 1. **ก่อนสร้าง อัปเกรด หรือรีวิวหน้าใดๆ:** ต้องเปิดตรวจรายการฟังก์ชันบังคับของหน้านั้นใน `plan/12-module-function-spec.md` ก่อนเสมอ
 2. **Baseline Page Contract (ห้ามละเว้น):** ทุกหน้าข้อมูลต้องมีครบ (a) 5 UI States (`Default`, `Hover/Focus`, `Loading Skeleton`, `Empty ES1`, `Error ES3 + Retry`), (b) Full CRUD (`Create`, `Read/Detail`, `Edit`, `Delete/Void` ผ่าน `M3`), (c) Search / Filter Modal / Sort / Pagination (`PG-A`), (d) URL Sync (`?tab=`, `page`), (e) RBAC & Zero Mock Data (ห้าม subscribe เฉพาะ `next:` โดยไม่จัดการ `error`)
 3. **ห้ามเคลมว่าหน้า "เสร็จครบ" จากแค่ MVP:** หากหน้าใดมีเฉพาะ `List + Create + 1 Status` ให้ระบุสถานะชัดเจนว่าเป็น `Thin MVP` หรือ `Partial` และอัปเดตสถานะใน `plan/12-module-function-spec.md` เมื่อทำฟังก์ชันครบจริงเท่านั้น
+
+---
+
+## 5. Backend Docker Restart Rule (บังคับ Rebuild & Restart `stratarise-api` หลังแก้ Backend)
+
+> **Core Directive:** **ทุกครั้งที่เขียนหรือแก้ไขโค้ดฝั่ง Backend (`backend/`), Seeder, Entity, Migration หรือ Configuration ของ API** ต้อง rebuild และ restart Docker container **`stratarise-api`** เสมอ (`docker compose -f infra/docker-compose.yml up -d --build backend`) เพื่อให้ API บน `localhost:5086` และ seed data อัปเดตตรงกับโค้ดล่าสุดทันที
+
+1. **ลำดับการทำหลังแก้ Backend:**
+   - รัน `dotnet test` / `dotnet build` ให้ผ่านก่อน
+   - รัน `docker compose -f infra/docker-compose.yml up -d --build backend` ที่ Root ของโปรเจกต์ `StrataRise`
+   - ตรวจว่า container `stratarise-api` ขึ้นสถานะ `Up` และตรวจสอบ `docker logs --tail 30 stratarise-api` (ไม่มี error / exception) รวมถึงยิงเช็ก endpoint หรือ health check ว่าตอบกลับปกติ
+2. **ห้ามจบงานโดยไม่ restart Docker:** หากมีการแก้ไฟล์ใต้ `backend/` แล้วไม่ได้ rebuild/restart `stratarise-api` ให้ถือว่างานยังไม่เสร็จ (ต้องแจ้งผล `docker compose` จริงในสรุปงานและ `log.md`)

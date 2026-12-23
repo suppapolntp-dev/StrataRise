@@ -5,6 +5,7 @@ import { OpsApi } from '../../../api/ops.api';
 import { SlideOverDrawerComponent } from '../../../component/drawer/slide-over-drawer.component';
 import { EmptyStateComponent } from '../../../component/empty-state/empty-state.component';
 import { ModalDialogComponent } from '../../../component/modal-dialog/modal-dialog.component';
+import { ComboOption, SelectDropdownComponent } from '../../../component/select-dropdown/select-dropdown.component';
 import { StatusIndicatorComponent } from '../../../component/status-indicator/status-indicator.component';
 import { LanguageService } from '../../../core/i18n/language.service';
 import { formatDateShort, statusToneOf } from '../../../core/utils/core-format';
@@ -12,7 +13,7 @@ import { OpsWorkOrderDto } from '../../../types/ops/ops.types';
 
 @Component({
   selector: 'app-production-work-orders-page',
-  imports: [FormsModule, StatusIndicatorComponent, EmptyStateComponent, SlideOverDrawerComponent, ModalDialogComponent],
+  imports: [FormsModule, StatusIndicatorComponent, EmptyStateComponent, SlideOverDrawerComponent, ModalDialogComponent, SelectDropdownComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="sr-page">
@@ -42,7 +43,7 @@ import { OpsWorkOrderDto } from '../../../types/ops/ops.types';
           <div class="sr-form-grid-2"><div class="sr-field"><label class="sr-field-label">Planned Qty</label><input class="sr-field-input" type="number" [(ngModel)]="form.plannedQty" name="plannedQty" /></div><div class="sr-field"><label class="sr-field-label">Scheduled Date</label><input class="sr-field-input" type="date" [(ngModel)]="form.scheduledDate" name="scheduledDate" required /></div></div>
           @if (editing()) {
             <div class="sr-form-grid-2"><div class="sr-field"><label class="sr-field-label">Completed Qty</label><input class="sr-field-input" type="number" [(ngModel)]="form.completedQty" name="completedQty" /></div><div class="sr-field"><label class="sr-field-label">Scrap Qty</label><input class="sr-field-input" type="number" [(ngModel)]="form.scrapQty" name="scrapQty" /></div></div>
-            <div class="sr-field"><label class="sr-field-label">Status</label><select class="sr-field-select" [(ngModel)]="form.status" name="status"><option value="PLANNED">PLANNED</option><option value="IN_PROGRESS">IN_PROGRESS</option><option value="COMPLETED">COMPLETED</option></select></div>
+            <div class="sr-field"><label class="sr-field-label">Status</label><app-select-dropdown [options]="statusOptions" [value]="form.status" (valueChange)="form.status = $event" ariaLabel="Status" /></div>
           }
           <div class="sr-form-actions"><button type="button" class="sr-btn sr-btn--secondary sr-btn--sm" (click)="drawer.set(false)">Cancel</button><button type="submit" class="sr-btn sr-btn--primary sr-btn--sm" [disabled]="saving()">Save</button></div>
         </form>
@@ -56,6 +57,11 @@ import { OpsWorkOrderDto } from '../../../types/ops/ops.types';
 export class ProductionWorkOrdersPageComponent implements OnInit {
   private readonly ops = inject(OpsApi); private readonly language = inject(LanguageService); private readonly destroyRef = inject(DestroyRef);
   protected readonly isThai = computed(() => this.language.language() === 'th');
+  protected readonly statusOptions: ComboOption[] = [
+    { value: 'PLANNED', label: 'PLANNED' },
+    { value: 'IN_PROGRESS', label: 'IN_PROGRESS' },
+    { value: 'COMPLETED', label: 'COMPLETED' },
+  ];
   protected readonly items = signal<OpsWorkOrderDto[]>([]); protected readonly loading = signal(false); protected readonly saving = signal(false);
   protected readonly error = signal<string | null>(null); protected readonly toast = signal<string | null>(null);
   protected readonly searchQuery = signal(''); protected readonly drawer = signal(false); protected readonly editing = signal<OpsWorkOrderDto | null>(null); protected readonly del = signal<OpsWorkOrderDto | null>(null); protected delText = '';

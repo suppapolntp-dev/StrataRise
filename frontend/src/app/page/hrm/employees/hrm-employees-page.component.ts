@@ -14,6 +14,7 @@ import { HrmApi } from '../../../api/hrm.api';
 import { AttachmentPanelComponent } from '../../../component/attachment-panel/attachment-panel.component';
 import { SlideOverDrawerComponent } from '../../../component/drawer/slide-over-drawer.component';
 import { EmptyStateComponent } from '../../../component/empty-state/empty-state.component';
+import { ComboOption, SelectDropdownComponent } from '../../../component/select-dropdown/select-dropdown.component';
 import { StatusIndicatorComponent } from '../../../component/status-indicator/status-indicator.component';
 import {
   UnderlineTabItem,
@@ -41,6 +42,7 @@ type SortField = 'code' | 'name' | 'department' | 'joined';
     FormsModule,
     UnderlineTabsComponent,
     StatusIndicatorComponent,
+    SelectDropdownComponent,
     EmptyStateComponent,
     SlideOverDrawerComponent,
     AttachmentPanelComponent,
@@ -88,22 +90,13 @@ type SortField = 'code' | 'name' | 'department' | 'joined';
         </div>
       </header>
 
-      <!-- K2 KPI Band -->
+      <!-- Clean Rippling Hairline KPI Strip -->
       <div class="sr-kpi-band">
         <article class="sr-kpi-card">
           <div class="sr-kpi-card__body">
             <span class="sr-kpi-card__label">{{ isThai() ? 'พนักงานทั้งหมด' : 'Employees' }}</span>
             <span class="sr-kpi-card__value">{{ employees().length }}</span>
             <span class="sr-kpi-card__meta">{{ activeEmployeeCount() }} {{ isThai() ? 'ปฏิบัติงาน' : 'active' }}</span>
-          </div>
-          <div class="sr-kpi-bars" aria-hidden="true">
-            <span class="sr-kpi-bar" [style.height.px]="14"></span>
-            <span class="sr-kpi-bar" [style.height.px]="18"></span>
-            <span class="sr-kpi-bar" [style.height.px]="20"></span>
-            <span class="sr-kpi-bar" [style.height.px]="24"></span>
-            <span class="sr-kpi-bar" [style.height.px]="26"></span>
-            <span class="sr-kpi-bar" [style.height.px]="28"></span>
-            <span class="sr-kpi-bar is-latest" [style.height.px]="32"></span>
           </div>
         </article>
         <article class="sr-kpi-card">
@@ -112,15 +105,6 @@ type SortField = 'code' | 'name' | 'department' | 'joined';
             <span class="sr-kpi-card__value">{{ positions().length }}</span>
             <span class="sr-kpi-card__meta">{{ isThai() ? 'ในผังโครงสร้าง' : 'defined roles' }}</span>
           </div>
-          <div class="sr-kpi-bars" aria-hidden="true">
-            <span class="sr-kpi-bar" [style.height.px]="10"></span>
-            <span class="sr-kpi-bar" [style.height.px]="12"></span>
-            <span class="sr-kpi-bar" [style.height.px]="16"></span>
-            <span class="sr-kpi-bar" [style.height.px]="18"></span>
-            <span class="sr-kpi-bar" [style.height.px]="20"></span>
-            <span class="sr-kpi-bar" [style.height.px]="22"></span>
-            <span class="sr-kpi-bar is-latest" [style.height.px]="26"></span>
-          </div>
         </article>
         <article class="sr-kpi-card">
           <div class="sr-kpi-card__body">
@@ -128,30 +112,12 @@ type SortField = 'code' | 'name' | 'department' | 'joined';
             <span class="sr-kpi-card__value">{{ openHeadcount() }}</span>
             <span class="sr-kpi-card__meta">{{ totalFilled() }} / {{ totalBudgeted() }} {{ isThai() ? 'บรรจุแล้ว' : 'filled' }}</span>
           </div>
-          <div class="sr-kpi-bars" aria-hidden="true">
-            <span class="sr-kpi-bar" [style.height.px]="12"></span>
-            <span class="sr-kpi-bar" [style.height.px]="16"></span>
-            <span class="sr-kpi-bar" [style.height.px]="14"></span>
-            <span class="sr-kpi-bar" [style.height.px]="20"></span>
-            <span class="sr-kpi-bar" [style.height.px]="18"></span>
-            <span class="sr-kpi-bar" [style.height.px]="22"></span>
-            <span class="sr-kpi-bar is-latest" [style.height.px]="openHeadcount() > 0 ? 28 : 8"></span>
-          </div>
         </article>
         <article class="sr-kpi-card">
           <div class="sr-kpi-card__body">
             <span class="sr-kpi-card__label">{{ isThai() ? 'ฟรีแลนซ์/เอาต์ซอร์ส' : 'Contingent' }}</span>
             <span class="sr-kpi-card__value">{{ contingent().length }}</span>
             <span class="sr-kpi-card__meta">{{ isThai() ? 'สัญญาจ้างปัจจุบัน' : 'contractors' }}</span>
-          </div>
-          <div class="sr-kpi-bars" aria-hidden="true">
-            <span class="sr-kpi-bar" [style.height.px]="8"></span>
-            <span class="sr-kpi-bar" [style.height.px]="10"></span>
-            <span class="sr-kpi-bar" [style.height.px]="12"></span>
-            <span class="sr-kpi-bar" [style.height.px]="14"></span>
-            <span class="sr-kpi-bar" [style.height.px]="16"></span>
-            <span class="sr-kpi-bar" [style.height.px]="18"></span>
-            <span class="sr-kpi-bar is-latest" [style.height.px]="20"></span>
           </div>
         </article>
       </div>
@@ -176,35 +142,46 @@ type SortField = 'code' | 'name' | 'department' | 'joined';
           <div class="skeleton-block sr-skeleton-row"></div>
         </div>
       } @else if (activeTab() === 'employees') {
-        <!-- Toolbar: Search + Filter Modal Trigger + Clear -->
-        <div class="sr-toolbar">
-          <div class="sr-toolbar__left">
-            <input
-              type="search"
-              class="sr-field-input sr-toolbar__search--wide"
-              [ngModel]="searchTerm()"
-              (ngModelChange)="onSearchInput($event)"
-              [placeholder]="isThai() ? 'ค้นหารหัส ชื่อ อีเมล หรือตำแหน่ง...' : 'Search code, name, email, or role...'"
-            />
-            <button
-              type="button"
-              class="sr-btn sr-btn--secondary sr-btn--sm"
-              (click)="openFilterModal()"
-            >
-              {{ isThai() ? 'ตัวกรอง' : 'Filter' }}@if (activeFilterCount() > 0) { ({{ activeFilterCount() }}) }
-            </button>
-            @if (hasActiveFilters()) {
-              <button type="button" class="sr-btn sr-btn--ghost sr-btn--sm" (click)="clearFilters()">
-                {{ isThai() ? 'ล้างตัวกรอง' : 'Clear filters' }}
-              </button>
-            }
-          </div>
-          <span class="sr-cell-sub tabular-nums">
-            {{ filteredEmployees().length }} {{ isThai() ? 'รายการ' : 'records' }}
-          </span>
-        </div>
-
         <div class="sr-table-panel">
+          <!-- Unified Rippling Toolbar -->
+          <div class="sr-table-toolbar sr-panel-toolbar-divider">
+            <div class="sr-toolbar__left">
+              <input
+                type="search"
+                class="sr-field-input"
+                style="min-width: 240px; max-width: 320px;"
+                [ngModel]="searchTerm()"
+                (ngModelChange)="onSearchInput($event)"
+                [placeholder]="isThai() ? 'ค้นหารหัส ชื่อ อีเมล หรือตำแหน่ง...' : 'Search code, name, email, or role...'"
+              />
+              <button
+                type="button"
+                class="sr-btn sr-btn--secondary sr-btn--sm"
+                (click)="openFilterModal()"
+              >
+                {{ isThai() ? 'ตัวกรอง' : 'Filter' }}@if (activeFilterCount() > 0) { ({{ activeFilterCount() }}) }
+              </button>
+              @if (hasActiveFilters()) {
+                <button type="button" class="sr-btn sr-btn--ghost sr-btn--sm" (click)="clearFilters()">
+                  {{ isThai() ? 'ล้างตัวกรอง' : 'Clear filters' }}
+                </button>
+              }
+            </div>
+            <div class="sr-toolbar__right">
+              <span class="sr-cell-sub tabular-nums">
+                {{ filteredEmployees().length }} {{ isThai() ? 'รายการ' : 'records' }}
+              </span>
+              <div class="sr-segmented" role="group" [attr.aria-label]="isThai() ? 'สลับมุมมอง' : 'View mode'">
+                <button type="button" class="sr-segmented__btn" [class.is-active]="empViewMode() === 'table'" (click)="empViewMode.set('table')">
+                  {{ isThai() ? 'ตาราง' : 'Table' }}
+                </button>
+                <button type="button" class="sr-segmented__btn" [class.is-active]="empViewMode() === 'cards'" (click)="empViewMode.set('cards')">
+                  {{ isThai() ? 'การ์ด' : 'Cards' }}
+                </button>
+              </div>
+            </div>
+          </div>
+
           @if (filteredEmployees().length === 0) {
             <app-empty-state
               [title]="
@@ -219,58 +196,106 @@ type SortField = 'code' | 'name' | 'department' | 'joined';
               "
               (action)="hasActiveFilters() ? clearFilters() : openCreateEmp()"
             />
+          } @else if (empViewMode() === 'cards') {
+            <div class="sr-emp-card-grid">
+              @for (e of pagedEmployees(); track e.id) {
+                <article class="sr-emp-card">
+                  <div class="sr-emp-card__head">
+                    <div class="sr-emp-cell" style="min-width: 0;">
+                      <span class="sr-emp-avatar">{{ initialsOf(e.fullNameEn || e.fullNameTh) }}</span>
+                      <div style="min-width: 0;">
+                        <div class="sr-cell-strong">{{ isThai() ? e.fullNameTh : e.fullNameEn }}</div>
+                        <div class="sr-mono-id">{{ e.employeeCode }}</div>
+                      </div>
+                    </div>
+                    <app-status-indicator [tone]="toneOf(e.employmentStatus)" [label]="empStatusLabel(e.employmentStatus)" />
+                  </div>
+                  <div class="sr-emp-card__meta">
+                    <div>
+                      <div class="sr-cell-sub">{{ isThai() ? 'แผนก' : 'Department' }}</div>
+                      <div>{{ e.departmentName }}</div>
+                    </div>
+                    <div>
+                      <div class="sr-cell-sub">{{ isThai() ? 'ตำแหน่ง' : 'Role' }}</div>
+                      <div>{{ e.positionTitle }}</div>
+                    </div>
+                    <div>
+                      <div class="sr-cell-sub">{{ isThai() ? 'สถานที่' : 'Location' }}</div>
+                      <div>{{ e.workLocation }}</div>
+                    </div>
+                    <div>
+                      <div class="sr-cell-sub">{{ isThai() ? 'วันเริ่มงาน' : 'Joined' }}</div>
+                      <div class="tabular-nums">{{ fmtDate(e.joinedDate) }}</div>
+                    </div>
+                  </div>
+                  <div class="sr-emp-card__foot">
+                    <span class="sr-cell-sub tabular-nums">{{ isThai() ? 'ลาพักร้อน:' : 'Annual:' }} {{ e.leaveAnnualBalance }}</span>
+                    <span class="sr-row-inline">
+                      <button type="button" class="sr-link-btn" (click)="openEmpDetail(e)">{{ isThai() ? 'ดู' : 'View' }}</button>
+                      <button type="button" class="sr-link-btn" (click)="openEditEmp(e)">{{ isThai() ? 'แก้ไข' : 'Edit' }}</button>
+                      <button type="button" class="sr-link-btn" (click)="promptDelete({ kind: 'employee', id: e.id, code: e.employeeCode, name: e.fullNameEn })">{{ isThai() ? 'ลบ' : 'Delete' }}</button>
+                    </span>
+                  </div>
+                </article>
+              }
+            </div>
           } @else {
             <div class="sr-table-scroll">
               <table class="sr-table">
                 <thead>
                   <tr>
                     <th>
-                      <button type="button" class="sr-copy-btn" (click)="toggleSort('code')">
+                      <button type="button" class="sr-th-sort" (click)="toggleSort('code')">
                         {{ isThai() ? 'รหัส' : 'Code' }} {{ sortArrow('code') }}
                       </button>
                     </th>
                     <th>
-                      <button type="button" class="sr-copy-btn" (click)="toggleSort('name')">
-                        {{ isThai() ? 'ชื่อ-นามสกุล' : 'Full Name' }} {{ sortArrow('name') }}
+                      <button type="button" class="sr-th-sort" (click)="toggleSort('name')">
+                        {{ isThai() ? 'พนักงาน' : 'Employee' }} {{ sortArrow('name') }}
                       </button>
                     </th>
                     <th>
-                      <button type="button" class="sr-copy-btn" (click)="toggleSort('department')">
+                      <button type="button" class="sr-th-sort" (click)="toggleSort('department')">
                         {{ isThai() ? 'แผนก / ตำแหน่ง' : 'Department / Role' }} {{ sortArrow('department') }}
                       </button>
                     </th>
                     <th>{{ isThai() ? 'สถานที่' : 'Location' }}</th>
-                    <th class="col-numeric">
-                      <button type="button" class="sr-copy-btn" (click)="toggleSort('joined')">
+                    <th class="col-date">
+                      <button type="button" class="sr-th-sort" (click)="toggleSort('joined')">
                         {{ isThai() ? 'วันเริ่มงาน' : 'Joined' }} {{ sortArrow('joined') }}
                       </button>
                     </th>
                     <th class="col-numeric">{{ isThai() ? 'ลาพักร้อน' : 'Annual' }}</th>
-                    <th>{{ isThai() ? 'สถานะ' : 'Status' }}</th>
-                    <th class="col-numeric">{{ isThai() ? 'จัดการ' : 'Actions' }}</th>
+                    <th class="col-status">{{ isThai() ? 'สถานะ' : 'Status' }}</th>
+                    <th class="col-actions">{{ isThai() ? 'จัดการ' : 'Actions' }}</th>
                   </tr>
                 </thead>
                 <tbody>
                   @for (e of pagedEmployees(); track e.id) {
                     <tr>
-                      <td class="sr-mono-id">
-                        <button type="button" class="sr-link-btn" (click)="openEmpDetail(e)">
+                      <td class="col-code">
+                        <button type="button" class="sr-link-btn sr-mono-id" (click)="openEmpDetail(e)">
                           {{ e.employeeCode }}
                         </button>
                       </td>
                       <td>
-                        <div class="sr-cell-strong">{{ isThai() ? e.fullNameTh : e.fullNameEn }}</div>
-                        <div class="sr-mono-id">{{ e.email }}</div>
+                        <div class="sr-emp-cell">
+                          <span class="sr-emp-avatar">{{ initialsOf(e.fullNameEn || e.fullNameTh) }}</span>
+                          <div style="min-width: 0;">
+                            <div class="sr-cell-strong">{{ isThai() ? e.fullNameTh : e.fullNameEn }}</div>
+                            <div class="sr-cell-sub">{{ e.email }}</div>
+                          </div>
+                        </div>
                       </td>
                       <td>
                         <div>{{ e.departmentName }}</div>
                         <div class="sr-cell-sub">{{ e.positionTitle }}</div>
                       </td>
-                      <td>{{ e.workLocation }}</td>
-                      <td class="col-numeric">{{ fmtDate(e.joinedDate) }}</td>
+                      <td style="white-space: nowrap;">{{ e.workLocation }}</td>
+                      <td class="col-date">{{ fmtDate(e.joinedDate) }}</td>
                       <td class="col-numeric">{{ e.leaveAnnualBalance }}</td>
-                      <td><app-status-indicator [tone]="toneOf(e.employmentStatus)" [label]="e.employmentStatus" /></td>
-                      <td class="col-numeric">
+                      <td class="col-status"><app-status-indicator [tone]="toneOf(e.employmentStatus)" [label]="empStatusLabel(e.employmentStatus)" /></td>
+                      <td class="col-actions">
                         <span class="sr-row-inline">
                           <button type="button" class="sr-link-btn" (click)="openEmpDetail(e)">
                             {{ isThai() ? 'ดู' : 'View' }}
@@ -293,48 +318,48 @@ type SortField = 'code' | 'name' | 'department' | 'joined';
               </table>
             </div>
           }
-        </div>
 
-        <!-- PG-A Pagination Bar -->
-        @if (filteredEmployees().length > 0) {
-          <nav class="sr-pager" aria-label="Employees pagination">
-            <span class="sr-pager__summary">
-              {{
-                isThai()
-                  ? 'แสดง ' + empRangeStart() + '–' + empRangeEnd() + ' จาก ' + filteredEmployees().length
-                  : 'Showing ' + empRangeStart() + '–' + empRangeEnd() + ' of ' + filteredEmployees().length
-              }}
-            </span>
-            <div class="sr-pager__controls">
-              <button
-                type="button"
-                class="sr-btn sr-btn--secondary sr-btn--sm"
-                [disabled]="page() <= 1"
-                (click)="goToPage(page() - 1)"
-              >
-                ‹
-              </button>
-              <span>{{ isThai() ? 'หน้า' : 'Page' }}</span>
-              <input
-                type="number"
-                class="sr-pager__input"
-                [min]="1"
-                [max]="empTotalPages()"
-                [ngModel]="page()"
-                (keyup.enter)="onPageJump($event)"
-              />
-              <span class="tabular-nums">/ {{ empTotalPages() }}</span>
-              <button
-                type="button"
-                class="sr-btn sr-btn--secondary sr-btn--sm"
-                [disabled]="page() >= empTotalPages()"
-                (click)="goToPage(page() + 1)"
-              >
-                ›
-              </button>
-            </div>
-          </nav>
-        }
+          <!-- Unified PG-A Pagination Footer inside Panel -->
+          @if (filteredEmployees().length > 0) {
+            <nav class="sr-pager" aria-label="Employees pagination">
+              <span class="sr-pager__summary">
+                {{
+                  isThai()
+                    ? 'แสดง ' + empRangeStart() + '–' + empRangeEnd() + ' จาก ' + filteredEmployees().length + ' รายการ'
+                    : 'Showing ' + empRangeStart() + '–' + empRangeEnd() + ' of ' + filteredEmployees().length
+                }}
+              </span>
+              <div class="sr-pager__controls">
+                <button
+                  type="button"
+                  class="sr-btn sr-btn--secondary sr-btn--sm"
+                  [disabled]="page() <= 1"
+                  (click)="goToPage(page() - 1)"
+                >
+                  ‹
+                </button>
+                <span>{{ isThai() ? 'หน้า' : 'Page' }}</span>
+                <input
+                  type="number"
+                  class="sr-pager__input"
+                  [min]="1"
+                  [max]="empTotalPages()"
+                  [ngModel]="page()"
+                  (keyup.enter)="onPageJump($event)"
+                />
+                <span class="tabular-nums">/ {{ empTotalPages() }}</span>
+                <button
+                  type="button"
+                  class="sr-btn sr-btn--secondary sr-btn--sm"
+                  [disabled]="page() >= empTotalPages()"
+                  (click)="goToPage(page() + 1)"
+                >
+                  ›
+                </button>
+              </div>
+            </nav>
+          }
+        </div>
       } @else if (activeTab() === 'positions' || activeTab() === 'headcount') {
         <div class="sr-table-panel">
           @if (positions().length === 0) {
@@ -506,12 +531,12 @@ type SortField = 'code' | 'name' | 'department' | 'joined';
             <div><label class="sr-field-label">Work Location</label><input class="sr-field-input" [(ngModel)]="empLoc" name="empLoc" required /></div>
             <div>
               <label class="sr-field-label">Status</label>
-              <select class="sr-field-select" [(ngModel)]="empStatus" name="empStatus">
-                <option value="ACTIVE">ACTIVE</option>
-                <option value="PROBATION">PROBATION</option>
-                <option value="ON_LEAVE">ON_LEAVE</option>
-                <option value="RESIGNED">RESIGNED</option>
-              </select>
+              <app-select-dropdown
+                [options]="empStatusOptions"
+                [value]="empStatus"
+                (valueChange)="empStatus = $event"
+                ariaLabel="Employment Status"
+              />
             </div>
           </div>
           @if (editingEmpId()) {
@@ -565,7 +590,7 @@ type SortField = 'code' | 'name' | 'department' | 'joined';
         <form class="sr-form-stack" (ngSubmit)="saveContingent()">
           <div class="sr-form-grid-2">
             <div><label class="sr-field-label">Worker Code</label><input class="sr-field-input" [(ngModel)]="conCode" name="conCode" [disabled]="editingConId() !== null" required /></div>
-            <div><label class="sr-field-label">Type</label><select class="sr-field-select" [(ngModel)]="conType" name="conType"><option value="OUTSOURCE">OUTSOURCE</option><option value="FREELANCE">FREELANCE</option><option value="CONTRACT">CONTRACT</option></select></div>
+            <div><label class="sr-field-label">Type</label><app-select-dropdown [options]="conTypeOptions" [value]="conType" (valueChange)="conType = $event" ariaLabel="Contract Type" /></div>
           </div>
           <div><label class="sr-field-label">Full Name</label><input class="sr-field-input" [(ngModel)]="conName" name="conName" required /></div>
           <div class="sr-form-grid-2">
@@ -579,11 +604,12 @@ type SortField = 'code' | 'name' | 'department' | 'joined';
           @if (editingConId()) {
             <div>
               <label class="sr-field-label">Status</label>
-              <select class="sr-field-select" [(ngModel)]="conStatus" name="conStatus">
-                <option value="ACTIVE">ACTIVE</option>
-                <option value="COMPLETED">COMPLETED</option>
-                <option value="TERMINATED">TERMINATED</option>
-              </select>
+              <app-select-dropdown
+                [options]="conStatusOptions"
+                [value]="conStatus"
+                (valueChange)="conStatus = $event"
+                ariaLabel="Contract Status"
+              />
             </div>
           }
           <div class="sr-drawer-footer">
@@ -601,22 +627,21 @@ type SortField = 'code' | 'name' | 'department' | 'joined';
           <div class="sr-form-stack" style="margin-top: 12px;">
             <div>
               <label class="sr-field-label">{{ isThai() ? 'แผนก' : 'Department' }}</label>
-              <select class="sr-field-select" [(ngModel)]="draftDept">
-                <option value="ALL">{{ isThai() ? 'ทุกแผนก' : 'All departments' }}</option>
-                @for (d of departmentOptions(); track d) {
-                  <option [value]="d">{{ d }}</option>
-                }
-              </select>
+              <app-select-dropdown
+                [options]="deptFilterOptions()"
+                [value]="draftDept"
+                (valueChange)="draftDept = $event"
+                [ariaLabel]="isThai() ? 'แผนก' : 'Department'"
+              />
             </div>
             <div>
               <label class="sr-field-label">{{ isThai() ? 'สถานะการทำงาน' : 'Employment Status' }}</label>
-              <select class="sr-field-select" [(ngModel)]="draftStatus">
-                <option value="ALL">{{ isThai() ? 'ทุกสถานะ' : 'All statuses' }}</option>
-                <option value="ACTIVE">ACTIVE</option>
-                <option value="PROBATION">PROBATION</option>
-                <option value="ON_LEAVE">ON_LEAVE</option>
-                <option value="RESIGNED">RESIGNED</option>
-              </select>
+              <app-select-dropdown
+                [options]="empStatusFilterOptions()"
+                [value]="draftStatus"
+                (valueChange)="draftStatus = $event"
+                [ariaLabel]="isThai() ? 'สถานะการทำงาน' : 'Employment Status'"
+              />
             </div>
           </div>
           <div class="sr-modal-actions">
@@ -676,6 +701,35 @@ export class HrmEmployeesPageComponent implements OnInit {
   protected readonly languageService = inject(LanguageService);
 
   protected readonly isThai = computed(() => this.languageService.language() === 'th');
+
+  protected readonly empStatusOptions: ComboOption[] = [
+    { value: 'ACTIVE', label: 'ACTIVE' },
+    { value: 'PROBATION', label: 'PROBATION' },
+    { value: 'ON_LEAVE', label: 'ON_LEAVE' },
+    { value: 'RESIGNED', label: 'RESIGNED' },
+  ];
+
+  protected readonly conTypeOptions: ComboOption[] = [
+    { value: 'OUTSOURCE', label: 'OUTSOURCE' },
+    { value: 'FREELANCE', label: 'FREELANCE' },
+    { value: 'CONTRACT', label: 'CONTRACT' },
+  ];
+
+  protected readonly conStatusOptions: ComboOption[] = [
+    { value: 'ACTIVE', label: 'ACTIVE' },
+    { value: 'COMPLETED', label: 'COMPLETED' },
+    { value: 'TERMINATED', label: 'TERMINATED' },
+  ];
+
+  protected readonly deptFilterOptions = computed<ComboOption[]>(() => [
+    { value: 'ALL', label: this.isThai() ? 'ทุกแผนก' : 'All departments' },
+    ...this.departmentOptions().map((d) => ({ value: d, label: d })),
+  ]);
+
+  protected readonly empStatusFilterOptions = computed<ComboOption[]>(() => [
+    { value: 'ALL', label: this.isThai() ? 'ทุกสถานะ' : 'All statuses' },
+    ...this.empStatusOptions,
+  ]);
   protected readonly activeTab = signal('employees');
   protected readonly isLoading = signal(false);
   protected readonly hasLoadedOnce = signal(false);
@@ -1252,6 +1306,26 @@ export class HrmEmployeesPageComponent implements OnInit {
       queryParamsHandling: 'merge',
       replaceUrl: true,
     });
+  }
+
+  protected readonly empViewMode = signal<'table' | 'cards'>('table');
+
+  protected initialsOf(name: string): string {
+    const parts = (name || '').trim().split(/\s+/).filter(Boolean);
+    if (parts.length === 0) return '?';
+    if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+    return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+  }
+
+  protected empStatusLabel(status: string): string {
+    if (!this.isThai()) return status;
+    switch (status) {
+      case 'ACTIVE': return 'ปฏิบัติงาน';
+      case 'PROBATION': return 'ทดลองงาน';
+      case 'ON_LEAVE': return 'ลาพัก';
+      case 'RESIGNED': return 'ลาออก';
+      default: return status;
+    }
   }
 
   private showToast(msg: string): void {

@@ -16,15 +16,18 @@ export interface ComboOption {
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     '(document:keydown.escape)': 'open.set(false)',
+    'style': 'display: block;',
   },
   template: `
-    <div class="d2-anchor">
+    <div class="d2-anchor" [class.d2-anchor--sm]="size() === 'sm'">
       <button
         type="button"
         class="d2-trigger"
+        [class.d2-trigger--sm]="size() === 'sm'"
+        [disabled]="disabled()"
         [attr.aria-expanded]="open()"
         [attr.aria-label]="ariaLabel()"
-        (click)="open.set(!open())"
+        (click)="!disabled() && open.set(!open())"
       >
         <span class="d2-trigger__text">{{ triggerLabel() }}</span>
         <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
@@ -101,6 +104,8 @@ export interface ComboOption {
       background: var(--bg-canvas); color: var(--text-primary);
       font-family: inherit; font-size: 0.875rem; cursor: pointer;
     }
+    .d2-trigger--sm { height: 32px; padding: 0 10px; font-size: 0.8125rem; border-radius: 8px; }
+    .d2-trigger:disabled { opacity: 0.55; cursor: not-allowed; }
     .d2-trigger__text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .d2-backdrop { position: fixed; inset: 0; z-index: calc(var(--z-popover) - 1); }
     .d2-panel {
@@ -135,6 +140,8 @@ export class SelectDropdownComponent {
   readonly values = input<string[]>([]);
   readonly multiple = input(false);
   readonly searchable = input(false);
+  readonly disabled = input(false);
+  readonly size = input<'md' | 'sm'>('md');
   readonly placeholder = input('เลือกรายการ...');
   readonly searchPlaceholder = input('ค้นหา...');
   readonly ariaLabel = input('Select option');
@@ -146,7 +153,7 @@ export class SelectDropdownComponent {
   protected readonly query = signal('');
 
   protected readonly selectedValues = computed(() =>
-    this.multiple() ? this.values() : this.value() ? [this.value()!] : [],
+    this.multiple() ? this.values() : this.value() !== null ? [this.value()!] : [],
   );
 
   protected readonly filtered = computed(() => {

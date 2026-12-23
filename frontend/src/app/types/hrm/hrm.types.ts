@@ -182,3 +182,103 @@ export interface HrmComplianceRecordDto {
   effectiveDate: string;
   notes: string;
 }
+
+export interface HrmBenefitItemDto {
+  id: string;
+  benefitCode: string;
+  title: string;
+  category: string;
+  amountText: string;
+  eligibilityText: string;
+  description: string;
+  isActive: boolean;
+}
+
+export interface HrmKpiCycleDto {
+  id: string;
+  cycleCode: string;
+  title: string;
+  description: string;
+  startDate: string;
+  endDate: string;
+  status: string;
+  evaluationMode: string;
+  targetDepartment: string;
+  isWindowOpen: boolean;
+  criteriaCount: number;
+  totalWeightPercent: number;
+}
+
+export interface HrmKpiCriterionDto {
+  id: string;
+  cycleId: string;
+  title: string;
+  description: string;
+  weightPercent: number;
+  maxScore: number;
+  sortOrder: number;
+}
+
+export interface HrmKpiSubmissionDto {
+  id: string;
+  cycleId: string;
+  criterionId: string;
+  criterionTitle: string;
+  evaluatorUserId: string | null;
+  evaluatorName: string;
+  evaluateeEmployeeId: string | null;
+  evaluateeName: string;
+  relationType: string;
+  score: number;
+  maxScore: number;
+  comment: string;
+  submittedAt: string;
+}
+
+export interface HrmKpiScoreboardRowDto {
+  employeeId: string;
+  employeeCode: string;
+  fullNameTh: string;
+  departmentName: string;
+  positionTitle: string;
+  attendanceDays: number;
+  attendanceOnTimeDays: number;
+  attendanceLateDays: number;
+  attendanceAbsentDays: number;
+  attendanceScore: number;
+  workCompletedCount: number;
+  workOnTimeCount: number;
+  workLateCount: number;
+  workRevisionTotal: number;
+  workTaskScore: number;
+  voteCount: number;
+  votingScore: number;
+  totalScore: number;
+  grade: string;
+}
+
+export interface HrmKpiScoreboardDto {
+  cycleId: string;
+  cycleCode: string;
+  cycleTitle: string;
+  voteWeightPercent: number;
+  attendanceWeightPercent: number;
+  workWeightPercent: number;
+  rows: HrmKpiScoreboardRowDto[];
+}
+
+export interface HrmCalendarEventDto {
+  id: string;
+  eventCode: string | null;
+  title: string;
+  eventType: string;
+  scope: string;
+  visibility: string;
+  ownerUserId: string | null;
+  ownerName: string;
+  departmentName: string;
+  startDate: string;
+  endDate: string;
+  isAllDay: boolean;
+  notes: string;
+}

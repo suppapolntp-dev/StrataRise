@@ -14,6 +14,7 @@ import { CoreApi } from '../../../api/core.api';
 import { SlideOverDrawerComponent } from '../../../component/drawer/slide-over-drawer.component';
 import { EmptyStateComponent } from '../../../component/empty-state/empty-state.component';
 import { KpiCardComponent } from '../../../component/kpi-card/kpi-card.component';
+import { ComboOption, SelectDropdownComponent } from '../../../component/select-dropdown/select-dropdown.component';
 import { StatusIndicatorComponent } from '../../../component/status-indicator/status-indicator.component';
 import { UnderlineTabItem, UnderlineTabsComponent } from '../../../component/underline-tabs/underline-tabs.component';
 import { LanguageService } from '../../../core/i18n/language.service';
@@ -30,6 +31,7 @@ import { MyRequestItemDto, MyRequestSummaryDto } from '../../../types/core/core.
     StatusIndicatorComponent,
     EmptyStateComponent,
     SlideOverDrawerComponent,
+    SelectDropdownComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -45,21 +47,15 @@ import { MyRequestItemDto, MyRequestSummaryDto } from '../../../types/core/core.
           </p>
         </div>
         <div class="sr-header-actions">
-          <select
-            class="sr-field-select"
-            style="width: auto; height: 32px;"
-            [attr.aria-label]="isThai() ? 'กรองประเภทคำขอ' : 'Filter request type'"
-            [ngModel]="typeFilter()"
-            (ngModelChange)="onTypeChange($event)"
-          >
-            <option value="ALL">{{ isThai() ? 'ทุกประเภท' : 'All types' }}</option>
-            <option value="LEAVE">{{ isThai() ? 'ใบลา' : 'Leave' }}</option>
-            <option value="OVERTIME">OT</option>
-            <option value="EXPENSE">{{ isThai() ? 'เบิกจ่าย' : 'Expense' }}</option>
-            <option value="REQUEST">{{ isThai() ? 'คำร้องภายใน' : 'Service Request' }}</option>
-            <option value="PERSONAL_CHANGE">{{ isThai() ? 'แก้ไขข้อมูลส่วนตัว' : 'Profile Change' }}</option>
-          </select>
-          <a class="sr-btn sr-btn--secondary sr-btn--sm" routerLink="/core/leaves">
+          <app-select-dropdown
+            style="min-width: 170px;"
+            size="sm"
+            [options]="typeFilterOptions()"
+            [value]="typeFilter()"
+            (valueChange)="onTypeChange($event)"
+            [ariaLabel]="isThai() ? 'กรองประเภทคำขอ' : 'Filter request type'"
+          />
+          <a class="sr-btn sr-btn--secondary sr-btn--sm" routerLink="/core/attendance" [queryParams]="{ tab: 'leaves' }">
             {{ isThai() ? 'ยื่นใบลา' : 'Request Leave' }}
           </a>
           <a class="sr-btn sr-btn--primary sr-btn--sm" routerLink="/core/requests">
@@ -241,6 +237,15 @@ export class CoreApprovalsPageComponent implements OnInit {
   protected readonly languageService = inject(LanguageService);
 
   protected readonly isThai = computed(() => this.languageService.language() === 'th');
+
+  protected readonly typeFilterOptions = computed<ComboOption[]>(() => [
+    { value: 'ALL', label: this.isThai() ? 'ทุกประเภท' : 'All types' },
+    { value: 'LEAVE', label: this.isThai() ? 'ใบลา' : 'Leave' },
+    { value: 'OVERTIME', label: 'OT' },
+    { value: 'EXPENSE', label: this.isThai() ? 'เบิกจ่าย' : 'Expense' },
+    { value: 'REQUEST', label: this.isThai() ? 'คำร้องภายใน' : 'Service Request' },
+    { value: 'PERSONAL_CHANGE', label: this.isThai() ? 'แก้ไขข้อมูลส่วนตัว' : 'Profile Change' },
+  ]);
   protected readonly statusTab = signal('ALL');
   protected readonly typeFilter = signal('ALL');
   protected readonly items = signal<MyRequestItemDto[]>([]);

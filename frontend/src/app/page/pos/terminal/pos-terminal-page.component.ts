@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { OpsApi } from '../../../api/ops.api';
 import { EmptyStateComponent } from '../../../component/empty-state/empty-state.component';
 import { ModalDialogComponent } from '../../../component/modal-dialog/modal-dialog.component';
+import { ComboOption, SelectDropdownComponent } from '../../../component/select-dropdown/select-dropdown.component';
 import { StatusIndicatorComponent } from '../../../component/status-indicator/status-indicator.component';
 import { LanguageService } from '../../../core/i18n/language.service';
 import { formatCurrencyThb, formatDateShort } from '../../../core/utils/core-format';
@@ -11,7 +12,7 @@ import { OpsPosTransactionDto } from '../../../types/ops/ops.types';
 
 @Component({
   selector: 'app-pos-terminal-page',
-  imports: [FormsModule, StatusIndicatorComponent, EmptyStateComponent, ModalDialogComponent],
+  imports: [FormsModule, StatusIndicatorComponent, EmptyStateComponent, ModalDialogComponent, SelectDropdownComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="sr-page">
@@ -25,7 +26,7 @@ import { OpsPosTransactionDto } from '../../../types/ops/ops.types';
           <form class="sr-form-stack" (ngSubmit)="checkout()">
             <div class="sr-form-grid-2">
               <div class="sr-field"><label class="sr-field-label">{{ isThai() ? 'เลขที่ใบเสร็จ' : 'Receipt No.' }}</label><input class="sr-field-input" [(ngModel)]="form.receiptNumber" name="receiptNumber" required placeholder="POS-2026-009" /></div>
-              <div class="sr-field"><label class="sr-field-label">{{ isThai() ? 'ช่องทาง' : 'Channel' }}</label><select class="sr-field-select" [(ngModel)]="form.channel" name="channel"><option value="POS">POS</option><option value="ONLINE">ONLINE</option><option value="KIOSK">KIOSK</option></select></div>
+              <div class="sr-field"><label class="sr-field-label">{{ isThai() ? 'ช่องทาง' : 'Channel' }}</label><app-select-dropdown [options]="channelOptions" [value]="form.channel" (valueChange)="form.channel = $event" ariaLabel="Channel" /></div>
             </div>
             <div class="sr-field"><label class="sr-field-label">{{ isThai() ? 'ลูกค้า' : 'Customer' }}</label><input class="sr-field-input" [(ngModel)]="form.customerName" name="customerName" /></div>
             <div class="sr-field"><label class="sr-field-label">{{ isThai() ? 'รายการสินค้า' : 'Item Summary' }}</label><input class="sr-field-input" [(ngModel)]="form.itemSummary" name="itemSummary" required placeholder="Coffee x2, Cake x1" /></div>
@@ -34,7 +35,7 @@ import { OpsPosTransactionDto } from '../../../types/ops/ops.types';
               <div class="sr-field"><label class="sr-field-label">{{ isThai() ? 'ยอดรวม (บาท)' : 'Total (THB)' }}</label><input class="sr-field-input" type="number" min="0" [(ngModel)]="form.totalAmount" name="totalAmount" required /></div>
             </div>
             <div class="sr-form-grid-2">
-              <div class="sr-field"><label class="sr-field-label">{{ isThai() ? 'วิธีชำระ' : 'Payment' }}</label><select class="sr-field-select" [(ngModel)]="form.paymentMethod" name="paymentMethod"><option value="QR_PROMPTPAY">QR_PROMPTPAY</option><option value="CASH">CASH</option><option value="CARD">CARD</option></select></div>
+              <div class="sr-field"><label class="sr-field-label">{{ isThai() ? 'วิธีชำระ' : 'Payment' }}</label><app-select-dropdown [options]="paymentOptions" [value]="form.paymentMethod" (valueChange)="form.paymentMethod = $event" ariaLabel="Payment" /></div>
               <div class="sr-field"><label class="sr-field-label">{{ isThai() ? 'รับเงินมา (บาท)' : 'Tendered (THB)' }}</label><input class="sr-field-input" type="number" min="0" [(ngModel)]="tendered" name="tendered" /></div>
             </div>
             @if (form.paymentMethod === 'CASH') {
@@ -77,6 +78,16 @@ import { OpsPosTransactionDto } from '../../../types/ops/ops.types';
 export class PosTerminalPageComponent implements OnInit {
   private readonly ops = inject(OpsApi); private readonly language = inject(LanguageService); private readonly destroyRef = inject(DestroyRef);
   protected readonly isThai = computed(() => this.language.language() === 'th');
+  protected readonly channelOptions: ComboOption[] = [
+    { value: 'POS', label: 'POS' },
+    { value: 'ONLINE', label: 'ONLINE' },
+    { value: 'KIOSK', label: 'KIOSK' },
+  ];
+  protected readonly paymentOptions: ComboOption[] = [
+    { value: 'QR_PROMPTPAY', label: 'QR_PROMPTPAY' },
+    { value: 'CASH', label: 'CASH' },
+    { value: 'CARD', label: 'CARD' },
+  ];
   protected readonly items = signal<OpsPosTransactionDto[]>([]); protected readonly loading = signal(false); protected readonly saving = signal(false);
   protected readonly error = signal<string | null>(null);
   protected readonly del = signal<OpsPosTransactionDto | null>(null); protected delText = '';

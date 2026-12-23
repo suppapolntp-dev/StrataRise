@@ -13,6 +13,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { AdminApi } from '../../../api/admin.api';
 import { SlideOverDrawerComponent } from '../../../component/drawer/slide-over-drawer.component';
 import { EmptyStateComponent } from '../../../component/empty-state/empty-state.component';
+import { ComboOption, SelectDropdownComponent } from '../../../component/select-dropdown/select-dropdown.component';
 import { StatusIndicatorComponent } from '../../../component/status-indicator/status-indicator.component';
 import {
   UnderlineTabItem,
@@ -37,6 +38,7 @@ type PendingDestructive =
     FormsModule,
     UnderlineTabsComponent,
     StatusIndicatorComponent,
+    SelectDropdownComponent,
     EmptyStateComponent,
     SlideOverDrawerComponent,
   ],
@@ -211,16 +213,14 @@ type PendingDestructive =
       } @else if (activeTab() === 'invoices') {
         <div class="sr-toolbar">
           <div class="sr-toolbar__left">
-            <select
-              class="sr-field-select sr-toolbar__select"
-              [ngModel]="invoiceStatus()"
-              (ngModelChange)="onInvoiceStatusChange($event)"
-            >
-              <option value="ALL">{{ isThai() ? 'ทุกสถานะใบแจ้งหนี้' : 'All statuses' }}</option>
-              <option value="ISSUED">{{ isThai() ? 'ออกบิลแล้ว (รอชำระ)' : 'Issued' }}</option>
-              <option value="PAID">{{ isThai() ? 'ชำระแล้ว' : 'Paid' }}</option>
-              <option value="OVERDUE">{{ isThai() ? 'เกินกำหนดชำระ' : 'Overdue' }}</option>
-            </select>
+            <app-select-dropdown
+              style="min-width: 190px;"
+              size="sm"
+              [options]="invoiceStatusOptions()"
+              [value]="invoiceStatus()"
+              (valueChange)="onInvoiceStatusChange($event)"
+              [ariaLabel]="isThai() ? 'สถานะใบแจ้งหนี้' : 'Invoice status'"
+            />
           </div>
         </div>
 
@@ -655,6 +655,13 @@ export class PlatformBillingApiPageComponent implements OnInit {
   protected readonly languageService = inject(LanguageService);
 
   protected readonly isThai = computed(() => this.languageService.language() === 'th');
+
+  protected readonly invoiceStatusOptions = computed<ComboOption[]>(() => [
+    { value: 'ALL', label: this.isThai() ? 'ทุกสถานะใบแจ้งหนี้' : 'All statuses' },
+    { value: 'ISSUED', label: this.isThai() ? 'ออกบิลแล้ว (รอชำระ)' : 'Issued' },
+    { value: 'PAID', label: this.isThai() ? 'ชำระแล้ว' : 'Paid' },
+    { value: 'OVERDUE', label: this.isThai() ? 'เกินกำหนดชำระ' : 'Overdue' },
+  ]);
   protected readonly activeTab = signal('invoices');
 
   protected readonly invoices = signal<SaasInvoiceDto[]>([]);

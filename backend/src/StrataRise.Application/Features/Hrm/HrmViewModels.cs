@@ -392,3 +392,171 @@ public sealed record PayrollCalculationResult(
     decimal PvdTotal,
     decimal LoanDeductionTotal,
     decimal NetTotal);
+
+// Phase 1: KPI Evaluation Cycles & Criteria
+public sealed record HrmKpiCycleViewModel(
+    Guid Id,
+    string CycleCode,
+    string Title,
+    string Description,
+    DateOnly StartDate,
+    DateOnly EndDate,
+    string Status,
+    string EvaluationMode,
+    string TargetDepartment,
+    bool IsWindowOpen,
+    int CriteriaCount,
+    decimal TotalWeightPercent,
+    int SubmissionCount);
+
+public sealed record CreateHrmKpiCycleRequest(
+    string CycleCode,
+    string Title,
+    string Description,
+    DateOnly StartDate,
+    DateOnly EndDate,
+    string Status = "DRAFT",
+    string EvaluationMode = "360",
+    string TargetDepartment = "ALL");
+
+public sealed record UpdateHrmKpiCycleRequest(
+    string Title,
+    string Description,
+    DateOnly StartDate,
+    DateOnly EndDate,
+    string Status,
+    string EvaluationMode,
+    string TargetDepartment);
+
+public sealed record HrmKpiCriterionViewModel(
+    Guid Id,
+    Guid CycleId,
+    string Title,
+    string Description,
+    decimal WeightPercent,
+    decimal MaxScore,
+    int SortOrder);
+
+public sealed record CreateHrmKpiCriterionRequest(
+    string Title,
+    string Description,
+    decimal WeightPercent,
+    decimal MaxScore,
+    int SortOrder);
+
+public sealed record UpdateHrmKpiCriterionRequest(
+    string Title,
+    string Description,
+    decimal WeightPercent,
+    decimal MaxScore,
+    int SortOrder);
+
+public sealed record HrmKpiSubmissionViewModel(
+    Guid Id,
+    Guid CycleId,
+    Guid CriterionId,
+    string CriterionTitle,
+    Guid? EvaluatorUserId,
+    string EvaluatorName,
+    Guid? EvaluateeEmployeeId,
+    string EvaluateeName,
+    string RelationType,
+    decimal Score,
+    decimal MaxScore,
+    string Comment,
+    DateTimeOffset SubmittedAt);
+
+public sealed record KpiScoreEntryRequest(
+    Guid CriterionId,
+    decimal Score,
+    string Comment);
+
+public sealed record SubmitKpiScoresRequest(
+    Guid CycleId,
+    Guid? EvaluateeEmployeeId,
+    string EvaluateeName,
+    string RelationType,
+    IReadOnlyList<KpiScoreEntryRequest> Scores);
+
+public sealed record CoreOpenWindowsViewModel(
+    bool KpiWindowOpen,
+    HrmKpiCycleViewModel? ActiveKpiCycle,
+    bool SurveyWindowOpen);
+
+public sealed record CoreActiveKpiViewModel(
+    bool IsWindowOpen,
+    HrmKpiCycleViewModel? Cycle,
+    IReadOnlyList<HrmKpiCriterionViewModel> Criteria,
+    IReadOnlyList<HrmKpiSubmissionViewModel> MySubmissions);
+
+// Phase 1: Company Calendar & Personal Schedule
+public sealed record HrmCalendarEventViewModel(
+    Guid Id,
+    string? EventCode,
+    string Title,
+    string EventType,
+    string Scope,
+    string Visibility,
+    Guid? OwnerUserId,
+    string OwnerName,
+    string DepartmentName,
+    DateOnly StartDate,
+    DateOnly EndDate,
+    bool IsAllDay,
+    string Notes);
+
+public sealed record CreateCompanyCalendarEventRequest(
+    string? EventCode,
+    string Title,
+    string EventType,
+    string DepartmentName,
+    DateOnly StartDate,
+    DateOnly EndDate,
+    bool IsAllDay = true,
+    string Notes = "");
+
+public sealed record CreatePersonalCalendarEventRequest(
+    string Title,
+    string Visibility,
+    DateOnly StartDate,
+    DateOnly EndDate,
+    bool IsAllDay = true,
+    string Notes = "");
+
+public sealed record UpdateCalendarEventRequest(
+    string Title,
+    string EventType,
+    string Visibility,
+    string DepartmentName,
+    DateOnly StartDate,
+    DateOnly EndDate,
+    bool IsAllDay = true,
+    string Notes = "");
+
+// Company Benefits Catalog (Cards)
+public sealed record HrmBenefitItemViewModel(
+    Guid Id,
+    string BenefitCode,
+    string Title,
+    string Category,
+    string AmountText,
+    string EligibilityText,
+    string Description,
+    bool IsActive);
+
+public sealed record CreateHrmBenefitItemRequest(
+    string BenefitCode,
+    string Title,
+    string Category,
+    string AmountText,
+    string EligibilityText,
+    string Description,
+    bool IsActive = true);
+
+public sealed record UpdateHrmBenefitItemRequest(
+    string Title,
+    string Category,
+    string AmountText,
+    string EligibilityText,
+    string Description,
+    bool IsActive = true);

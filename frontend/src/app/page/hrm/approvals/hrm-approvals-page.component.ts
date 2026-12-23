@@ -12,6 +12,7 @@ import { FormsModule } from '@angular/forms';
 import { CoreApi } from '../../../api/core.api';
 import { SlideOverDrawerComponent } from '../../../component/drawer/slide-over-drawer.component';
 import { EmptyStateComponent } from '../../../component/empty-state/empty-state.component';
+import { ComboOption, SelectDropdownComponent } from '../../../component/select-dropdown/select-dropdown.component';
 import { StatusIndicatorComponent } from '../../../component/status-indicator/status-indicator.component';
 import { UnderlineTabItem, UnderlineTabsComponent } from '../../../component/underline-tabs/underline-tabs.component';
 import { LanguageService } from '../../../core/i18n/language.service';
@@ -20,7 +21,7 @@ import { ApprovalInboxItemDto, ColleagueOptionDto, DelegationDto } from '../../.
 
 @Component({
   selector: 'app-hrm-approvals-page',
-  imports: [FormsModule, UnderlineTabsComponent, StatusIndicatorComponent, EmptyStateComponent, SlideOverDrawerComponent],
+  imports: [FormsModule, UnderlineTabsComponent, StatusIndicatorComponent, EmptyStateComponent, SlideOverDrawerComponent, SelectDropdownComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="sr-page">
@@ -35,12 +36,14 @@ import { ApprovalInboxItemDto, ColleagueOptionDto, DelegationDto } from '../../.
           </p>
         </div>
         <div class="sr-header-actions">
-          <select class="sr-field-select" style="width: auto; height: 32px;" [ngModel]="statusFilter()" (ngModelChange)="onStatusChange($event)">
-            <option value="PENDING">{{ isThai() ? 'รออนุมัติ' : 'Pending' }}</option>
-            <option value="APPROVED">{{ isThai() ? 'อนุมัติแล้ว' : 'Approved' }}</option>
-            <option value="REJECTED">{{ isThai() ? 'ไม่อนุมัติ' : 'Rejected' }}</option>
-            <option value="ALL">{{ isThai() ? 'ทั้งหมด' : 'All Statuses' }}</option>
-          </select>
+          <app-select-dropdown
+            style="min-width: 150px;"
+            size="sm"
+            [options]="statusFilterOptions()"
+            [value]="statusFilter()"
+            (valueChange)="onStatusChange($event)"
+            [ariaLabel]="isThai() ? 'กรองสถานะ' : 'Filter status'"
+          />
           <button type="button" class="sr-btn sr-btn--secondary sr-btn--sm" (click)="openDelegationDrawer()">
             {{ isThai() ? 'ตั้งโอนสิทธิ์อนุมัติ' : 'Delegate Authority' }}
           </button>
@@ -229,11 +232,13 @@ import { ApprovalInboxItemDto, ColleagueOptionDto, DelegationDto } from '../../.
         <form class="sr-form-stack" (ngSubmit)="submitDelegation()">
           <div>
             <label class="sr-field-label">{{ isThai() ? 'ผู้รับโอนสิทธิ์' : 'Delegate to' }}</label>
-            <select class="sr-field-select" [(ngModel)]="delegateUserId" name="delegateUserId" required>
-              @for (c of colleagues(); track c.userId) {
-                <option [value]="c.userId">{{ c.displayName }} · {{ c.departmentName }}</option>
-              }
-            </select>
+            <app-select-dropdown
+              [options]="colleagueOptions()"
+              [value]="delegateUserId"
+              (valueChange)="delegateUserId = $event"
+              [searchable]="true"
+              [ariaLabel]="isThai() ? 'ผู้รับโอนสิทธิ์' : 'Delegate to'"
+            />
             @if (colleagues().length === 0) {
               <p class="sr-text-muted" style="font-size: 0.75rem; margin: 6px 0 0;">
                 {{ isThai() ? 'ไม่พบรายชื่อผู้ใช้งานอื่นที่เชื่อมบัญชีแล้วในบริษัทนี้' : 'No other linked user accounts available.' }}
@@ -273,6 +278,17 @@ export class HrmApprovalsPageComponent implements OnInit {
   protected readonly languageService = inject(LanguageService);
 
   protected readonly isThai = computed(() => this.languageService.language() === 'th');
+
+  protected readonly statusFilterOptions = computed<ComboOption[]>(() => [
+    { value: 'PENDING', label: this.isThai() ? 'รออนุมัติ' : 'Pending' },
+    { value: 'APPROVED', label: this.isThai() ? 'อนุมัติแล้ว' : 'Approved' },
+    { value: 'REJECTED', label: this.isThai() ? 'ไม่อนุมัติ' : 'Rejected' },
+    { value: 'ALL', label: this.isThai() ? 'ทั้งหมด' : 'All Statuses' },
+  ]);
+
+  protected readonly colleagueOptions = computed<ComboOption[]>(() =>
+    this.colleagues().map((c) => ({ value: c.userId, label: c.displayName, hint: c.departmentName })),
+  );
   protected readonly activeTab = signal('ALL');
   protected readonly statusFilter = signal('PENDING');
   protected readonly items = signal<ApprovalInboxItemDto[]>([]);

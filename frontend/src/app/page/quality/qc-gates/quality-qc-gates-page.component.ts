@@ -5,6 +5,7 @@ import { OpsApi } from '../../../api/ops.api';
 import { SlideOverDrawerComponent } from '../../../component/drawer/slide-over-drawer.component';
 import { EmptyStateComponent } from '../../../component/empty-state/empty-state.component';
 import { ModalDialogComponent } from '../../../component/modal-dialog/modal-dialog.component';
+import { ComboOption, SelectDropdownComponent } from '../../../component/select-dropdown/select-dropdown.component';
 import { StatusIndicatorComponent } from '../../../component/status-indicator/status-indicator.component';
 import { LanguageService } from '../../../core/i18n/language.service';
 import { formatDateShort, statusToneOf } from '../../../core/utils/core-format';
@@ -12,7 +13,7 @@ import { OpsQualityRecordDto } from '../../../types/ops/ops.types';
 
 @Component({
   selector: 'app-quality-qc-gates-page',
-  imports: [FormsModule, StatusIndicatorComponent, EmptyStateComponent, SlideOverDrawerComponent, ModalDialogComponent],
+  imports: [FormsModule, StatusIndicatorComponent, EmptyStateComponent, SlideOverDrawerComponent, ModalDialogComponent, SelectDropdownComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="sr-page">
@@ -37,10 +38,10 @@ import { OpsQualityRecordDto } from '../../../types/ops/ops.types';
       }
       <app-slide-over-drawer [open]="drawer()" [title]="editing() ? 'Edit QC Record' : 'New QC Record'" (close)="drawer.set(false)">
         <form class="sr-form-stack" (ngSubmit)="save()">
-          <div class="sr-form-grid-2">@if (!editing()) { <div class="sr-field"><label class="sr-field-label">Ref Code</label><input class="sr-field-input" [(ngModel)]="form.referenceCode" name="referenceCode" required placeholder="QC-2026-003" /></div> }<div class="sr-field"><label class="sr-field-label">Gate</label><select class="sr-field-select" [(ngModel)]="form.gateOrCategory" name="gateOrCategory"><option value="INCOMING">INCOMING</option><option value="IN_PROCESS">IN_PROCESS</option><option value="FINAL">FINAL</option><option value="CAPA">CAPA</option></select></div></div>
+          <div class="sr-form-grid-2">@if (!editing()) { <div class="sr-field"><label class="sr-field-label">Ref Code</label><input class="sr-field-input" [(ngModel)]="form.referenceCode" name="referenceCode" required placeholder="QC-2026-003" /></div> }<div class="sr-field"><label class="sr-field-label">Gate</label><app-select-dropdown [options]="gateOptions" [value]="form.gateOrCategory" (valueChange)="form.gateOrCategory = $event" ariaLabel="Gate" /></div></div>
           <div class="sr-field"><label class="sr-field-label">Title</label><input class="sr-field-input" [(ngModel)]="form.title" name="title" required /></div>
-          <div class="sr-form-grid-2"><div class="sr-field"><label class="sr-field-label">Inspector</label><input class="sr-field-input" [(ngModel)]="form.inspectorOrOwner" name="inspectorOrOwner" required /></div><div class="sr-field"><label class="sr-field-label">Severity</label><select class="sr-field-select" [(ngModel)]="form.severity" name="severity"><option value="LOW">LOW</option><option value="MEDIUM">MEDIUM</option><option value="HIGH">HIGH</option></select></div></div>
-          <div class="sr-form-grid-2"><div class="sr-field"><label class="sr-field-label">Date</label><input class="sr-field-input" type="date" [(ngModel)]="form.occurredDate" name="occurredDate" required /></div>@if (editing()) { <div class="sr-field"><label class="sr-field-label">Status</label><select class="sr-field-select" [(ngModel)]="form.status" name="status"><option value="OPEN">OPEN</option><option value="PASSED">PASSED</option><option value="HOLD">HOLD</option><option value="CLOSED">CLOSED</option></select></div> }</div>
+          <div class="sr-form-grid-2"><div class="sr-field"><label class="sr-field-label">Inspector</label><input class="sr-field-input" [(ngModel)]="form.inspectorOrOwner" name="inspectorOrOwner" required /></div><div class="sr-field"><label class="sr-field-label">Severity</label><app-select-dropdown [options]="severityOptions" [value]="form.severity" (valueChange)="form.severity = $event" ariaLabel="Severity" /></div></div>
+          <div class="sr-form-grid-2"><div class="sr-field"><label class="sr-field-label">Date</label><input class="sr-field-input" type="date" [(ngModel)]="form.occurredDate" name="occurredDate" required /></div>@if (editing()) { <div class="sr-field"><label class="sr-field-label">Status</label><app-select-dropdown [options]="statusOptions" [value]="form.status" (valueChange)="form.status = $event" ariaLabel="Status" /></div> }</div>
           <div class="sr-field"><label class="sr-field-label">Notes</label><textarea class="sr-field-textarea" rows="3" [(ngModel)]="form.notes" name="notes"></textarea></div>
           <div class="sr-form-actions"><button type="button" class="sr-btn sr-btn--secondary sr-btn--sm" (click)="drawer.set(false)">Cancel</button><button type="submit" class="sr-btn sr-btn--primary sr-btn--sm" [disabled]="saving()">Save</button></div>
         </form>
@@ -54,6 +55,23 @@ import { OpsQualityRecordDto } from '../../../types/ops/ops.types';
 export class QualityQcGatesPageComponent implements OnInit {
   private readonly ops = inject(OpsApi); private readonly language = inject(LanguageService); private readonly destroyRef = inject(DestroyRef);
   protected readonly isThai = computed(() => this.language.language() === 'th');
+  protected readonly gateOptions: ComboOption[] = [
+    { value: 'INCOMING', label: 'INCOMING' },
+    { value: 'IN_PROCESS', label: 'IN_PROCESS' },
+    { value: 'FINAL', label: 'FINAL' },
+    { value: 'CAPA', label: 'CAPA' },
+  ];
+  protected readonly severityOptions: ComboOption[] = [
+    { value: 'LOW', label: 'LOW' },
+    { value: 'MEDIUM', label: 'MEDIUM' },
+    { value: 'HIGH', label: 'HIGH' },
+  ];
+  protected readonly statusOptions: ComboOption[] = [
+    { value: 'OPEN', label: 'OPEN' },
+    { value: 'PASSED', label: 'PASSED' },
+    { value: 'HOLD', label: 'HOLD' },
+    { value: 'CLOSED', label: 'CLOSED' },
+  ];
   protected readonly items = signal<OpsQualityRecordDto[]>([]); protected readonly loading = signal(false); protected readonly saving = signal(false);
   protected readonly error = signal<string | null>(null); protected readonly toast = signal<string | null>(null);
   protected readonly searchQuery = signal(''); protected readonly drawer = signal(false); protected readonly editing = signal<OpsQualityRecordDto | null>(null); protected readonly del = signal<OpsQualityRecordDto | null>(null); protected delText = '';

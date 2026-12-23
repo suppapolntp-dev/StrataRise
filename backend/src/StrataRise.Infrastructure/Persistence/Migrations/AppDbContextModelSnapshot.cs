@@ -16,7 +16,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261223004820_AddDocumentAttachments";
+    public override string LastMigrationId => "20261223195703_AddCoreWorkTasks";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -181,6 +181,164 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("attendance_records", t =>
                     {
                         t.HasCheckConstraint("ck_attendance_status", "status IN ('ON_TIME', 'LATE', 'ABSENT', 'LEAVE', 'HOLIDAY')");
+                    });
+            });
+
+        modelBuilder.Entity("StrataRise.Domain.Entities.Core.CoreWorkTask", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<string>("AssigneeDepartment")
+                    .IsRequired()
+                    .HasMaxLength(100)
+                    .HasColumnType("character varying(100)")
+                    .HasColumnName("assignee_department");
+
+                b.Property<string>("AssigneeName")
+                    .IsRequired()
+                    .HasMaxLength(160)
+                    .HasColumnType("character varying(160)")
+                    .HasColumnName("assignee_name");
+
+                b.Property<Guid?>("AssigneeProfileId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("assignee_profile_id");
+
+                b.Property<Guid>("AssigneeUserId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("assignee_user_id");
+
+                b.Property<DateTimeOffset?>("CompletedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("completed_at");
+
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("created_at");
+
+                b.Property<DateTimeOffset?>("DeletedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("deleted_at");
+
+                b.Property<string>("Description")
+                    .IsRequired()
+                    .HasMaxLength(2000)
+                    .HasColumnType("character varying(2000)")
+                    .HasColumnName("description");
+
+                b.Property<DateTimeOffset?>("DueAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("due_at");
+
+                b.Property<bool>("IsDeleted")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("boolean")
+                    .HasDefaultValue(false)
+                    .HasColumnName("is_deleted");
+
+                b.Property<string>("Priority")
+                    .IsRequired()
+                    .HasMaxLength(16)
+                    .HasColumnType("character varying(16)")
+                    .HasColumnName("priority");
+
+                b.Property<string>("ReviewComment")
+                    .HasMaxLength(1000)
+                    .HasColumnType("character varying(1000)")
+                    .HasColumnName("review_comment");
+
+                b.Property<int>("RevisionCount")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("integer")
+                    .HasDefaultValue(0)
+                    .HasColumnName("revision_count");
+
+                b.Property<string>("SenderDepartment")
+                    .IsRequired()
+                    .HasMaxLength(100)
+                    .HasColumnType("character varying(100)")
+                    .HasColumnName("sender_department");
+
+                b.Property<string>("SenderName")
+                    .IsRequired()
+                    .HasMaxLength(160)
+                    .HasColumnType("character varying(160)")
+                    .HasColumnName("sender_name");
+
+                b.Property<Guid?>("SenderProfileId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("sender_profile_id");
+
+                b.Property<Guid>("SenderUserId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("sender_user_id");
+
+                b.Property<DateTimeOffset?>("StartedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("started_at");
+
+                b.Property<string>("Status")
+                    .IsRequired()
+                    .HasMaxLength(24)
+                    .HasColumnType("character varying(24)")
+                    .HasColumnName("status");
+
+                b.Property<string>("SubmissionNote")
+                    .HasMaxLength(1000)
+                    .HasColumnType("character varying(1000)")
+                    .HasColumnName("submission_note");
+
+                b.Property<DateTimeOffset?>("SubmittedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("submitted_at");
+
+                b.Property<string>("TaskCode")
+                    .IsRequired()
+                    .HasMaxLength(32)
+                    .HasColumnType("character varying(32)")
+                    .HasColumnName("task_code");
+
+                b.Property<string>("TaskType")
+                    .IsRequired()
+                    .HasMaxLength(24)
+                    .HasColumnType("character varying(24)")
+                    .HasColumnName("task_type");
+
+                b.Property<Guid>("TenantId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("tenant_id");
+
+                b.Property<string>("Title")
+                    .IsRequired()
+                    .HasMaxLength(200)
+                    .HasColumnType("character varying(200)")
+                    .HasColumnName("title");
+
+                b.Property<DateTimeOffset?>("UpdatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("updated_at");
+
+                b.HasKey("Id");
+
+                b.HasIndex("TenantId", "TaskCode")
+                    .IsUnique()
+                    .HasDatabaseName("uq_core_work_tasks_code");
+
+                b.HasIndex("TenantId", "AssigneeUserId", "Status")
+                    .HasDatabaseName("ix_core_work_tasks_assignee_status");
+
+                b.HasIndex("TenantId", "SenderUserId", "Status")
+                    .HasDatabaseName("ix_core_work_tasks_sender_status");
+
+                b.ToTable("core_work_tasks", t =>
+                    {
+                        t.HasCheckConstraint("ck_core_work_tasks_priority", "priority IN ('LOW', 'MEDIUM', 'HIGH', 'URGENT')");
+
+                        t.HasCheckConstraint("ck_core_work_tasks_status", "status IN ('OPEN', 'IN_PROGRESS', 'SUBMITTED', 'REVISION_REQUESTED', 'DONE', 'CANCELLED')");
+
+                        t.HasCheckConstraint("ck_core_work_tasks_type", "task_type IN ('ASSIGNED', 'REVIEW_REQUEST')");
                     });
             });
 
@@ -2624,6 +2782,186 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("erp_tax_asset_records");
             });
 
+        modelBuilder.Entity("StrataRise.Domain.Entities.Hrm.HrmBenefitItem", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<string>("AmountText")
+                    .IsRequired()
+                    .HasMaxLength(120)
+                    .HasColumnType("character varying(120)")
+                    .HasColumnName("amount_text");
+
+                b.Property<string>("BenefitCode")
+                    .IsRequired()
+                    .HasMaxLength(40)
+                    .HasColumnType("character varying(40)")
+                    .HasColumnName("benefit_code");
+
+                b.Property<string>("Category")
+                    .IsRequired()
+                    .HasMaxLength(40)
+                    .HasColumnType("character varying(40)")
+                    .HasColumnName("category");
+
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("created_at");
+
+                b.Property<DateTimeOffset?>("DeletedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("deleted_at");
+
+                b.Property<string>("Description")
+                    .IsRequired()
+                    .HasMaxLength(600)
+                    .HasColumnType("character varying(600)")
+                    .HasColumnName("description");
+
+                b.Property<string>("EligibilityText")
+                    .IsRequired()
+                    .HasMaxLength(160)
+                    .HasColumnType("character varying(160)")
+                    .HasColumnName("eligibility_text");
+
+                b.Property<bool>("IsActive")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("boolean")
+                    .HasDefaultValue(true)
+                    .HasColumnName("is_active");
+
+                b.Property<bool>("IsDeleted")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("boolean")
+                    .HasDefaultValue(false)
+                    .HasColumnName("is_deleted");
+
+                b.Property<Guid>("TenantId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("tenant_id");
+
+                b.Property<string>("Title")
+                    .IsRequired()
+                    .HasMaxLength(160)
+                    .HasColumnType("character varying(160)")
+                    .HasColumnName("title");
+
+                b.Property<DateTimeOffset?>("UpdatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("updated_at");
+
+                b.HasKey("Id");
+
+                b.HasIndex("TenantId", "BenefitCode")
+                    .IsUnique()
+                    .HasDatabaseName("uq_hrm_benefit_code");
+
+                b.ToTable("hrm_benefit_items");
+            });
+
+        modelBuilder.Entity("StrataRise.Domain.Entities.Hrm.HrmCalendarEvent", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("created_at");
+
+                b.Property<DateTimeOffset?>("DeletedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("deleted_at");
+
+                b.Property<string>("DepartmentName")
+                    .IsRequired()
+                    .HasMaxLength(120)
+                    .HasColumnType("character varying(120)")
+                    .HasColumnName("department_name");
+
+                b.Property<DateOnly>("EndDate")
+                    .HasColumnType("date")
+                    .HasColumnName("end_date");
+
+                b.Property<string>("EventCode")
+                    .HasMaxLength(40)
+                    .HasColumnType("character varying(40)")
+                    .HasColumnName("event_code");
+
+                b.Property<string>("EventType")
+                    .IsRequired()
+                    .HasMaxLength(30)
+                    .HasColumnType("character varying(30)")
+                    .HasColumnName("event_type");
+
+                b.Property<bool>("IsAllDay")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("boolean")
+                    .HasDefaultValue(true)
+                    .HasColumnName("is_all_day");
+
+                b.Property<bool>("IsDeleted")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("boolean")
+                    .HasDefaultValue(false)
+                    .HasColumnName("is_deleted");
+
+                b.Property<string>("Notes")
+                    .IsRequired()
+                    .HasMaxLength(600)
+                    .HasColumnType("character varying(600)")
+                    .HasColumnName("notes");
+
+                b.Property<string>("OwnerName")
+                    .IsRequired()
+                    .HasMaxLength(160)
+                    .HasColumnType("character varying(160)")
+                    .HasColumnName("owner_name");
+
+                b.Property<Guid?>("OwnerUserId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("owner_user_id");
+
+                b.Property<string>("Scope")
+                    .IsRequired()
+                    .HasMaxLength(20)
+                    .HasColumnType("character varying(20)")
+                    .HasColumnName("scope");
+
+                b.Property<DateOnly>("StartDate")
+                    .HasColumnType("date")
+                    .HasColumnName("start_date");
+
+                b.Property<Guid>("TenantId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("tenant_id");
+
+                b.Property<string>("Title")
+                    .IsRequired()
+                    .HasMaxLength(200)
+                    .HasColumnType("character varying(200)")
+                    .HasColumnName("title");
+
+                b.Property<DateTimeOffset?>("UpdatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("updated_at");
+
+                b.Property<string>("Visibility")
+                    .IsRequired()
+                    .HasMaxLength(20)
+                    .HasColumnType("character varying(20)")
+                    .HasColumnName("visibility");
+
+                b.HasKey("Id");
+
+                b.HasIndex("TenantId", "Scope", "StartDate", "EndDate")
+                    .HasDatabaseName("ix_hrm_calendar_events_range");
+
+                b.ToTable("hrm_calendar_events");
+            });
+
         modelBuilder.Entity("StrataRise.Domain.Entities.Hrm.HrmCandidate", b =>
             {
                 b.Property<Guid>("Id")
@@ -3076,6 +3414,247 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasDatabaseName("uq_hrm_job_opening_code");
 
                 b.ToTable("hrm_job_openings");
+            });
+
+        modelBuilder.Entity("StrataRise.Domain.Entities.Hrm.HrmKpiCriterion", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("created_at");
+
+                b.Property<Guid>("CycleId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("cycle_id");
+
+                b.Property<DateTimeOffset?>("DeletedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("deleted_at");
+
+                b.Property<string>("Description")
+                    .IsRequired()
+                    .HasMaxLength(600)
+                    .HasColumnType("character varying(600)")
+                    .HasColumnName("description");
+
+                b.Property<bool>("IsDeleted")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("boolean")
+                    .HasDefaultValue(false)
+                    .HasColumnName("is_deleted");
+
+                b.Property<decimal>("MaxScore")
+                    .HasPrecision(5, 2)
+                    .HasColumnType("numeric(5,2)")
+                    .HasColumnName("max_score");
+
+                b.Property<int>("SortOrder")
+                    .HasColumnType("integer")
+                    .HasColumnName("sort_order");
+
+                b.Property<Guid>("TenantId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("tenant_id");
+
+                b.Property<string>("Title")
+                    .IsRequired()
+                    .HasMaxLength(200)
+                    .HasColumnType("character varying(200)")
+                    .HasColumnName("title");
+
+                b.Property<DateTimeOffset?>("UpdatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("updated_at");
+
+                b.Property<decimal>("WeightPercent")
+                    .HasPrecision(5, 2)
+                    .HasColumnType("numeric(5,2)")
+                    .HasColumnName("weight_percent");
+
+                b.HasKey("Id");
+
+                b.HasIndex("CycleId");
+
+                b.HasIndex("TenantId", "CycleId", "SortOrder")
+                    .HasDatabaseName("ix_hrm_kpi_criteria_cycle");
+
+                b.ToTable("hrm_kpi_criteria");
+            });
+
+        modelBuilder.Entity("StrataRise.Domain.Entities.Hrm.HrmKpiCycle", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("created_at");
+
+                b.Property<string>("CycleCode")
+                    .IsRequired()
+                    .HasMaxLength(40)
+                    .HasColumnType("character varying(40)")
+                    .HasColumnName("cycle_code");
+
+                b.Property<DateTimeOffset?>("DeletedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("deleted_at");
+
+                b.Property<string>("Description")
+                    .IsRequired()
+                    .HasMaxLength(600)
+                    .HasColumnType("character varying(600)")
+                    .HasColumnName("description");
+
+                b.Property<DateOnly>("EndDate")
+                    .HasColumnType("date")
+                    .HasColumnName("end_date");
+
+                b.Property<string>("EvaluationMode")
+                    .IsRequired()
+                    .HasMaxLength(30)
+                    .HasColumnType("character varying(30)")
+                    .HasColumnName("evaluation_mode");
+
+                b.Property<bool>("IsDeleted")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("boolean")
+                    .HasDefaultValue(false)
+                    .HasColumnName("is_deleted");
+
+                b.Property<DateOnly>("StartDate")
+                    .HasColumnType("date")
+                    .HasColumnName("start_date");
+
+                b.Property<string>("Status")
+                    .IsRequired()
+                    .HasMaxLength(30)
+                    .HasColumnType("character varying(30)")
+                    .HasColumnName("status");
+
+                b.Property<string>("TargetDepartment")
+                    .IsRequired()
+                    .HasMaxLength(120)
+                    .HasColumnType("character varying(120)")
+                    .HasColumnName("target_department");
+
+                b.Property<Guid>("TenantId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("tenant_id");
+
+                b.Property<string>("Title")
+                    .IsRequired()
+                    .HasMaxLength(200)
+                    .HasColumnType("character varying(200)")
+                    .HasColumnName("title");
+
+                b.Property<DateTimeOffset?>("UpdatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("updated_at");
+
+                b.HasKey("Id");
+
+                b.HasIndex("TenantId", "CycleCode")
+                    .IsUnique()
+                    .HasDatabaseName("uq_hrm_kpi_cycle_code");
+
+                b.HasIndex("TenantId", "Status", "StartDate", "EndDate")
+                    .HasDatabaseName("ix_hrm_kpi_cycles_window");
+
+                b.ToTable("hrm_kpi_cycles");
+            });
+
+        modelBuilder.Entity("StrataRise.Domain.Entities.Hrm.HrmKpiSubmission", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<string>("Comment")
+                    .IsRequired()
+                    .HasMaxLength(600)
+                    .HasColumnType("character varying(600)")
+                    .HasColumnName("comment");
+
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("created_at");
+
+                b.Property<Guid>("CriterionId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("criterion_id");
+
+                b.Property<Guid>("CycleId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("cycle_id");
+
+                b.Property<DateTimeOffset?>("DeletedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("deleted_at");
+
+                b.Property<Guid?>("EvaluateeEmployeeId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("evaluatee_employee_id");
+
+                b.Property<string>("EvaluateeName")
+                    .IsRequired()
+                    .HasMaxLength(160)
+                    .HasColumnType("character varying(160)")
+                    .HasColumnName("evaluatee_name");
+
+                b.Property<string>("EvaluatorName")
+                    .IsRequired()
+                    .HasMaxLength(160)
+                    .HasColumnType("character varying(160)")
+                    .HasColumnName("evaluator_name");
+
+                b.Property<Guid?>("EvaluatorUserId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("evaluator_user_id");
+
+                b.Property<bool>("IsDeleted")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("boolean")
+                    .HasDefaultValue(false)
+                    .HasColumnName("is_deleted");
+
+                b.Property<string>("RelationType")
+                    .IsRequired()
+                    .HasMaxLength(20)
+                    .HasColumnType("character varying(20)")
+                    .HasColumnName("relation_type");
+
+                b.Property<decimal>("Score")
+                    .HasPrecision(5, 2)
+                    .HasColumnType("numeric(5,2)")
+                    .HasColumnName("score");
+
+                b.Property<DateTimeOffset>("SubmittedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("submitted_at");
+
+                b.Property<Guid>("TenantId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("tenant_id");
+
+                b.Property<DateTimeOffset?>("UpdatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("updated_at");
+
+                b.HasKey("Id");
+
+                b.HasIndex("CriterionId");
+
+                b.HasIndex("CycleId");
+
+                b.HasIndex("TenantId", "CycleId", "CriterionId")
+                    .HasDatabaseName("ix_hrm_kpi_submissions_cycle");
+
+                b.ToTable("hrm_kpi_submissions");
             });
 
         modelBuilder.Entity("StrataRise.Domain.Entities.Hrm.HrmOnboardingTask", b =>
@@ -5381,6 +5960,15 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .IsRequired();
             });
 
+        modelBuilder.Entity("StrataRise.Domain.Entities.Core.CoreWorkTask", b =>
+            {
+                b.HasOne("StrataRise.Domain.Entities.Tenancy.Tenant", null)
+                    .WithMany()
+                    .HasForeignKey("TenantId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+            });
+
         modelBuilder.Entity("StrataRise.Domain.Entities.Core.DocumentAttachment", b =>
             {
                 b.HasOne("StrataRise.Domain.Entities.Tenancy.Tenant", null)
@@ -5633,6 +6221,24 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .IsRequired();
             });
 
+        modelBuilder.Entity("StrataRise.Domain.Entities.Hrm.HrmBenefitItem", b =>
+            {
+                b.HasOne("StrataRise.Domain.Entities.Tenancy.Tenant", null)
+                    .WithMany()
+                    .HasForeignKey("TenantId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("StrataRise.Domain.Entities.Hrm.HrmCalendarEvent", b =>
+            {
+                b.HasOne("StrataRise.Domain.Entities.Tenancy.Tenant", null)
+                    .WithMany()
+                    .HasForeignKey("TenantId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+            });
+
         modelBuilder.Entity("StrataRise.Domain.Entities.Hrm.HrmCandidate", b =>
             {
                 b.HasOne("StrataRise.Domain.Entities.Hrm.HrmJobOpening", null)
@@ -5686,6 +6292,51 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
 
         modelBuilder.Entity("StrataRise.Domain.Entities.Hrm.HrmJobOpening", b =>
             {
+                b.HasOne("StrataRise.Domain.Entities.Tenancy.Tenant", null)
+                    .WithMany()
+                    .HasForeignKey("TenantId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("StrataRise.Domain.Entities.Hrm.HrmKpiCriterion", b =>
+            {
+                b.HasOne("StrataRise.Domain.Entities.Hrm.HrmKpiCycle", null)
+                    .WithMany()
+                    .HasForeignKey("CycleId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.HasOne("StrataRise.Domain.Entities.Tenancy.Tenant", null)
+                    .WithMany()
+                    .HasForeignKey("TenantId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("StrataRise.Domain.Entities.Hrm.HrmKpiCycle", b =>
+            {
+                b.HasOne("StrataRise.Domain.Entities.Tenancy.Tenant", null)
+                    .WithMany()
+                    .HasForeignKey("TenantId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("StrataRise.Domain.Entities.Hrm.HrmKpiSubmission", b =>
+            {
+                b.HasOne("StrataRise.Domain.Entities.Hrm.HrmKpiCriterion", null)
+                    .WithMany()
+                    .HasForeignKey("CriterionId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.HasOne("StrataRise.Domain.Entities.Hrm.HrmKpiCycle", null)
+                    .WithMany()
+                    .HasForeignKey("CycleId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
                 b.HasOne("StrataRise.Domain.Entities.Tenancy.Tenant", null)
                     .WithMany()
                     .HasForeignKey("TenantId")

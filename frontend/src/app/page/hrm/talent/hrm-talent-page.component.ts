@@ -15,6 +15,7 @@ import { HrmApi } from '../../../api/hrm.api';
 import { SlideOverDrawerComponent } from '../../../component/drawer/slide-over-drawer.component';
 import { EmptyStateComponent } from '../../../component/empty-state/empty-state.component';
 import { ModalDialogComponent } from '../../../component/modal-dialog/modal-dialog.component';
+import { ComboOption, SelectDropdownComponent } from '../../../component/select-dropdown/select-dropdown.component';
 import { StatusIndicatorComponent } from '../../../component/status-indicator/status-indicator.component';
 import {
   UnderlineTabItem,
@@ -36,6 +37,7 @@ type TalentTab = 'goals' | 'ninebox' | 'courses' | 'surveys';
     FormsModule,
     UnderlineTabsComponent,
     StatusIndicatorComponent,
+    SelectDropdownComponent,
     EmptyStateComponent,
     SlideOverDrawerComponent,
     ModalDialogComponent,
@@ -359,11 +361,12 @@ type TalentTab = 'goals' | 'ninebox' | 'courses' | 'surveys';
           @if (editingCourse()) {
             <div class="sr-field">
               <label class="sr-field-label">{{ isThai() ? 'สถานะ' : 'Status' }}</label>
-              <select class="sr-field-select" [(ngModel)]="courseForm.status" name="status">
-                <option value="ACTIVE">ACTIVE</option>
-                <option value="DRAFT">DRAFT</option>
-                <option value="ARCHIVED">ARCHIVED</option>
-              </select>
+              <app-select-dropdown
+                [options]="courseStatusOptions"
+                [value]="courseForm.status"
+                (valueChange)="courseForm.status = $event"
+                ariaLabel="Course Status"
+              />
             </div>
           }
           <div class="sr-form-actions">
@@ -411,11 +414,12 @@ type TalentTab = 'goals' | 'ninebox' | 'courses' | 'surveys';
             </div>
             <div class="sr-field">
               <label class="sr-field-label">{{ isThai() ? 'สถานะ' : 'Status' }}</label>
-              <select class="sr-field-select" [(ngModel)]="surveyForm.status" name="status">
-                <option value="ACTIVE">ACTIVE</option>
-                <option value="CLOSED">CLOSED</option>
-                <option value="DRAFT">DRAFT</option>
-              </select>
+              <app-select-dropdown
+                [options]="surveyStatusOptions"
+                [value]="surveyForm.status"
+                (valueChange)="surveyForm.status = $event"
+                ariaLabel="Survey Status"
+              />
             </div>
           }
           <div class="sr-form-actions">
@@ -468,6 +472,18 @@ export class HrmTalentPageComponent implements OnInit {
   private readonly destroyRef = inject(DestroyRef);
 
   protected readonly isThai = computed(() => this.language.language() === 'th');
+
+  protected readonly courseStatusOptions: ComboOption[] = [
+    { value: 'ACTIVE', label: 'ACTIVE' },
+    { value: 'DRAFT', label: 'DRAFT' },
+    { value: 'ARCHIVED', label: 'ARCHIVED' },
+  ];
+
+  protected readonly surveyStatusOptions: ComboOption[] = [
+    { value: 'ACTIVE', label: 'ACTIVE' },
+    { value: 'CLOSED', label: 'CLOSED' },
+    { value: 'DRAFT', label: 'DRAFT' },
+  ];
   protected readonly activeTab = signal<TalentTab>('goals');
   protected readonly loading = signal(false);
   protected readonly saving = signal(false);

@@ -244,6 +244,13 @@ public sealed record DirectoryEmployeeViewModel(
     DateOnly JoinedDate,
     string EmploymentStatus);
 
+public sealed record MyTeamViewModel(
+    DirectoryEmployeeViewModel? Self,
+    DirectoryEmployeeViewModel? DirectManager,
+    DirectoryEmployeeViewModel? DepartmentHead,
+    IReadOnlyList<DirectoryEmployeeViewModel> Teammates,
+    IReadOnlyList<DirectoryEmployeeViewModel> DirectReports);
+
 public sealed record GoalItemViewModel(
     Guid Id,
     Guid OwnerUserId,

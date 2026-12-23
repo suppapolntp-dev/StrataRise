@@ -6,30 +6,41 @@ import {
   computed,
   inject,
   signal,
+  viewChild,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { CoreApi } from '../../../api/core.api';
 import { ConfirmDialogComponent } from '../../../component/confirm-dialog/confirm-dialog.component';
 import { SlideOverDrawerComponent } from '../../../component/drawer/slide-over-drawer.component';
 import { EmptyStateComponent } from '../../../component/empty-state/empty-state.component';
+import { ComboOption, SelectDropdownComponent } from '../../../component/select-dropdown/select-dropdown.component';
 import { StatusIndicatorComponent } from '../../../component/status-indicator/status-indicator.component';
 import { UnderlineTabItem, UnderlineTabsComponent } from '../../../component/underline-tabs/underline-tabs.component';
 import { LanguageService } from '../../../core/i18n/language.service';
 import { formatDateShort, formatTimeShort, statusLabelTh, statusToneOf } from '../../../core/utils/core-format';
 import { AttendanceItemDto, OvertimeRequestDto, ShiftSwapDto } from '../../../types/core/core.types';
+import { CoreLeavesPanelComponent } from '../leaves/core-leaves-panel.component';
+import {
+  AttendanceBreakdownCardComponent,
+  AttendanceBreakdownStats,
+} from './attendance-breakdown-card.component';
+import { AttendanceCheckinCardComponent } from './attendance-checkin-card.component';
 
 @Component({
   selector: 'app-core-attendance-page',
   imports: [
     FormsModule,
-    RouterLink,
     UnderlineTabsComponent,
     StatusIndicatorComponent,
     EmptyStateComponent,
     SlideOverDrawerComponent,
     ConfirmDialogComponent,
+    CoreLeavesPanelComponent,
+    AttendanceBreakdownCardComponent,
+    AttendanceCheckinCardComponent,
+    SelectDropdownComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -45,10 +56,11 @@ import { AttendanceItemDto, OvertimeRequestDto, ShiftSwapDto } from '../../../ty
           </p>
         </div>
         <div class="sr-header-actions">
-          <a class="sr-btn sr-btn--secondary sr-btn--sm" routerLink="/core/leaves">
-            {{ isThai() ? 'ไปหน้าวันลา' : 'Leave Management' }}
-          </a>
-          @if (activeTab() === 'ot') {
+          @if (activeTab() === 'leaves') {
+            <button type="button" class="sr-btn sr-btn--primary sr-btn--sm" (click)="openLeavesDrawer()">
+              + {{ isThai() ? 'ยื่นใบลา' : 'Request Leave' }}
+            </button>
+          } @else if (activeTab() === 'ot') {
             <button type="button" class="sr-btn sr-btn--primary sr-btn--sm" (click)="otDrawerOpen.set(true)">
               {{ isThai() ? 'ขอทำ OT' : 'Request OT' }}
             </button>
@@ -60,9 +72,9 @@ import { AttendanceItemDto, OvertimeRequestDto, ShiftSwapDto } from '../../../ty
         </div>
       </header>
 
-      <app-underline-tabs [tabs]="tabs()" [activeId]="activeTab()" (tabSelect)="activeTab.set($event)" />
+      <app-underline-tabs [tabs]="tabs()" [activeId]="activeTab()" (tabSelect)="selectTab($event)" />
 
-      @if (errorMessage()) {
+      @if (errorMessage() && activeTab() !== 'leaves') {
         <div class="sr-error-banner" role="alert">
           <app-status-indicator tone="danger" [label]="isThai() ? 'ไม่สามารถโหลดข้อมูลเวลาทำงานได้' : 'Failed to load attendance'" />
           <p class="sr-error-banner__detail">{{ errorMessage() }}</p>
@@ -73,40 +85,21 @@ import { AttendanceItemDto, OvertimeRequestDto, ShiftSwapDto } from '../../../ty
           </div>
         </div>
       } @else if (activeTab() === 'log') {
-        <div class="sr-panel" style="margin-bottom: 16px;">
-          <div class="sr-panel__body">
-            <div class="sr-clock-hero">
-              <div>
-                <span class="sr-kpi-card__label">{{ isThai() ? 'สถานะวันนี้' : "Today's status" }}</span>
-                <div class="sr-clock-time" style="margin-top: 4px;">
-                  @if (todayRecord()?.clockInAt) {
-                    {{ fmtTime(todayRecord()!.clockInAt) }}
-                    @if (todayRecord()?.clockOutAt) { — {{ fmtTime(todayRecord()!.clockOutAt) }} }
-                  } @else {
-                    {{ isThai() ? 'ยังไม่ลงเวลา' : 'Not clocked in' }}
-                  }
-                </div>
-              </div>
-              <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
-                @if (!todayRecord()?.clockInAt) {
-                  <div class="sr-mode-chips">
-                    @for (mode of workModes; track mode) {
-                      <button type="button" class="sr-mode-chip" [class.is-active]="workMode() === mode" (click)="workMode.set(mode)">{{ mode }}</button>
-                    }
-                  </div>
-                  <button type="button" class="sr-btn sr-btn--primary sr-btn--sm" [disabled]="isSaving()" (click)="clockIn()">
-                    {{ isThai() ? 'ลงเวลาเข้างาน' : 'Clock In' }}
-                  </button>
-                } @else if (!todayRecord()?.clockOutAt) {
-                  <button type="button" class="sr-btn sr-btn--secondary sr-btn--sm" [disabled]="isSaving()" (click)="clockOut()">
-                    {{ isThai() ? 'ลงเวลาออกงาน' : 'Clock Out' }}
-                  </button>
-                } @else {
-                  <app-status-indicator tone="success" [label]="isThai() ? 'บันทึกครบแล้ว' : 'Completed'" />
-                }
-              </div>
-            </div>
-          </div>
+        <div class="att-overview-grid">
+          <app-attendance-checkin-card
+            [record]="todayRecord()"
+            [workMode]="workMode()"
+            [isSaving]="isSaving()"
+            (modeChange)="workMode.set($event)"
+            (clockIn)="clockIn()"
+            (clockOut)="clockOut()"
+          />
+
+          <app-attendance-breakdown-card
+            [stats]="attendanceStats()"
+            [periodLabel]="attendancePeriodLabel()"
+            [showAdjustmentAction]="false"
+          />
         </div>
 
         <div class="sr-table-panel">
@@ -149,6 +142,8 @@ import { AttendanceItemDto, OvertimeRequestDto, ShiftSwapDto } from '../../../ty
             </div>
           }
         </div>
+      } @else if (activeTab() === 'leaves') {
+        <app-core-leaves-panel #leavesPanel />
       } @else if (activeTab() === 'swap') {
         <div class="sr-table-panel">
           @if (swaps().length === 0) {
@@ -192,7 +187,7 @@ import { AttendanceItemDto, OvertimeRequestDto, ShiftSwapDto } from '../../../ty
             </div>
           }
         </div>
-      } @else {
+      } @else if (activeTab() === 'ot') {
         <div class="sr-table-panel">
           @if (otRequests().length === 0) {
             <app-empty-state
@@ -237,6 +232,8 @@ import { AttendanceItemDto, OvertimeRequestDto, ShiftSwapDto } from '../../../ty
             </div>
           }
         </div>
+      } @else if (activeTab() === 'leaves') {
+        <app-core-leaves-panel #leavesPanel />
       }
 
       <app-slide-over-drawer
@@ -253,19 +250,21 @@ import { AttendanceItemDto, OvertimeRequestDto, ShiftSwapDto } from '../../../ty
           <div class="sr-form-grid-2">
             <div>
               <label class="sr-field-label">{{ isThai() ? 'กะปัจจุบัน' : 'Current shift' }}</label>
-              <select class="sr-field-select" [(ngModel)]="currentShift" name="currentShift">
-                <option value="STD-09">STD-09 (09:00–18:00)</option>
-                <option value="FLEX-10">FLEX-10 (10:00–19:00)</option>
-                <option value="EARLY-08">EARLY-08 (08:00–17:00)</option>
-              </select>
+              <app-select-dropdown
+                [options]="shiftOptions"
+                [value]="currentShift"
+                (valueChange)="currentShift = $event"
+                [ariaLabel]="isThai() ? 'กะปัจจุบัน' : 'Current shift'"
+              />
             </div>
             <div>
               <label class="sr-field-label">{{ isThai() ? 'กะที่ต้องการ' : 'Requested shift' }}</label>
-              <select class="sr-field-select" [(ngModel)]="requestedShift" name="requestedShift">
-                <option value="FLEX-10">FLEX-10 (10:00–19:00)</option>
-                <option value="EARLY-08">EARLY-08 (08:00–17:00)</option>
-                <option value="STD-09">STD-09 (09:00–18:00)</option>
-              </select>
+              <app-select-dropdown
+                [options]="shiftOptions"
+                [value]="requestedShift"
+                (valueChange)="requestedShift = $event"
+                [ariaLabel]="isThai() ? 'กะที่ต้องการ' : 'Requested shift'"
+              />
             </div>
           </div>
           <div>
@@ -340,9 +339,18 @@ import { AttendanceItemDto, OvertimeRequestDto, ShiftSwapDto } from '../../../ty
 export class CoreAttendancePageComponent implements OnInit {
   private readonly coreApi = inject(CoreApi);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
   protected readonly languageService = inject(LanguageService);
 
+  private readonly leavesPanelRef = viewChild<CoreLeavesPanelComponent>('leavesPanel');
   protected readonly isThai = computed(() => this.languageService.language() === 'th');
+
+  protected readonly shiftOptions: ComboOption[] = [
+    { value: 'STD-09', label: 'STD-09 (09:00–18:00)' },
+    { value: 'FLEX-10', label: 'FLEX-10 (10:00–19:00)' },
+    { value: 'EARLY-08', label: 'EARLY-08 (08:00–17:00)' },
+  ];
   protected readonly activeTab = signal('log');
   protected readonly records = signal<AttendanceItemDto[]>([]);
   protected readonly swaps = signal<ShiftSwapDto[]>([]);
@@ -372,10 +380,78 @@ export class CoreAttendancePageComponent implements OnInit {
     return this.records().find((r) => r.workDate === today) ?? null;
   });
 
+  protected readonly attendanceStats = computed<AttendanceBreakdownStats>(() => {
+    const rows = this.records();
+    let present = 0;
+    let late = 0;
+    let earlyOut = 0;
+    let exception = 0;
+    let onLeave = 0;
+    let totalLateMinutes = 0;
+    let totalOtMinutes = 0;
+    let totalWorkedMinutes = 0;
+
+    for (const r of rows) {
+      totalLateMinutes += Math.max(0, r.lateMinutes ?? 0);
+      totalOtMinutes += Math.max(0, r.overtimeMinutes ?? 0);
+      if (r.clockInAt && r.clockOutAt) {
+        const diffMs = new Date(r.clockOutAt).getTime() - new Date(r.clockInAt).getTime();
+        if (diffMs > 0) {
+          totalWorkedMinutes += Math.round(diffMs / 60000);
+        }
+      }
+
+      const st = (r.status ?? '').toUpperCase();
+      if (st === 'LEAVE' || st === 'ON_LEAVE') {
+        onLeave++;
+      } else if (st === 'ABSENT' || st === 'MISSING' || (!r.clockInAt && st !== 'HOLIDAY' && st !== 'OFFDAY')) {
+        exception++;
+      } else if (st === 'EARLY_OUT') {
+        earlyOut++;
+      } else if (st === 'LATE' || (r.lateMinutes ?? 0) > 0) {
+        late++;
+      } else {
+        present++;
+      }
+    }
+
+    const totalDays = rows.length;
+    const punctualRate = totalDays > 0 ? Math.round((present / totalDays) * 100) : 0;
+    const fmtMins = (mins: number) => {
+      const h = Math.floor(mins / 60);
+      const m = mins % 60;
+      return this.isThai() ? `${h} ชม. ${String(m).padStart(2, '0')} นาที` : `${h}h ${String(m).padStart(2, '0')}m`;
+    };
+
+    return {
+      totalDays,
+      presentCount: present,
+      lateCount: late,
+      earlyOutCount: earlyOut,
+      exceptionCount: exception,
+      onLeaveCount: onLeave,
+      punctualRate,
+      lateOrEarlyCount: late + earlyOut,
+      totalLateMinutes,
+      totalWorkedText: fmtMins(totalWorkedMinutes),
+      totalOtText: fmtMins(totalOtMinutes),
+    };
+  });
+
+  protected readonly attendancePeriodLabel = computed(() => {
+    const rows = this.records();
+    if (rows.length === 0) return this.isThai() ? 'ยังไม่มีข้อมูลช่วงเวลา' : 'No recorded period';
+    const sorted = [...rows].sort((a, b) => a.workDate.localeCompare(b.workDate));
+    const first = formatDateShort(sorted[0].workDate);
+    const last = formatDateShort(sorted[sorted.length - 1].workDate);
+    return first === last ? first : `${first} - ${last}`;
+  });
+
   protected readonly tabs = computed<UnderlineTabItem[]>(() => [
     { id: 'log', label: this.isThai() ? 'บันทึกเวลาเข้า-ออก' : 'Time Log', count: this.records().length },
     { id: 'swap', label: this.isThai() ? 'แลกกะทำงาน' : 'Shift Swap', count: this.swaps().length },
     { id: 'ot', label: this.isThai() ? 'ขอทำ OT' : 'Overtime (OT)', count: this.otRequests().length },
+    { id: 'leaves', label: this.isThai() ? 'วันลา' : 'Leaves' },
   ]);
 
   protected readonly fmtDate = formatDateShort;
@@ -384,7 +460,25 @@ export class CoreAttendancePageComponent implements OnInit {
   protected readonly labelOf = statusLabelTh;
 
   ngOnInit(): void {
+    const initialTab = this.route.snapshot.queryParamMap.get('tab');
+    if (initialTab === 'log' || initialTab === 'swap' || initialTab === 'ot' || initialTab === 'leaves') {
+      this.activeTab.set(initialTab);
+    }
     this.loadAll();
+  }
+
+  protected selectTab(tabId: string): void {
+    this.activeTab.set(tabId);
+    void this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: { tab: tabId },
+      queryParamsHandling: 'merge',
+      replaceUrl: true,
+    });
+  }
+
+  protected openLeavesDrawer(): void {
+    this.leavesPanelRef()?.openDrawer();
   }
 
   protected loadAll(): void {

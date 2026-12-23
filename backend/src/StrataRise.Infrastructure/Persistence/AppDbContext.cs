@@ -55,6 +55,7 @@ public sealed class AppDbContext : DbContext, IAppDbContext
     public DbSet<VaultDocument> VaultDocuments => Set<VaultDocument>();
     public DbSet<VaultDocumentAck> VaultDocumentAcks => Set<VaultDocumentAck>();
     public DbSet<DocumentAttachment> DocumentAttachments => Set<DocumentAttachment>();
+    public DbSet<CoreWorkTask> CoreWorkTasks => Set<CoreWorkTask>();
     public DbSet<GoalItem> GoalItems => Set<GoalItem>();
     public DbSet<KnowledgeArticle> KnowledgeArticles => Set<KnowledgeArticle>();
     public DbSet<UserPreference> UserPreferences => Set<UserPreference>();
@@ -76,6 +77,11 @@ public sealed class AppDbContext : DbContext, IAppDbContext
     public DbSet<HrmTrainingCourse> HrmTrainingCourses => Set<HrmTrainingCourse>();
     public DbSet<HrmEngagementSurvey> HrmEngagementSurveys => Set<HrmEngagementSurvey>();
     public DbSet<HrmComplianceRecord> HrmComplianceRecords => Set<HrmComplianceRecord>();
+    public DbSet<HrmKpiCycle> HrmKpiCycles => Set<HrmKpiCycle>();
+    public DbSet<HrmKpiCriterion> HrmKpiCriteria => Set<HrmKpiCriterion>();
+    public DbSet<HrmKpiSubmission> HrmKpiSubmissions => Set<HrmKpiSubmission>();
+    public DbSet<HrmCalendarEvent> HrmCalendarEvents => Set<HrmCalendarEvent>();
+    public DbSet<HrmBenefitItem> HrmBenefitItems => Set<HrmBenefitItem>();
 
     // Slice 3: Zone C Core ERP Operations (Sales, Procurement, Inventory, Accounting)
     public DbSet<ErpBusinessPartner> ErpBusinessPartners => Set<ErpBusinessPartner>();
@@ -201,6 +207,16 @@ public sealed class AppDbContext : DbContext, IAppDbContext
         modelBuilder.Entity<HrmEngagementSurvey>().HasQueryFilter(e =>
             !e.IsDeleted && (!_tenantContext.CurrentTenantId.HasValue || e.TenantId == _tenantContext.CurrentTenantId.GetValueOrDefault()));
         modelBuilder.Entity<HrmComplianceRecord>().HasQueryFilter(e =>
+            !e.IsDeleted && (!_tenantContext.CurrentTenantId.HasValue || e.TenantId == _tenantContext.CurrentTenantId.GetValueOrDefault()));
+        modelBuilder.Entity<HrmKpiCycle>().HasQueryFilter(e =>
+            !e.IsDeleted && (!_tenantContext.CurrentTenantId.HasValue || e.TenantId == _tenantContext.CurrentTenantId.GetValueOrDefault()));
+        modelBuilder.Entity<HrmKpiCriterion>().HasQueryFilter(e =>
+            !e.IsDeleted && (!_tenantContext.CurrentTenantId.HasValue || e.TenantId == _tenantContext.CurrentTenantId.GetValueOrDefault()));
+        modelBuilder.Entity<HrmKpiSubmission>().HasQueryFilter(e =>
+            !e.IsDeleted && (!_tenantContext.CurrentTenantId.HasValue || e.TenantId == _tenantContext.CurrentTenantId.GetValueOrDefault()));
+        modelBuilder.Entity<HrmCalendarEvent>().HasQueryFilter(e =>
+            !e.IsDeleted && (!_tenantContext.CurrentTenantId.HasValue || e.TenantId == _tenantContext.CurrentTenantId.GetValueOrDefault()));
+        modelBuilder.Entity<HrmBenefitItem>().HasQueryFilter(e =>
             !e.IsDeleted && (!_tenantContext.CurrentTenantId.HasValue || e.TenantId == _tenantContext.CurrentTenantId.GetValueOrDefault()));
 
         // Slice 3: Zone C Core ERP Operations RLS query filters

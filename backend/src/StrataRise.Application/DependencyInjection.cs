@@ -24,6 +24,7 @@ public static class DependencyInjection
     {
         services.AddScoped<AuthService>();
         services.AddScoped<CoreService>();
+        services.AddScoped<CoreWorkTaskService>();
         services.AddScoped<AttachmentService>();
         services.AddScoped<PlatformOverviewService>();
         services.AddScoped<PlatformManagementService>();

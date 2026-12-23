@@ -209,4 +209,93 @@ public sealed class HrmService
 
     public Task<HrmComplianceRecordViewModel> UpdateComplianceStatusAsync(Guid recordId, string status, CancellationToken ct)
         => _repository.UpdateComplianceStatusAsync(recordId, status, ct);
+
+    // Phase 1: KPI Evaluation Cycles & Criteria
+    private static DateOnly TodayUtc() => DateOnly.FromDateTime(DateTime.UtcNow);
+
+    public static bool IsKpiCycleWindowOpen(string status, DateOnly startDate, DateOnly endDate, DateOnly today)
+        => string.Equals(status?.Trim(), "OPEN", StringComparison.OrdinalIgnoreCase)
+           && today >= startDate
+           && today <= endDate;
+
+    public static bool CanHrViewPersonalEvent(string visibility)
+        => !string.Equals(visibility?.Trim(), "PRIVATE", StringComparison.OrdinalIgnoreCase);
+
+    public Task<IReadOnlyList<HrmKpiCycleViewModel>> GetKpiCyclesAsync(CancellationToken ct)
+        => _repository.GetKpiCyclesAsync(TodayUtc(), ct);
+
+    public Task<HrmKpiCycleViewModel> CreateKpiCycleAsync(CreateHrmKpiCycleRequest request, CancellationToken ct)
+        => _repository.CreateKpiCycleAsync(request, TodayUtc(), ct);
+
+    public Task<HrmKpiCycleViewModel> UpdateKpiCycleAsync(Guid cycleId, UpdateHrmKpiCycleRequest request, CancellationToken ct)
+        => _repository.UpdateKpiCycleAsync(cycleId, request, TodayUtc(), ct);
+
+    public Task DeleteKpiCycleAsync(Guid cycleId, CancellationToken ct)
+        => _repository.DeleteKpiCycleAsync(cycleId, ct);
+
+    public Task<IReadOnlyList<HrmKpiCriterionViewModel>> GetKpiCriteriaAsync(Guid cycleId, CancellationToken ct)
+        => _repository.GetKpiCriteriaAsync(cycleId, ct);
+
+    public Task<HrmKpiCriterionViewModel> CreateKpiCriterionAsync(Guid cycleId, CreateHrmKpiCriterionRequest request, CancellationToken ct)
+        => _repository.CreateKpiCriterionAsync(cycleId, request, ct);
+
+    public Task<HrmKpiCriterionViewModel> UpdateKpiCriterionAsync(Guid criterionId, UpdateHrmKpiCriterionRequest request, CancellationToken ct)
+        => _repository.UpdateKpiCriterionAsync(criterionId, request, ct);
+
+    public Task DeleteKpiCriterionAsync(Guid criterionId, CancellationToken ct)
+        => _repository.DeleteKpiCriterionAsync(criterionId, ct);
+
+    public Task<IReadOnlyList<HrmKpiSubmissionViewModel>> GetKpiSubmissionsAsync(Guid cycleId, CancellationToken ct)
+        => _repository.GetKpiSubmissionsAsync(cycleId, ct);
+
+    public Task<CoreOpenWindowsViewModel> GetCoreOpenWindowsAsync(CancellationToken ct)
+        => _repository.GetCoreOpenWindowsAsync(TodayUtc(), ct);
+
+    public Task<CoreActiveKpiViewModel> GetCoreActiveKpiAsync(Guid? userId, CancellationToken ct)
+        => _repository.GetCoreActiveKpiAsync(userId, TodayUtc(), ct);
+
+    public Task<IReadOnlyList<HrmKpiSubmissionViewModel>> SubmitKpiScoresAsync(
+        Guid? evaluatorUserId,
+        string evaluatorName,
+        SubmitKpiScoresRequest request,
+        CancellationToken ct)
+        => _repository.SubmitKpiScoresAsync(evaluatorUserId, evaluatorName, request, TodayUtc(), ct);
+
+    // Phase 1: Company Calendar & Personal Schedule
+    public Task<IReadOnlyList<HrmCalendarEventViewModel>> GetCalendarEventsForHrmAsync(DateOnly? from, DateOnly? to, string? scope, CancellationToken ct)
+        => _repository.GetCalendarEventsForHrmAsync(from, to, scope, ct);
+
+    public Task<HrmCalendarEventViewModel> CreateCompanyCalendarEventAsync(CreateCompanyCalendarEventRequest request, Guid? ownerUserId, string ownerName, CancellationToken ct)
+        => _repository.CreateCompanyCalendarEventAsync(request, ownerUserId, ownerName, ct);
+
+    public Task<HrmCalendarEventViewModel> UpdateCompanyCalendarEventAsync(Guid eventId, UpdateCalendarEventRequest request, CancellationToken ct)
+        => _repository.UpdateCompanyCalendarEventAsync(eventId, request, ct);
+
+    public Task DeleteCompanyCalendarEventAsync(Guid eventId, CancellationToken ct)
+        => _repository.DeleteCompanyCalendarEventAsync(eventId, ct);
+
+    public Task<IReadOnlyList<HrmCalendarEventViewModel>> GetCalendarEventsForCoreAsync(Guid? userId, DateOnly? from, DateOnly? to, CancellationToken ct)
+        => _repository.GetCalendarEventsForCoreAsync(userId, from, to, ct);
+
+    public Task<HrmCalendarEventViewModel> CreatePersonalCalendarEventAsync(CreatePersonalCalendarEventRequest request, Guid? userId, string ownerName, CancellationToken ct)
+        => _repository.CreatePersonalCalendarEventAsync(request, userId, ownerName, ct);
+
+    public Task<HrmCalendarEventViewModel> UpdatePersonalCalendarEventAsync(Guid eventId, Guid? userId, CreatePersonalCalendarEventRequest request, CancellationToken ct)
+        => _repository.UpdatePersonalCalendarEventAsync(eventId, userId, request, ct);
+
+    public Task DeletePersonalCalendarEventAsync(Guid eventId, Guid? userId, CancellationToken ct)
+        => _repository.DeletePersonalCalendarEventAsync(eventId, userId, ct);
+
+    // Company Benefits Catalog
+    public Task<IReadOnlyList<HrmBenefitItemViewModel>> GetBenefitItemsAsync(bool activeOnly, CancellationToken ct)
+        => _repository.GetBenefitItemsAsync(activeOnly, ct);
+
+    public Task<HrmBenefitItemViewModel> CreateBenefitItemAsync(CreateHrmBenefitItemRequest request, CancellationToken ct)
+        => _repository.CreateBenefitItemAsync(request, ct);
+
+    public Task<HrmBenefitItemViewModel> UpdateBenefitItemAsync(Guid benefitId, UpdateHrmBenefitItemRequest request, CancellationToken ct)
+        => _repository.UpdateBenefitItemAsync(benefitId, request, ct);
+
+    public Task DeleteBenefitItemAsync(Guid benefitId, CancellationToken ct)
+        => _repository.DeleteBenefitItemAsync(benefitId, ct);
 }

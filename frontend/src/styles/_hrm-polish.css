@@ -1,0 +1,1180 @@
+/* Rippling / Ashby / Lattice Enterprise Monochrome Polish (HRM & Shared Data Tables) */
+
+/* 1. Crisp, balanced KPI strip with hairline borders & tabular numerals */
+.sr-kpi-band {
+  gap: 12px;
+}
+
+.sr-kpi-card {
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-surface-elevated);
+  border-radius: 10px;
+  padding: 16px 18px;
+  box-shadow: none;
+  transition: border-color 140ms ease;
+}
+
+.sr-kpi-card:hover {
+  border-color: var(--border-strong);
+}
+
+.sr-kpi-card__label {
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--text-secondary);
+  letter-spacing: 0.01em;
+}
+
+.sr-kpi-card__value {
+  font-size: 1.5rem;
+  font-weight: 600;
+  letter-spacing: -0.025em;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+}
+
+.sr-kpi-card__meta {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+
+/* 2. Table toolbar (single clean horizontal row) */
+.sr-table-toolbar,
+.sr-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 16px;
+}
+
+.sr-toolbar__left,
+.sr-toolbar__right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+/* 3. Rippling-style enterprise data table spacing & anti-wrap rules */
+.sr-table-panel {
+  border: 1px solid var(--border-subtle);
+  border-radius: 10px;
+  box-shadow: none;
+}
+
+.sr-table {
+  font-size: 0.8125rem;
+  line-height: 1.45;
+}
+
+.sr-table thead th {
+  height: 38px;
+  padding: 0 14px;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  color: var(--text-secondary);
+  background: var(--bg-surface);
+  border-bottom: 1px solid var(--border-subtle);
+  white-space: nowrap;
+}
+
+.sr-table tbody td {
+  min-height: 52px;
+  height: auto;
+  padding: 11px 14px;
+  border-bottom: 1px solid var(--border-subtle);
+  vertical-align: middle;
+}
+
+/* Prevent awkward 2-line wrapping on ID codes, periods, dates, and status */
+.sr-table td:first-child,
+.sr-mono-id,
+.sr-table .col-code,
+.sr-table .col-date,
+.sr-table .col-numeric,
+.sr-table .col-status,
+.sr-table .col-actions {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Fix jammed "ดูแก้ไขลบ" row actions across all HRM tables */
+.sr-table td:last-child,
+.sr-row-actions {
+  white-space: nowrap;
+}
+
+.sr-table td:last-child .sr-link-btn + .sr-link-btn,
+.sr-row-actions .sr-link-btn + .sr-link-btn {
+  margin-left: 12px;
+}
+
+.sr-link-btn {
+  font-size: 0.78125rem;
+  font-weight: 500;
+  text-decoration: none;
+  color: var(--text-secondary);
+  padding: 4px 6px;
+  border-radius: 6px;
+  transition: background-color 120ms ease, color 120ms ease;
+}
+
+.sr-link-btn:hover {
+  background-color: var(--surface-hover);
+  color: var(--text-primary);
+  text-decoration: none;
+}
+
+/* Clean tabular sort button in headers */
+.sr-th-sort {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
+.sr-th-sort:hover {
+  color: var(--text-primary);
+}
+
+/* 4. 44px Enterprise Pagination Footer */
+.sr-pagination,
+.sr-table-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  min-height: 46px;
+  padding: 8px 16px;
+  border-top: 1px solid var(--border-subtle);
+  background: var(--bg-surface-elevated);
+  font-size: 0.78125rem;
+  color: var(--text-secondary);
+}
+
+.sr-pagination__meta {
+  font-variant-numeric: tabular-nums;
+}
+
+.sr-pagination__actions,
+.sr-pagination-btns,
+.sr-pagination__controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.sr-pagination__info {
+  font-variant-numeric: tabular-nums;
+}
+
+.sr-toolbar__actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.sr-row-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  white-space: nowrap;
+}
+
+.sr-toolbar__search {
+  height: 34px;
+  min-width: 240px;
+  max-width: 340px;
+  padding: 0 12px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 8px;
+  background: var(--bg-canvas);
+  color: var(--text-primary);
+  font-family: inherit;
+  font-size: 0.8125rem;
+}
+
+.sr-toolbar__search:focus {
+  outline: none;
+  border-color: var(--border-strong);
+}
+
+.sr-table td .sr-link-btn {
+  text-align: left;
+}
+
+/* 5. KPI Criteria & Scoreboard Layout (/hrm/kpi) */
+.kpi-split-grid {
+  display: grid;
+  grid-template-columns: minmax(280px, 340px) minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+
+@media (max-width: 1024px) {
+  .kpi-split-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.kpi-cycle-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+  text-align: left;
+  padding: 12px 14px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 8px;
+  background: var(--bg-surface-elevated);
+  cursor: pointer;
+  transition: border-color 120ms ease, background-color 120ms ease;
+}
+
+.kpi-cycle-card:hover {
+  border-color: var(--border-strong);
+}
+
+.kpi-cycle-card.is-selected {
+  border-color: var(--text-primary);
+  background: var(--surface-hover);
+}
+
+.kpi-weights-bar {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  padding: 14px 16px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 10px;
+  background: var(--bg-surface-elevated);
+}
+
+@media (max-width: 768px) {
+  .kpi-weights-bar {
+    grid-template-columns: 1fr;
+  }
+}
+
+.kpi-weight-item {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.kpi-weight-item__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.78125rem;
+  font-weight: 500;
+  color: var(--text-secondary);
+}
+
+.kpi-weight-item__value {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.kpi-score-bar {
+  width: 72px;
+  height: 5px;
+  border-radius: 999px;
+  background: var(--border-subtle);
+  overflow: hidden;
+  display: inline-block;
+  vertical-align: middle;
+  margin-right: 8px;
+}
+
+.kpi-score-bar__fill {
+  height: 100%;
+  border-radius: 999px;
+  background: var(--text-primary);
+}
+
+/* 6. Rippling Employee Directory Polish (/hrm/employees) */
+.sr-row-inline {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+}
+
+.sr-emp-cell {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 190px;
+}
+
+.sr-emp-avatar {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.sr-segmented {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 8px;
+  background: var(--bg-surface);
+}
+
+.sr-segmented__btn {
+  border: 0;
+  background: transparent;
+  color: var(--text-secondary);
+  font-family: inherit;
+  font-size: 0.78125rem;
+  font-weight: 500;
+  padding: 5px 10px;
+  border-radius: 6px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 120ms ease, color 120ms ease;
+}
+
+.sr-segmented__btn.is-active {
+  background: var(--bg-surface-elevated);
+  color: var(--text-primary);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
+}
+
+.sr-pager {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  min-height: 46px;
+  padding: 8px 16px;
+  border-top: 1px solid var(--border-subtle);
+  background: var(--bg-surface-elevated);
+  font-size: 0.78125rem;
+  color: var(--text-secondary);
+}
+
+.sr-pager__summary {
+  font-variant-numeric: tabular-nums;
+}
+
+.sr-pager__controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.sr-pager__input {
+  width: 48px;
+  height: 28px;
+  text-align: center;
+  border: 1px solid var(--border-subtle);
+  border-radius: 6px;
+  background: var(--bg-canvas);
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+.sr-emp-card-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+  gap: 12px;
+  padding: 16px;
+  background: var(--bg-canvas);
+}
+
+.sr-emp-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px 16px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 10px;
+  background: var(--bg-surface-elevated);
+  transition: border-color 120ms ease;
+}
+
+.sr-emp-card:hover {
+  border-color: var(--border-strong);
+}
+
+.sr-emp-card__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.sr-emp-card__meta {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border-subtle);
+  font-size: 0.75rem;
+}
+
+.sr-emp-card__foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-top: 10px;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.sr-panel-toolbar-divider {
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+/* 7. Rule-Compliant Outcrowd Timeline Matrix + 3-Card Layout (/hrm/attendance) */
+.att-matrix-card {
+  border: 1px solid var(--border-subtle);
+  border-radius: 12px;
+  background: var(--bg-surface-elevated);
+  overflow: hidden;
+}
+
+.att-matrix-card__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.att-matrix-card__title {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.att-matrix-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.8125rem;
+}
+
+.att-matrix-table thead th {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--border-subtle);
+  background: var(--bg-surface);
+  color: var(--text-secondary);
+  font-size: 0.72rem;
+  font-weight: 600;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.att-matrix-table thead th.is-emp-col {
+  text-align: left;
+  min-width: 220px;
+  padding-left: 18px;
+}
+
+.att-matrix-table thead th.is-today {
+  color: var(--text-primary);
+  border-bottom-color: var(--text-primary);
+}
+
+.att-matrix-table thead th.is-weekend,
+.att-matrix-table tbody td.is-weekend {
+  background: repeating-linear-gradient(
+    -45deg,
+    var(--bg-surface),
+    var(--bg-surface) 4px,
+    var(--bg-canvas) 4px,
+    var(--bg-canvas) 8px
+  );
+}
+
+.att-matrix-table tbody td {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--border-subtle);
+  text-align: center;
+  vertical-align: middle;
+}
+
+.att-matrix-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.att-matrix-table tbody td.is-emp-col {
+  text-align: left;
+  padding-left: 18px;
+}
+
+.att-matrix-table tbody td.is-today {
+  box-shadow: inset 1px 0 0 var(--border-strong), inset -1px 0 0 var(--border-strong);
+}
+
+.att-shift-slot {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  min-width: 96px;
+  padding: 6px 10px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 8px;
+  background: var(--bg-surface-elevated);
+  color: var(--text-primary);
+  cursor: pointer;
+  transition: border-color 120ms ease, background-color 120ms ease;
+}
+
+.att-shift-slot:hover {
+  border-color: var(--border-strong);
+  background: var(--surface-hover);
+}
+
+.att-shift-slot__time {
+  font-size: 0.7rem;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.att-add-slot {
+  width: 34px;
+  height: 34px;
+  border: 1px dashed var(--border-subtle);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+  font-size: 1rem;
+  line-height: 1;
+}
+
+.att-add-slot:hover {
+  border-color: var(--border-strong);
+  color: var(--text-primary);
+  background: var(--surface-hover);
+}
+
+/* Bottom 3-column summary band (Outcrowd layout, zero badges, calm monochrome) */
+.att-lower-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  margin-top: 14px;
+}
+
+@media (max-width: 1120px) {
+  .att-lower-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.att-summary-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 12px;
+  background: var(--bg-surface-elevated);
+}
+
+.att-summary-card__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.att-summary-card__title {
+  margin: 0;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.att-event-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.att-event-item {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 12px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 8px;
+  background: var(--bg-canvas);
+}
+
+.att-event-item__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.att-mini-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.att-mini-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 4px;
+  padding: 12px 10px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 8px;
+  background: var(--bg-canvas);
+}
+
+.att-quick-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 14px;
+  height: 100%;
+}
+
+.att-quick-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* 8. Day (08:00–20:00) Hour Timeline + Week / Month Matrix */
+.att-matrix-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.att-range-nav {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 8px;
+  background: var(--bg-canvas);
+}
+
+.att-range-nav__btn {
+  width: 26px;
+  height: 26px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-secondary);
+  cursor: pointer;
+  font-size: 0.9rem;
+  line-height: 1;
+}
+
+.att-range-nav__btn:hover {
+  background: var(--surface-hover);
+  color: var(--text-primary);
+}
+
+.att-range-nav__label {
+  padding: 0 8px;
+  font-size: 0.78rem;
+  font-weight: 500;
+  color: var(--text-primary);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.att-matrix-table thead th.is-sticky,
+.att-matrix-table tbody td.is-sticky {
+  position: sticky;
+  left: 0;
+  z-index: 2;
+  background: var(--bg-surface-elevated);
+  border-right: 1px solid var(--border-subtle);
+}
+
+.att-matrix-table thead th.is-sticky {
+  background: var(--bg-surface);
+  z-index: 3;
+}
+
+.att-day-grid {
+  width: 100%;
+  min-width: 820px;
+}
+
+.att-day-header {
+  display: grid;
+  grid-template-columns: 220px repeat(13, minmax(46px, 1fr));
+  border-bottom: 1px solid var(--border-subtle);
+  background: var(--bg-surface);
+}
+
+.att-day-header__emp {
+  padding: 10px 16px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+  border-right: 1px solid var(--border-subtle);
+}
+
+.att-day-header__hour {
+  padding: 10px 4px;
+  font-size: 0.6875rem;
+  font-weight: 500;
+  color: var(--text-muted);
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  border-right: 1px solid var(--border-subtle);
+}
+
+.att-day-header__hour:last-child {
+  border-right: 0;
+}
+
+.att-day-row {
+  display: grid;
+  grid-template-columns: 220px minmax(0, 1fr);
+  border-bottom: 1px solid var(--border-subtle);
+  min-height: 60px;
+}
+
+.att-day-row:last-child {
+  border-bottom: 0;
+}
+
+.att-day-row__emp {
+  padding: 10px 16px;
+  display: flex;
+  align-items: center;
+  border-right: 1px solid var(--border-subtle);
+  background: var(--bg-surface-elevated);
+}
+
+.att-day-track {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(13, minmax(46px, 1fr));
+  align-items: center;
+}
+
+.att-day-gridline {
+  height: 100%;
+  border-right: 1px solid var(--border-subtle);
+}
+
+.att-day-gridline:last-child {
+  border-right: 0;
+}
+
+.att-day-bar {
+  position: absolute;
+  top: 12px;
+  bottom: 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  background: var(--bg-surface-elevated);
+  color: var(--text-primary);
+  font-family: inherit;
+  font-size: 0.78rem;
+  cursor: pointer;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  transition: background-color 120ms ease, border-color 120ms ease;
+}
+
+.att-day-bar:hover {
+  background: var(--surface-hover);
+  border-color: var(--text-primary);
+}
+
+.att-day-bar__time {
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+  font-size: 0.72rem;
+}
+
+.att-day-empty {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.att-month-cell {
+  min-width: 68px;
+  padding: 6px 4px !important;
+}
+
+.att-shift-slot--compact {
+  min-width: 54px;
+  padding: 4px 6px;
+  align-items: center;
+}
+
+/* 9. KPI 100%-Locked Allocation Bar & Leaderboard Dashboard (/hrm/kpi) */
+.kpi-alloc-card {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 16px 18px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 10px;
+  background: var(--bg-surface-elevated);
+}
+
+.kpi-alloc-card__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.kpi-alloc-bar {
+  display: flex;
+  width: 100%;
+  height: 12px;
+  border-radius: 999px;
+  overflow: hidden;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-surface);
+}
+
+.kpi-alloc-seg {
+  height: 100%;
+  transition: width 180ms ease;
+}
+
+.kpi-alloc-seg--vote {
+  background: var(--text-primary);
+}
+
+.kpi-alloc-seg--att {
+  background: var(--text-secondary);
+}
+
+.kpi-alloc-seg--work {
+  background: var(--text-muted);
+}
+
+.kpi-alloc-legend {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+@media (max-width: 768px) {
+  .kpi-alloc-legend {
+    grid-template-columns: 1fr;
+  }
+}
+
+.kpi-alloc-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 12px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 8px;
+  background: var(--bg-canvas);
+}
+
+.kpi-alloc-field__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.78rem;
+  color: var(--text-secondary);
+}
+
+.kpi-alloc-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  display: inline-block;
+  margin-right: 6px;
+}
+
+.kpi-alloc-input {
+  width: 64px;
+  height: 28px;
+  text-align: right;
+  padding: 0 8px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 6px;
+  background: var(--bg-surface-elevated);
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  font-size: 0.8125rem;
+}
+
+.kpi-dash-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  margin-bottom: 14px;
+}
+
+@media (max-width: 960px) {
+  .kpi-dash-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.kpi-rank-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.kpi-rank-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 8px;
+  background: var(--bg-canvas);
+}
+
+.kpi-rank-num {
+  width: 24px;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  flex-shrink: 0;
+}
+
+.kpi-dept-row {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 12px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 8px;
+  background: var(--bg-canvas);
+}
+
+.kpi-dept-row__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.8125rem;
+}
+
+.kpi-dept-bar {
+  width: 100%;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--border-subtle);
+  overflow: hidden;
+}
+
+.kpi-dept-bar__fill {
+  height: 100%;
+  border-radius: 999px;
+  background: var(--text-primary);
+}
+
+/* 10. Company & Personal Monthly Calendar Grid (/core/calendar & /hrm/calendar) */
+.cal-grid-wrap {
+  border: 1px solid var(--border-subtle);
+  border-radius: 10px;
+  background: var(--bg-surface-elevated);
+  overflow: hidden;
+}
+
+.cal-weekdays {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  border-bottom: 1px solid var(--border-subtle);
+  background: var(--bg-surface);
+}
+
+.cal-weekday {
+  padding: 8px 10px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+  text-align: center;
+}
+
+.cal-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+
+.cal-day {
+  min-height: 98px;
+  padding: 8px;
+  border-right: 1px solid var(--border-subtle);
+  border-bottom: 1px solid var(--border-subtle);
+  background: var(--bg-surface-elevated);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.cal-day:nth-child(7n) {
+  border-right: 0;
+}
+
+.cal-day.is-other-month {
+  background: var(--bg-canvas);
+  color: var(--text-muted);
+}
+
+.cal-day.is-today {
+  background: var(--surface-hover);
+}
+
+.cal-day__num {
+  font-size: 0.75rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-secondary);
+}
+
+.cal-day.is-today .cal-day__num {
+  color: var(--text-primary);
+}
+
+.cal-event-item {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  width: 100%;
+  text-align: left;
+  padding: 3px 6px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 5px;
+  background: var(--bg-canvas);
+  color: var(--text-primary);
+  font-size: 0.7rem;
+  cursor: pointer;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.cal-event-item:hover {
+  border-color: var(--border-strong);
+  background: var(--surface-hover);
+}
+
+.cal-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  flex-shrink: 0;
+}
+
+.cal-dot--holiday {
+  background: var(--status-danger);
+}
+
+.cal-dot--company {
+  background: var(--status-info);
+}
+
+.cal-dot--personal {
+  background: var(--text-primary);
+}
+
+.cal-picker-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+}
+
+.cal-picker-day {
+  height: 36px;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--text-primary);
+  font-family: inherit;
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+
+.cal-picker-day:hover {
+  background: var(--surface-hover);
+  border-color: var(--border-subtle);
+}
+
+.cal-picker-day.is-other {
+  color: var(--text-muted);
+}
+
+.cal-picker-day.is-selected {
+  background: var(--text-primary);
+  color: var(--bg-surface-elevated);
+  font-weight: 600;
+}
+
+.cal-date-trigger {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  height: 38px;
+  padding: 0 12px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 9px;
+  background: var(--bg-canvas);
+  color: var(--text-primary);
+  font-family: inherit;
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+
+.cal-date-trigger:disabled {
+  opacity: 0.7;
+  cursor: default;
+}

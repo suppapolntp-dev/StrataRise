@@ -1,0 +1,387 @@
+/* Shared styles for Core Leaves panel (adapted from HrmSaas portal/leaves UI) */
+
+.lv-sections,
+.lv-main-col,
+.lv-side-col {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+/* Row 1: Scalable Horizontal Scroll Balance Strip */
+.lv-balance-strip {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: var(--space-4);
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  overflow-x: auto;
+  padding: 2px 2px var(--space-2);
+  scroll-snap-type: x mandatory;
+}
+
+.lv-balance-card {
+  flex: 1 0 232px;
+  min-width: 232px;
+  scroll-snap-align: start;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: 18px 20px;
+  background-color: var(--bg-surface-elevated);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  transition: transform var(--transition-fast), border-color var(--transition-fast);
+}
+
+.lv-balance-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--border-strong);
+}
+
+.lv-balance-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.lv-balance-name {
+  margin: 0;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.lv-balance-code {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+
+.lv-balance-hero {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+}
+
+.lv-balance-days {
+  font-size: 1.75rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: var(--text-primary);
+  line-height: 1.1;
+}
+
+.lv-balance-unit,
+.lv-balance-meta {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+
+.lv-balance-meta {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.lv-progress-track {
+  width: 100%;
+  height: 4px;
+  border-radius: 9999px;
+  background-color: var(--surface-hover);
+  overflow: hidden;
+}
+
+.lv-progress-fill {
+  height: 100%;
+  border-radius: 9999px;
+  transition: width 240ms ease;
+}
+
+.lv-bar-1 { background-color: var(--text-primary); }
+.lv-bar-2 { background-color: var(--status-info); }
+.lv-bar-3 { background-color: var(--status-warning); }
+.lv-bar-4 { background-color: var(--status-success); }
+
+/* Row 2: Main 2-Column Layout */
+.lv-main-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 340px;
+  gap: var(--space-6);
+  align-items: start;
+}
+
+.lv-toolbar-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+}
+
+.lv-section-title {
+  margin: 0;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.lv-section-sub {
+  margin: 2px 0 0;
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+
+.lv-view-switch {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-subtle);
+  background-color: var(--bg-surface);
+  gap: 2px;
+}
+
+.lv-view-btn {
+  border: 0;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 0.75rem;
+  font-weight: 500;
+  padding: 6px 12px;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: background-color var(--transition-fast), color var(--transition-fast);
+}
+
+.lv-view-btn.is-active {
+  background-color: var(--bg-surface-elevated);
+  color: var(--text-primary);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+}
+
+.lv-filter-bar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+
+/* M01 Request Card Grid */
+.lv-card-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(248px, 1fr));
+  gap: var(--space-4);
+}
+
+.lv-req-card {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  background-color: var(--bg-surface-elevated);
+  overflow: hidden;
+  transition: transform var(--transition-fast), border-color var(--transition-fast);
+}
+
+.lv-req-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--border-strong);
+}
+
+.lv-req-stage {
+  height: 92px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: var(--bg-surface);
+  color: var(--text-muted);
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.lv-req-silhouette {
+  width: 64px;
+  height: 64px;
+}
+
+.lv-req-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  flex: 1;
+}
+
+.lv-req-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.lv-req-code {
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--text-secondary);
+}
+
+.lv-req-title {
+  margin: 0;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  line-height: 1.35;
+}
+
+.lv-req-sub {
+  margin: 2px 0 0;
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+
+.lv-req-reason {
+  margin: 0;
+  font-size: 0.8125rem;
+  color: var(--text-secondary);
+  line-height: 1.45;
+}
+
+.lv-req-actions {
+  margin-top: auto;
+  padding-top: var(--space-2);
+}
+
+.lv-cta-full {
+  width: 100%;
+  justify-content: center;
+}
+
+/* Right Side Cards */
+.lv-side-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: 20px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  background-color: var(--bg-surface-elevated);
+}
+
+.lv-pulse-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  background-color: var(--bg-surface);
+}
+
+.lv-facts {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.lv-fact-row {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.8125rem;
+}
+
+.lv-fact-row dt { color: var(--text-muted); }
+.lv-fact-row dd {
+  margin: 0;
+  color: var(--text-primary);
+  font-weight: 500;
+}
+
+.lv-side-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.lv-holiday-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3) 0;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.lv-holiday-item:last-child {
+  border-bottom: 0;
+  padding-bottom: 0;
+}
+
+.lv-date-box {
+  width: 44px;
+  height: 44px;
+  border-radius: var(--radius-md);
+  background-color: var(--bg-surface);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.lv-date-month {
+  font-size: 0.625rem;
+  color: var(--text-muted);
+  line-height: 1;
+}
+
+.lv-date-day {
+  font-size: 0.875rem;
+  color: var(--text-primary);
+  line-height: 1.2;
+}
+
+.lv-member-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  flex: 1;
+}
+
+.lv-member-info strong {
+  font-size: 0.8125rem;
+  color: var(--text-primary);
+}
+
+.lv-member-info span {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+
+.lv-empty-inline {
+  margin: 0;
+  font-size: 0.8125rem;
+  color: var(--text-muted);
+}
+
+.lv-feedback {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  background-color: var(--bg-surface);
+}
+
+@media (max-width: 1120px) {
+  .lv-main-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

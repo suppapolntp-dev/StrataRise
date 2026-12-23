@@ -327,4 +327,122 @@ public sealed class HrmController : ControllerBase
     [RequirePermission("hrm.employees.manage")]
     public Task<HrmComplianceRecordViewModel> UpdateComplianceStatus(Guid recordId, [FromBody] UpdateHrmComplianceStatusRequest request, CancellationToken ct)
         => _hrmService.UpdateComplianceStatusAsync(recordId, request.Status, ct);
+
+    // Phase 1: KPI Evaluation Cycles & Criteria
+    [HttpGet("kpi/cycles")]
+    [RequirePermission("hrm.employees.manage")]
+    public Task<IReadOnlyList<HrmKpiCycleViewModel>> GetKpiCycles(CancellationToken ct)
+        => _hrmService.GetKpiCyclesAsync(ct);
+
+    [HttpPost("kpi/cycles")]
+    [RequirePermission("hrm.employees.manage")]
+    public Task<HrmKpiCycleViewModel> CreateKpiCycle([FromBody] CreateHrmKpiCycleRequest request, CancellationToken ct)
+        => _hrmService.CreateKpiCycleAsync(request, ct);
+
+    [HttpPut("kpi/cycles/{cycleId:guid}")]
+    [RequirePermission("hrm.employees.manage")]
+    public Task<HrmKpiCycleViewModel> UpdateKpiCycle(Guid cycleId, [FromBody] UpdateHrmKpiCycleRequest request, CancellationToken ct)
+        => _hrmService.UpdateKpiCycleAsync(cycleId, request, ct);
+
+    [HttpDelete("kpi/cycles/{cycleId:guid}")]
+    [RequirePermission("hrm.employees.manage")]
+    public async Task<IActionResult> DeleteKpiCycle(Guid cycleId, CancellationToken ct)
+    {
+        await _hrmService.DeleteKpiCycleAsync(cycleId, ct);
+        return NoContent();
+    }
+
+    [HttpGet("kpi/cycles/{cycleId:guid}/criteria")]
+    [RequirePermission("hrm.employees.manage")]
+    public Task<IReadOnlyList<HrmKpiCriterionViewModel>> GetKpiCriteria(Guid cycleId, CancellationToken ct)
+        => _hrmService.GetKpiCriteriaAsync(cycleId, ct);
+
+    [HttpPost("kpi/cycles/{cycleId:guid}/criteria")]
+    [RequirePermission("hrm.employees.manage")]
+    public Task<HrmKpiCriterionViewModel> CreateKpiCriterion(Guid cycleId, [FromBody] CreateHrmKpiCriterionRequest request, CancellationToken ct)
+        => _hrmService.CreateKpiCriterionAsync(cycleId, request, ct);
+
+    [HttpPut("kpi/criteria/{criterionId:guid}")]
+    [RequirePermission("hrm.employees.manage")]
+    public Task<HrmKpiCriterionViewModel> UpdateKpiCriterion(Guid criterionId, [FromBody] UpdateHrmKpiCriterionRequest request, CancellationToken ct)
+        => _hrmService.UpdateKpiCriterionAsync(criterionId, request, ct);
+
+    [HttpDelete("kpi/criteria/{criterionId:guid}")]
+    [RequirePermission("hrm.employees.manage")]
+    public async Task<IActionResult> DeleteKpiCriterion(Guid criterionId, CancellationToken ct)
+    {
+        await _hrmService.DeleteKpiCriterionAsync(criterionId, ct);
+        return NoContent();
+    }
+
+    [HttpGet("kpi/cycles/{cycleId:guid}/submissions")]
+    [RequirePermission("hrm.employees.manage")]
+    public Task<IReadOnlyList<HrmKpiSubmissionViewModel>> GetKpiSubmissions(Guid cycleId, CancellationToken ct)
+        => _hrmService.GetKpiSubmissionsAsync(cycleId, ct);
+
+    // Phase 1: Company Calendar & Personal Schedule (HR View)
+    [HttpGet("calendar-events")]
+    [RequirePermission("hrm.attendance.manage")]
+    public Task<IReadOnlyList<HrmCalendarEventViewModel>> GetCalendarEvents(
+        [FromQuery] DateOnly? from,
+        [FromQuery] DateOnly? to,
+        [FromQuery] string? scope,
+        CancellationToken ct)
+        => _hrmService.GetCalendarEventsForHrmAsync(from, to, scope, ct);
+
+    [HttpPost("calendar-events")]
+    [RequirePermission("hrm.attendance.manage")]
+    public Task<HrmCalendarEventViewModel> CreateCompanyCalendarEvent(
+        [FromBody] CreateCompanyCalendarEventRequest request,
+        CancellationToken ct)
+    {
+        Guid? userId = Guid.TryParse(User.FindFirst("sub")?.Value, out var parsed) ? parsed : null;
+        var ownerName = User.Identity?.Name ?? User.FindFirst("name")?.Value ?? "HR Admin";
+        return _hrmService.CreateCompanyCalendarEventAsync(request, userId, ownerName, ct);
+    }
+
+    [HttpPut("calendar-events/{eventId:guid}")]
+    [RequirePermission("hrm.attendance.manage")]
+    public Task<HrmCalendarEventViewModel> UpdateCompanyCalendarEvent(
+        Guid eventId,
+        [FromBody] UpdateCalendarEventRequest request,
+        CancellationToken ct)
+        => _hrmService.UpdateCompanyCalendarEventAsync(eventId, request, ct);
+
+    [HttpDelete("calendar-events/{eventId:guid}")]
+    [RequirePermission("hrm.attendance.manage")]
+    public async Task<IActionResult> DeleteCompanyCalendarEvent(Guid eventId, CancellationToken ct)
+    {
+        await _hrmService.DeleteCompanyCalendarEventAsync(eventId, ct);
+        return NoContent();
+    }
+
+    // Company Benefits Catalog (Cards)
+    [HttpGet("benefits")]
+    [RequirePermission("hrm.employees.manage")]
+    public Task<IReadOnlyList<HrmBenefitItemViewModel>> GetBenefits(CancellationToken ct)
+        => _hrmService.GetBenefitItemsAsync(activeOnly: false, ct);
+
+    [HttpPost("benefits")]
+    [RequirePermission("hrm.employees.manage")]
+    public Task<HrmBenefitItemViewModel> CreateBenefit(
+        [FromBody] CreateHrmBenefitItemRequest request,
+        CancellationToken ct)
+        => _hrmService.CreateBenefitItemAsync(request, ct);
+
+    [HttpPut("benefits/{benefitId:guid}")]
+    [RequirePermission("hrm.employees.manage")]
+    public Task<HrmBenefitItemViewModel> UpdateBenefit(
+        Guid benefitId,
+        [FromBody] UpdateHrmBenefitItemRequest request,
+        CancellationToken ct)
+        => _hrmService.UpdateBenefitItemAsync(benefitId, request, ct);
+
+    [HttpDelete("benefits/{benefitId:guid}")]
+    [RequirePermission("hrm.employees.manage")]
+    public async Task<IActionResult> DeleteBenefit(Guid benefitId, CancellationToken ct)
+    {
+        await _hrmService.DeleteBenefitItemAsync(benefitId, ct);
+        return NoContent();
+    }
 }

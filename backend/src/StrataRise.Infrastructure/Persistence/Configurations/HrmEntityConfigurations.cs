@@ -210,3 +210,105 @@ internal sealed class HrmComplianceRecordConfiguration : IEntityTypeConfiguratio
         builder.HasIndex(x => new { x.TenantId, x.ReferenceCode }).HasDatabaseName("uq_hrm_compliance_ref").IsUnique();
     }
 }
+
+internal sealed class HrmKpiCycleConfiguration : IEntityTypeConfiguration<HrmKpiCycle>
+{
+    public void Configure(EntityTypeBuilder<HrmKpiCycle> builder)
+    {
+        builder.ToTable("hrm_kpi_cycles");
+        builder.ConfigureTenantScopedColumns();
+        builder.Property(x => x.CycleCode).HasColumnName("cycle_code").HasMaxLength(40).IsRequired();
+        builder.Property(x => x.Title).HasColumnName("title").HasMaxLength(200).IsRequired();
+        builder.Property(x => x.Description).HasColumnName("description").HasMaxLength(600).IsRequired();
+        builder.Property(x => x.StartDate).HasColumnName("start_date").IsRequired();
+        builder.Property(x => x.EndDate).HasColumnName("end_date").IsRequired();
+        builder.Property(x => x.Status).HasColumnName("status").HasMaxLength(30).IsRequired();
+        builder.Property(x => x.EvaluationMode).HasColumnName("evaluation_mode").HasMaxLength(30).IsRequired();
+        builder.Property(x => x.TargetDepartment).HasColumnName("target_department").HasMaxLength(120).IsRequired();
+        builder.HasOne<Tenant>().WithMany().HasForeignKey(x => x.TenantId).OnDelete(DeleteBehavior.Cascade);
+        builder.HasIndex(x => new { x.TenantId, x.CycleCode }).HasDatabaseName("uq_hrm_kpi_cycle_code").IsUnique();
+        builder.HasIndex(x => new { x.TenantId, x.Status, x.StartDate, x.EndDate }).HasDatabaseName("ix_hrm_kpi_cycles_window");
+    }
+}
+
+internal sealed class HrmKpiCriterionConfiguration : IEntityTypeConfiguration<HrmKpiCriterion>
+{
+    public void Configure(EntityTypeBuilder<HrmKpiCriterion> builder)
+    {
+        builder.ToTable("hrm_kpi_criteria");
+        builder.ConfigureTenantScopedColumns();
+        builder.Property(x => x.CycleId).HasColumnName("cycle_id").IsRequired();
+        builder.Property(x => x.Title).HasColumnName("title").HasMaxLength(200).IsRequired();
+        builder.Property(x => x.Description).HasColumnName("description").HasMaxLength(600).IsRequired();
+        builder.Property(x => x.WeightPercent).HasColumnName("weight_percent").HasPrecision(5, 2).IsRequired();
+        builder.Property(x => x.MaxScore).HasColumnName("max_score").HasPrecision(5, 2).IsRequired();
+        builder.Property(x => x.SortOrder).HasColumnName("sort_order").IsRequired();
+        builder.HasOne<Tenant>().WithMany().HasForeignKey(x => x.TenantId).OnDelete(DeleteBehavior.Cascade);
+        builder.HasOne<HrmKpiCycle>().WithMany().HasForeignKey(x => x.CycleId).OnDelete(DeleteBehavior.Cascade);
+        builder.HasIndex(x => new { x.TenantId, x.CycleId, x.SortOrder }).HasDatabaseName("ix_hrm_kpi_criteria_cycle");
+    }
+}
+
+internal sealed class HrmKpiSubmissionConfiguration : IEntityTypeConfiguration<HrmKpiSubmission>
+{
+    public void Configure(EntityTypeBuilder<HrmKpiSubmission> builder)
+    {
+        builder.ToTable("hrm_kpi_submissions");
+        builder.ConfigureTenantScopedColumns();
+        builder.Property(x => x.CycleId).HasColumnName("cycle_id").IsRequired();
+        builder.Property(x => x.CriterionId).HasColumnName("criterion_id").IsRequired();
+        builder.Property(x => x.EvaluatorUserId).HasColumnName("evaluator_user_id");
+        builder.Property(x => x.EvaluatorName).HasColumnName("evaluator_name").HasMaxLength(160).IsRequired();
+        builder.Property(x => x.EvaluateeEmployeeId).HasColumnName("evaluatee_employee_id");
+        builder.Property(x => x.EvaluateeName).HasColumnName("evaluatee_name").HasMaxLength(160).IsRequired();
+        builder.Property(x => x.RelationType).HasColumnName("relation_type").HasMaxLength(20).IsRequired();
+        builder.Property(x => x.Score).HasColumnName("score").HasPrecision(5, 2).IsRequired();
+        builder.Property(x => x.Comment).HasColumnName("comment").HasMaxLength(600).IsRequired();
+        builder.Property(x => x.SubmittedAt).HasColumnName("submitted_at").IsRequired();
+        builder.HasOne<Tenant>().WithMany().HasForeignKey(x => x.TenantId).OnDelete(DeleteBehavior.Cascade);
+        builder.HasOne<HrmKpiCycle>().WithMany().HasForeignKey(x => x.CycleId).OnDelete(DeleteBehavior.Cascade);
+        builder.HasOne<HrmKpiCriterion>().WithMany().HasForeignKey(x => x.CriterionId).OnDelete(DeleteBehavior.Cascade);
+        builder.HasIndex(x => new { x.TenantId, x.CycleId, x.CriterionId }).HasDatabaseName("ix_hrm_kpi_submissions_cycle");
+    }
+}
+
+internal sealed class HrmCalendarEventConfiguration : IEntityTypeConfiguration<HrmCalendarEvent>
+{
+    public void Configure(EntityTypeBuilder<HrmCalendarEvent> builder)
+    {
+        builder.ToTable("hrm_calendar_events");
+        builder.ConfigureTenantScopedColumns();
+        builder.Property(x => x.EventCode).HasColumnName("event_code").HasMaxLength(40);
+        builder.Property(x => x.Title).HasColumnName("title").HasMaxLength(200).IsRequired();
+        builder.Property(x => x.EventType).HasColumnName("event_type").HasMaxLength(30).IsRequired();
+        builder.Property(x => x.Scope).HasColumnName("scope").HasMaxLength(20).IsRequired();
+        builder.Property(x => x.Visibility).HasColumnName("visibility").HasMaxLength(20).IsRequired();
+        builder.Property(x => x.OwnerUserId).HasColumnName("owner_user_id");
+        builder.Property(x => x.OwnerName).HasColumnName("owner_name").HasMaxLength(160).IsRequired();
+        builder.Property(x => x.DepartmentName).HasColumnName("department_name").HasMaxLength(120).IsRequired();
+        builder.Property(x => x.StartDate).HasColumnName("start_date").IsRequired();
+        builder.Property(x => x.EndDate).HasColumnName("end_date").IsRequired();
+        builder.Property(x => x.IsAllDay).HasColumnName("is_all_day").HasDefaultValue(true).IsRequired();
+        builder.Property(x => x.Notes).HasColumnName("notes").HasMaxLength(600).IsRequired();
+        builder.HasOne<Tenant>().WithMany().HasForeignKey(x => x.TenantId).OnDelete(DeleteBehavior.Cascade);
+        builder.HasIndex(x => new { x.TenantId, x.Scope, x.StartDate, x.EndDate }).HasDatabaseName("ix_hrm_calendar_events_range");
+    }
+}
+
+internal sealed class HrmBenefitItemConfiguration : IEntityTypeConfiguration<HrmBenefitItem>
+{
+    public void Configure(EntityTypeBuilder<HrmBenefitItem> builder)
+    {
+        builder.ToTable("hrm_benefit_items");
+        builder.ConfigureTenantScopedColumns();
+        builder.Property(x => x.BenefitCode).HasColumnName("benefit_code").HasMaxLength(40).IsRequired();
+        builder.Property(x => x.Title).HasColumnName("title").HasMaxLength(160).IsRequired();
+        builder.Property(x => x.Category).HasColumnName("category").HasMaxLength(40).IsRequired();
+        builder.Property(x => x.AmountText).HasColumnName("amount_text").HasMaxLength(120).IsRequired();
+        builder.Property(x => x.EligibilityText).HasColumnName("eligibility_text").HasMaxLength(160).IsRequired();
+        builder.Property(x => x.Description).HasColumnName("description").HasMaxLength(600).IsRequired();
+        builder.Property(x => x.IsActive).HasColumnName("is_active").HasDefaultValue(true).IsRequired();
+        builder.HasOne<Tenant>().WithMany().HasForeignKey(x => x.TenantId).OnDelete(DeleteBehavior.Cascade);
+        builder.HasIndex(x => new { x.TenantId, x.BenefitCode }).HasDatabaseName("uq_hrm_benefit_code").IsUnique();
+    }
+}

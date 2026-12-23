@@ -156,6 +156,24 @@ public sealed class EmployeeProfile : TenantScopedEntity
         UpdatedAt = DateTimeOffset.UtcNow;
     }
 
+    public void AssignUserAndManager(Guid? userId, Guid? managerProfileId)
+    {
+        if (userId.HasValue)
+        {
+            UserId = userId;
+        }
+
+        ManagerProfileId = managerProfileId;
+        UpdatedAt = DateTimeOffset.UtcNow;
+    }
+
+    public void UpdateRolePlacement(string departmentName, string positionTitle)
+    {
+        DepartmentName = departmentName.Trim();
+        PositionTitle = positionTitle.Trim();
+        UpdatedAt = DateTimeOffset.UtcNow;
+    }
+
     public void UpdateDetails(
         string fullNameTh,
         string fullNameEn,

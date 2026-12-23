@@ -15,6 +15,7 @@ import { CoreApi } from '../../../api/core.api';
 import { SlideOverDrawerComponent } from '../../../component/drawer/slide-over-drawer.component';
 import { EmptyStateComponent } from '../../../component/empty-state/empty-state.component';
 import { KpiCardComponent } from '../../../component/kpi-card/kpi-card.component';
+import { ComboOption, SelectDropdownComponent } from '../../../component/select-dropdown/select-dropdown.component';
 import { StatusIndicatorComponent } from '../../../component/status-indicator/status-indicator.component';
 import { UnderlineTabItem, UnderlineTabsComponent } from '../../../component/underline-tabs/underline-tabs.component';
 import { LanguageService } from '../../../core/i18n/language.service';
@@ -23,7 +24,7 @@ import { ExpensesOverviewDto } from '../../../types/core/core.types';
 
 @Component({
   selector: 'app-core-expenses-page',
-  imports: [FormsModule, RouterLink, KpiCardComponent, UnderlineTabsComponent, StatusIndicatorComponent, EmptyStateComponent, SlideOverDrawerComponent],
+  imports: [FormsModule, RouterLink, KpiCardComponent, UnderlineTabsComponent, StatusIndicatorComponent, EmptyStateComponent, SlideOverDrawerComponent, SelectDropdownComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="sr-page">
@@ -134,13 +135,12 @@ import { ExpensesOverviewDto } from '../../../types/core/core.types';
           <div class="sr-form-grid-2">
             <div>
               <label class="sr-field-label">{{ isThai() ? 'หมวดหมู่' : 'Category' }}</label>
-              <select class="sr-field-select" [(ngModel)]="claimCategory" name="claimCategory">
-                <option value="MEDICAL">{{ isThai() ? 'ค่ารักษาพยาบาล' : 'Medical' }}</option>
-                <option value="TRAVEL">{{ isThai() ? 'ค่าเดินทาง' : 'Travel' }}</option>
-                <option value="MEAL">{{ isThai() ? 'ค่าอาหารรับรอง' : 'Meal' }}</option>
-                <option value="TRAINING">{{ isThai() ? 'ค่าอบรมพัฒนา' : 'Training' }}</option>
-                <option value="EQUIPMENT">{{ isThai() ? 'อุปกรณ์ทำงาน' : 'Equipment' }}</option>
-              </select>
+              <app-select-dropdown
+                [options]="categoryOptions()"
+                [value]="claimCategory"
+                (valueChange)="claimCategory = $event"
+                [ariaLabel]="isThai() ? 'หมวดหมู่' : 'Category'"
+              />
             </div>
             <div>
               <label class="sr-field-label">{{ isThai() ? 'วันที่ใบเสร็จ' : 'Expense date' }}</label>
@@ -191,6 +191,14 @@ export class CoreExpensesPageComponent implements OnInit {
   protected readonly languageService = inject(LanguageService);
 
   protected readonly isThai = computed(() => this.languageService.language() === 'th');
+
+  protected readonly categoryOptions = computed<ComboOption[]>(() => [
+    { value: 'MEDICAL', label: this.isThai() ? 'ค่ารักษาพยาบาล' : 'Medical' },
+    { value: 'TRAVEL', label: this.isThai() ? 'ค่าเดินทาง' : 'Travel' },
+    { value: 'MEAL', label: this.isThai() ? 'ค่าอาหารรับรอง' : 'Meal' },
+    { value: 'TRAINING', label: this.isThai() ? 'ค่าอบรมพัฒนา' : 'Training' },
+    { value: 'EQUIPMENT', label: this.isThai() ? 'อุปกรณ์ทำงาน' : 'Equipment' },
+  ]);
   protected readonly overview = signal<ExpensesOverviewDto | null>(null);
   protected readonly statusFilter = signal('ALL');
   protected readonly isLoading = signal(false);

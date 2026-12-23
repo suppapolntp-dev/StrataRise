@@ -745,4 +745,583 @@ public sealed class HrmRepository : IHrmRepository
         entity.SoftDelete();
         await _dbContext.SaveChangesAsync(ct);
     }
+
+    // Phase 1: KPI Evaluation Cycles & Criteria
+    public async Task<IReadOnlyList<HrmKpiCycleViewModel>> GetKpiCyclesAsync(DateOnly today, CancellationToken ct)
+    {
+        var cycles = await _dbContext.HrmKpiCycles
+            .AsNoTracking()
+            .OrderByDescending(c => c.StartDate)
+            .ToListAsync(ct);
+
+        var criteria = await _dbContext.HrmKpiCriteria
+            .AsNoTracking()
+            .Select(x => new { x.CycleId, x.WeightPercent })
+            .ToListAsync(ct);
+
+        var submissionCounts = await _dbContext.HrmKpiSubmissions
+            .AsNoTracking()
+            .GroupBy(x => x.CycleId)
+            .Select(g => new { CycleId = g.Key, Count = g.Count() })
+            .ToDictionaryAsync(x => x.CycleId, x => x.Count, ct);
+
+        return cycles.Select(c =>
+        {
+            var cycleCriteria = criteria.Where(x => x.CycleId == c.Id).ToList();
+            return new HrmKpiCycleViewModel(
+                c.Id,
+                c.CycleCode,
+                c.Title,
+                c.Description,
+                c.StartDate,
+                c.EndDate,
+                c.Status,
+                c.EvaluationMode,
+                c.TargetDepartment,
+                c.IsWindowOpen(today),
+                cycleCriteria.Count,
+                cycleCriteria.Sum(x => x.WeightPercent),
+                submissionCounts.GetValueOrDefault(c.Id, 0));
+        }).ToList();
+    }
+
+    public async Task<HrmKpiCycleViewModel> CreateKpiCycleAsync(CreateHrmKpiCycleRequest request, DateOnly today, CancellationToken ct)
+    {
+        var tenantId = await RequireTenantIdAsync(ct);
+        var entity = HrmKpiCycle.Create(
+            tenantId,
+            request.CycleCode,
+            request.Title,
+            request.Description,
+            request.StartDate,
+            request.EndDate,
+            request.Status,
+            request.EvaluationMode,
+            request.TargetDepartment);
+
+        _dbContext.HrmKpiCycles.Add(entity);
+        await _dbContext.SaveChangesAsync(ct);
+
+        return new HrmKpiCycleViewModel(
+            entity.Id, entity.CycleCode, entity.Title, entity.Description,
+            entity.StartDate, entity.EndDate, entity.Status, entity.EvaluationMode,
+            entity.TargetDepartment, entity.IsWindowOpen(today), 0, 0m, 0);
+    }
+
+    public async Task<HrmKpiCycleViewModel> UpdateKpiCycleAsync(Guid cycleId, UpdateHrmKpiCycleRequest request, DateOnly today, CancellationToken ct)
+    {
+        var entity = await _dbContext.HrmKpiCycles.FirstOrDefaultAsync(x => x.Id == cycleId, ct)
+            ?? throw new DomainException("KPI cycle not found.");
+
+        if (string.Equals(request.Status?.Trim(), HrmKpiCycleStatuses.Open, StringComparison.OrdinalIgnoreCase))
+        {
+            var totalWeight = await _dbContext.HrmKpiCriteria
+                .AsNoTracking()
+                .Where(x => x.CycleId == cycleId)
+                .SumAsync(x => x.WeightPercent, ct);
+            if (totalWeight != 100m)
+            {
+                throw new DomainException($"Cannot open KPI cycle until total criterion weight equals 100% (currently {totalWeight:0.##}%).");
+            }
+        }
+
+        entity.Update(
+            request.Title, request.Description, request.StartDate, request.EndDate,
+            request.Status ?? entity.Status, request.EvaluationMode, request.TargetDepartment);
+        await _dbContext.SaveChangesAsync(ct);
+
+        var criteriaWeights = await _dbContext.HrmKpiCriteria
+            .AsNoTracking()
+            .Where(x => x.CycleId == cycleId)
+            .Select(x => x.WeightPercent)
+            .ToListAsync(ct);
+        var submissionCount = await _dbContext.HrmKpiSubmissions
+            .AsNoTracking()
+            .CountAsync(x => x.CycleId == cycleId, ct);
+
+        return new HrmKpiCycleViewModel(
+            entity.Id, entity.CycleCode, entity.Title, entity.Description,
+            entity.StartDate, entity.EndDate, entity.Status, entity.EvaluationMode,
+            entity.TargetDepartment, entity.IsWindowOpen(today),
+            criteriaWeights.Count, criteriaWeights.Sum(), submissionCount);
+    }
+
+    public async Task DeleteKpiCycleAsync(Guid cycleId, CancellationToken ct)
+    {
+        var entity = await _dbContext.HrmKpiCycles.FirstOrDefaultAsync(x => x.Id == cycleId, ct)
+            ?? throw new DomainException("KPI cycle not found.");
+        entity.SoftDelete();
+        await _dbContext.SaveChangesAsync(ct);
+    }
+
+    public async Task<IReadOnlyList<HrmKpiCriterionViewModel>> GetKpiCriteriaAsync(Guid cycleId, CancellationToken ct)
+    {
+        return await _dbContext.HrmKpiCriteria
+            .AsNoTracking()
+            .Where(x => x.CycleId == cycleId)
+            .OrderBy(x => x.SortOrder)
+            .ThenBy(x => x.CreatedAt)
+            .Select(x => new HrmKpiCriterionViewModel(
+                x.Id, x.CycleId, x.Title, x.Description, x.WeightPercent, x.MaxScore, x.SortOrder))
+            .ToListAsync(ct);
+    }
+
+    public async Task<HrmKpiCriterionViewModel> CreateKpiCriterionAsync(Guid cycleId, CreateHrmKpiCriterionRequest request, CancellationToken ct)
+    {
+        var tenantId = await RequireTenantIdAsync(ct);
+        var cycleExists = await _dbContext.HrmKpiCycles.AnyAsync(x => x.Id == cycleId, ct);
+        if (!cycleExists)
+        {
+            throw new DomainException("KPI cycle not found.");
+        }
+
+        var currentWeight = await _dbContext.HrmKpiCriteria
+            .AsNoTracking()
+            .Where(x => x.CycleId == cycleId)
+            .SumAsync(x => x.WeightPercent, ct);
+
+        if (currentWeight + request.WeightPercent > 100m)
+        {
+            throw new DomainException($"Total criterion weight cannot exceed 100% (remaining {Math.Max(0m, 100m - currentWeight):0.##}%).");
+        }
+
+        var entity = HrmKpiCriterion.Create(
+            tenantId, cycleId, request.Title, request.Description,
+            request.WeightPercent, request.MaxScore, request.SortOrder);
+        _dbContext.HrmKpiCriteria.Add(entity);
+        await _dbContext.SaveChangesAsync(ct);
+
+        return new HrmKpiCriterionViewModel(
+            entity.Id, entity.CycleId, entity.Title, entity.Description,
+            entity.WeightPercent, entity.MaxScore, entity.SortOrder);
+    }
+
+    public async Task<HrmKpiCriterionViewModel> UpdateKpiCriterionAsync(Guid criterionId, UpdateHrmKpiCriterionRequest request, CancellationToken ct)
+    {
+        var entity = await _dbContext.HrmKpiCriteria.FirstOrDefaultAsync(x => x.Id == criterionId, ct)
+            ?? throw new DomainException("KPI criterion not found.");
+
+        var otherWeight = await _dbContext.HrmKpiCriteria
+            .AsNoTracking()
+            .Where(x => x.CycleId == entity.CycleId && x.Id != criterionId)
+            .SumAsync(x => x.WeightPercent, ct);
+
+        if (otherWeight + request.WeightPercent > 100m)
+        {
+            throw new DomainException($"Total criterion weight cannot exceed 100% (remaining {Math.Max(0m, 100m - otherWeight):0.##}%).");
+        }
+
+        entity.Update(request.Title, request.Description, request.WeightPercent, request.MaxScore, request.SortOrder);
+        await _dbContext.SaveChangesAsync(ct);
+
+        return new HrmKpiCriterionViewModel(
+            entity.Id, entity.CycleId, entity.Title, entity.Description,
+            entity.WeightPercent, entity.MaxScore, entity.SortOrder);
+    }
+
+    public async Task DeleteKpiCriterionAsync(Guid criterionId, CancellationToken ct)
+    {
+        var entity = await _dbContext.HrmKpiCriteria.FirstOrDefaultAsync(x => x.Id == criterionId, ct)
+            ?? throw new DomainException("KPI criterion not found.");
+        entity.SoftDelete();
+        await _dbContext.SaveChangesAsync(ct);
+    }
+
+    public async Task<IReadOnlyList<HrmKpiSubmissionViewModel>> GetKpiSubmissionsAsync(Guid cycleId, CancellationToken ct)
+    {
+        var criteriaMap = await _dbContext.HrmKpiCriteria
+            .AsNoTracking()
+            .Where(x => x.CycleId == cycleId)
+            .ToDictionaryAsync(x => x.Id, ct);
+
+        var items = await _dbContext.HrmKpiSubmissions
+            .AsNoTracking()
+            .Where(x => x.CycleId == cycleId)
+            .OrderByDescending(x => x.SubmittedAt)
+            .ToListAsync(ct);
+
+        return items.Select(s =>
+        {
+            criteriaMap.TryGetValue(s.CriterionId, out var c);
+            return new HrmKpiSubmissionViewModel(
+                s.Id, s.CycleId, s.CriterionId, c?.Title ?? "-",
+                s.EvaluatorUserId, s.EvaluatorName, s.EvaluateeEmployeeId, s.EvaluateeName,
+                s.RelationType, s.Score, c?.MaxScore ?? 5m, s.Comment, s.SubmittedAt);
+        }).ToList();
+    }
+
+    public async Task<CoreOpenWindowsViewModel> GetCoreOpenWindowsAsync(DateOnly today, CancellationToken ct)
+    {
+        var cycles = await _dbContext.HrmKpiCycles
+            .AsNoTracking()
+            .Where(c => c.Status == HrmKpiCycleStatuses.Open && c.StartDate <= today && c.EndDate >= today)
+            .OrderBy(c => c.EndDate)
+            .ToListAsync(ct);
+
+        HrmKpiCycleViewModel? activeCycle = null;
+        if (cycles.Count > 0)
+        {
+            var c = cycles[0];
+            var criteriaWeights = await _dbContext.HrmKpiCriteria
+                .AsNoTracking()
+                .Where(x => x.CycleId == c.Id)
+                .Select(x => x.WeightPercent)
+                .ToListAsync(ct);
+            var subCount = await _dbContext.HrmKpiSubmissions
+                .AsNoTracking()
+                .CountAsync(x => x.CycleId == c.Id, ct);
+
+            activeCycle = new HrmKpiCycleViewModel(
+                c.Id, c.CycleCode, c.Title, c.Description,
+                c.StartDate, c.EndDate, c.Status, c.EvaluationMode,
+                c.TargetDepartment, true, criteriaWeights.Count, criteriaWeights.Sum(), subCount);
+        }
+
+        var surveyOpen = await _dbContext.HrmEngagementSurveys
+            .AsNoTracking()
+            .AnyAsync(s => s.Status == "ACTIVE" || s.Status == "OPEN", ct);
+
+        return new CoreOpenWindowsViewModel(activeCycle is not null, activeCycle, surveyOpen);
+    }
+
+    public async Task<CoreActiveKpiViewModel> GetCoreActiveKpiAsync(Guid? userId, DateOnly today, CancellationToken ct)
+    {
+        var windows = await GetCoreOpenWindowsAsync(today, ct);
+        if (!windows.KpiWindowOpen || windows.ActiveKpiCycle is null)
+        {
+            return new CoreActiveKpiViewModel(false, null, [], []);
+        }
+
+        var cycleId = windows.ActiveKpiCycle.Id;
+        var criteria = await GetKpiCriteriaAsync(cycleId, ct);
+        var criteriaMap = criteria.ToDictionary(x => x.Id);
+
+        var mySubs = new List<HrmKpiSubmissionViewModel>();
+        if (userId.HasValue)
+        {
+            var rows = await _dbContext.HrmKpiSubmissions
+                .AsNoTracking()
+                .Where(s => s.CycleId == cycleId && s.EvaluatorUserId == userId.Value)
+                .OrderByDescending(s => s.SubmittedAt)
+                .ToListAsync(ct);
+
+            foreach (var s in rows)
+            {
+                criteriaMap.TryGetValue(s.CriterionId, out var c);
+                mySubs.Add(new HrmKpiSubmissionViewModel(
+                    s.Id, s.CycleId, s.CriterionId, c?.Title ?? "-",
+                    s.EvaluatorUserId, s.EvaluatorName, s.EvaluateeEmployeeId, s.EvaluateeName,
+                    s.RelationType, s.Score, c?.MaxScore ?? 5m, s.Comment, s.SubmittedAt));
+            }
+        }
+
+        return new CoreActiveKpiViewModel(true, windows.ActiveKpiCycle, criteria, mySubs);
+    }
+
+    public async Task<IReadOnlyList<HrmKpiSubmissionViewModel>> SubmitKpiScoresAsync(
+        Guid? evaluatorUserId,
+        string evaluatorName,
+        SubmitKpiScoresRequest request,
+        DateOnly today,
+        CancellationToken ct)
+    {
+        var tenantId = await RequireTenantIdAsync(ct);
+        var cycle = await _dbContext.HrmKpiCycles.FirstOrDefaultAsync(x => x.Id == request.CycleId, ct)
+            ?? throw new DomainException("KPI cycle not found.");
+
+        if (!cycle.IsWindowOpen(today))
+        {
+            throw new DomainException("This KPI evaluation cycle is currently closed.");
+        }
+
+        var criteria = await _dbContext.HrmKpiCriteria
+            .AsNoTracking()
+            .Where(x => x.CycleId == request.CycleId)
+            .ToDictionaryAsync(x => x.Id, ct);
+
+        var results = new List<HrmKpiSubmissionViewModel>();
+        var evaluateeName = string.IsNullOrWhiteSpace(request.EvaluateeName) ? evaluatorName : request.EvaluateeName.Trim();
+        var relation = string.IsNullOrWhiteSpace(request.RelationType) ? HrmKpiEvaluationModes.Self : request.RelationType.Trim().ToUpperInvariant();
+
+        foreach (var entry in request.Scores)
+        {
+            if (!criteria.TryGetValue(entry.CriterionId, out var criterion))
+            {
+                throw new DomainException("Invalid KPI criterion for this cycle.");
+            }
+
+            var existing = await _dbContext.HrmKpiSubmissions.FirstOrDefaultAsync(s =>
+                s.CycleId == request.CycleId
+                && s.CriterionId == entry.CriterionId
+                && s.EvaluatorUserId == evaluatorUserId
+                && s.EvaluateeEmployeeId == request.EvaluateeEmployeeId
+                && s.EvaluateeName == evaluateeName, ct);
+
+            if (existing is not null)
+            {
+                existing.UpdateScore(entry.Score, criterion.MaxScore, entry.Comment ?? "");
+                results.Add(new HrmKpiSubmissionViewModel(
+                    existing.Id, existing.CycleId, existing.CriterionId, criterion.Title,
+                    existing.EvaluatorUserId, existing.EvaluatorName, existing.EvaluateeEmployeeId, existing.EvaluateeName,
+                    existing.RelationType, existing.Score, criterion.MaxScore, existing.Comment, existing.SubmittedAt));
+            }
+            else
+            {
+                var created = HrmKpiSubmission.Create(
+                    tenantId, request.CycleId, entry.CriterionId,
+                    evaluatorUserId, evaluatorName,
+                    request.EvaluateeEmployeeId, evaluateeName,
+                    relation, entry.Score, criterion.MaxScore, entry.Comment ?? "");
+                _dbContext.HrmKpiSubmissions.Add(created);
+                results.Add(new HrmKpiSubmissionViewModel(
+                    created.Id, created.CycleId, created.CriterionId, criterion.Title,
+                    created.EvaluatorUserId, created.EvaluatorName, created.EvaluateeEmployeeId, created.EvaluateeName,
+                    created.RelationType, created.Score, criterion.MaxScore, created.Comment, created.SubmittedAt));
+            }
+        }
+
+        await _dbContext.SaveChangesAsync(ct);
+        return results;
+    }
+
+    // Phase 1: Company Calendar & Personal Schedule
+    public async Task<IReadOnlyList<HrmCalendarEventViewModel>> GetCalendarEventsForHrmAsync(DateOnly? from, DateOnly? to, string? scope, CancellationToken ct)
+    {
+        var query = _dbContext.HrmCalendarEvents
+            .AsNoTracking()
+            .Where(e => e.Scope == HrmCalendarScopes.Company || e.Visibility != HrmCalendarVisibilities.Private);
+
+        if (!string.IsNullOrWhiteSpace(scope))
+        {
+            var normalizedScope = scope.Trim().ToUpperInvariant();
+            query = query.Where(e => e.Scope == normalizedScope);
+        }
+
+        if (from.HasValue)
+        {
+            query = query.Where(e => e.EndDate >= from.Value);
+        }
+
+        if (to.HasValue)
+        {
+            query = query.Where(e => e.StartDate <= to.Value);
+        }
+
+        return await query
+            .OrderBy(e => e.StartDate)
+            .ThenBy(e => e.Title)
+            .Select(e => new HrmCalendarEventViewModel(
+                e.Id, e.EventCode, e.Title, e.EventType, e.Scope, e.Visibility,
+                e.OwnerUserId, e.OwnerName, e.DepartmentName, e.StartDate, e.EndDate, e.IsAllDay, e.Notes))
+            .ToListAsync(ct);
+    }
+
+    public async Task<HrmCalendarEventViewModel> CreateCompanyCalendarEventAsync(
+        CreateCompanyCalendarEventRequest request,
+        Guid? ownerUserId,
+        string ownerName,
+        CancellationToken ct)
+    {
+        var tenantId = await RequireTenantIdAsync(ct);
+        var entity = HrmCalendarEvent.Create(
+            tenantId, request.EventCode, request.Title, request.EventType,
+            HrmCalendarScopes.Company, HrmCalendarVisibilities.Public,
+            ownerUserId, ownerName, request.DepartmentName,
+            request.StartDate, request.EndDate, request.IsAllDay, request.Notes ?? "");
+
+        _dbContext.HrmCalendarEvents.Add(entity);
+        await _dbContext.SaveChangesAsync(ct);
+
+        return new HrmCalendarEventViewModel(
+            entity.Id, entity.EventCode, entity.Title, entity.EventType, entity.Scope, entity.Visibility,
+            entity.OwnerUserId, entity.OwnerName, entity.DepartmentName, entity.StartDate, entity.EndDate, entity.IsAllDay, entity.Notes);
+    }
+
+    public async Task<HrmCalendarEventViewModel> UpdateCompanyCalendarEventAsync(Guid eventId, UpdateCalendarEventRequest request, CancellationToken ct)
+    {
+        var entity = await _dbContext.HrmCalendarEvents.FirstOrDefaultAsync(x => x.Id == eventId, ct)
+            ?? throw new DomainException("Calendar event not found.");
+
+        if (entity.Scope != HrmCalendarScopes.Company)
+        {
+            throw new DomainException("HR can only edit company calendar events here.");
+        }
+
+        entity.Update(
+            request.Title, request.EventType, HrmCalendarVisibilities.Public,
+            request.DepartmentName, request.StartDate, request.EndDate, request.IsAllDay, request.Notes ?? "");
+        await _dbContext.SaveChangesAsync(ct);
+
+        return new HrmCalendarEventViewModel(
+            entity.Id, entity.EventCode, entity.Title, entity.EventType, entity.Scope, entity.Visibility,
+            entity.OwnerUserId, entity.OwnerName, entity.DepartmentName, entity.StartDate, entity.EndDate, entity.IsAllDay, entity.Notes);
+    }
+
+    public async Task DeleteCompanyCalendarEventAsync(Guid eventId, CancellationToken ct)
+    {
+        var entity = await _dbContext.HrmCalendarEvents.FirstOrDefaultAsync(x => x.Id == eventId, ct)
+            ?? throw new DomainException("Calendar event not found.");
+        if (entity.Scope != HrmCalendarScopes.Company)
+        {
+            throw new DomainException("HR can only delete company calendar events here.");
+        }
+
+        entity.SoftDelete();
+        await _dbContext.SaveChangesAsync(ct);
+    }
+
+    public async Task<IReadOnlyList<HrmCalendarEventViewModel>> GetCalendarEventsForCoreAsync(Guid? userId, DateOnly? from, DateOnly? to, CancellationToken ct)
+    {
+        var query = _dbContext.HrmCalendarEvents
+            .AsNoTracking()
+            .Where(e =>
+                e.Scope == HrmCalendarScopes.Company
+                || e.Visibility == HrmCalendarVisibilities.Team
+                || (userId.HasValue && e.OwnerUserId == userId.Value));
+
+        if (from.HasValue)
+        {
+            query = query.Where(e => e.EndDate >= from.Value);
+        }
+
+        if (to.HasValue)
+        {
+            query = query.Where(e => e.StartDate <= to.Value);
+        }
+
+        return await query
+            .OrderBy(e => e.StartDate)
+            .ThenBy(e => e.Scope)
+            .Select(e => new HrmCalendarEventViewModel(
+                e.Id, e.EventCode, e.Title, e.EventType, e.Scope, e.Visibility,
+                e.OwnerUserId, e.OwnerName, e.DepartmentName, e.StartDate, e.EndDate, e.IsAllDay, e.Notes))
+            .ToListAsync(ct);
+    }
+
+    public async Task<HrmCalendarEventViewModel> CreatePersonalCalendarEventAsync(
+        CreatePersonalCalendarEventRequest request,
+        Guid? userId,
+        string ownerName,
+        CancellationToken ct)
+    {
+        var tenantId = await RequireTenantIdAsync(ct);
+        var entity = HrmCalendarEvent.Create(
+            tenantId, null, request.Title, HrmCalendarEventTypes.Personal,
+            HrmCalendarScopes.Personal, request.Visibility,
+            userId, ownerName, "ALL",
+            request.StartDate, request.EndDate, request.IsAllDay, request.Notes ?? "");
+
+        _dbContext.HrmCalendarEvents.Add(entity);
+        await _dbContext.SaveChangesAsync(ct);
+
+        return new HrmCalendarEventViewModel(
+            entity.Id, entity.EventCode, entity.Title, entity.EventType, entity.Scope, entity.Visibility,
+            entity.OwnerUserId, entity.OwnerName, entity.DepartmentName, entity.StartDate, entity.EndDate, entity.IsAllDay, entity.Notes);
+    }
+
+    public async Task<HrmCalendarEventViewModel> UpdatePersonalCalendarEventAsync(
+        Guid eventId,
+        Guid? userId,
+        CreatePersonalCalendarEventRequest request,
+        CancellationToken ct)
+    {
+        var entity = await _dbContext.HrmCalendarEvents.FirstOrDefaultAsync(x => x.Id == eventId, ct)
+            ?? throw new DomainException("Calendar event not found.");
+
+        if (entity.Scope != HrmCalendarScopes.Personal || !userId.HasValue || entity.OwnerUserId != userId.Value)
+        {
+            throw new DomainException("You can only edit your own personal calendar events.");
+        }
+
+        entity.Update(
+            request.Title, HrmCalendarEventTypes.Personal, request.Visibility,
+            entity.DepartmentName, request.StartDate, request.EndDate, request.IsAllDay, request.Notes ?? "");
+        await _dbContext.SaveChangesAsync(ct);
+
+        return new HrmCalendarEventViewModel(
+            entity.Id, entity.EventCode, entity.Title, entity.EventType, entity.Scope, entity.Visibility,
+            entity.OwnerUserId, entity.OwnerName, entity.DepartmentName, entity.StartDate, entity.EndDate, entity.IsAllDay, entity.Notes);
+    }
+
+    public async Task DeletePersonalCalendarEventAsync(Guid eventId, Guid? userId, CancellationToken ct)
+    {
+        var entity = await _dbContext.HrmCalendarEvents.FirstOrDefaultAsync(x => x.Id == eventId, ct)
+            ?? throw new DomainException("Calendar event not found.");
+
+        if (entity.Scope != HrmCalendarScopes.Personal || !userId.HasValue || entity.OwnerUserId != userId.Value)
+        {
+            throw new DomainException("You can only delete your own personal calendar events.");
+        }
+
+        entity.SoftDelete();
+        await _dbContext.SaveChangesAsync(ct);
+    }
+
+    // Company Benefits Catalog
+    public async Task<IReadOnlyList<HrmBenefitItemViewModel>> GetBenefitItemsAsync(bool activeOnly, CancellationToken ct)
+    {
+        var query = _dbContext.HrmBenefitItems.AsNoTracking();
+        if (activeOnly)
+        {
+            query = query.Where(x => x.IsActive);
+        }
+
+        return await query
+            .OrderBy(x => x.Category)
+            .ThenBy(x => x.Title)
+            .Select(x => new HrmBenefitItemViewModel(
+                x.Id, x.BenefitCode, x.Title, x.Category,
+                x.AmountText, x.EligibilityText, x.Description, x.IsActive))
+            .ToListAsync(ct);
+    }
+
+    public async Task<HrmBenefitItemViewModel> CreateBenefitItemAsync(CreateHrmBenefitItemRequest request, CancellationToken ct)
+    {
+        var tenantId = await RequireTenantIdAsync(ct);
+        var entity = HrmBenefitItem.Create(
+            tenantId,
+            request.BenefitCode,
+            request.Title,
+            request.Category,
+            request.AmountText,
+            request.EligibilityText,
+            request.Description,
+            request.IsActive);
+
+        _dbContext.HrmBenefitItems.Add(entity);
+        await _dbContext.SaveChangesAsync(ct);
+
+        return new HrmBenefitItemViewModel(
+            entity.Id, entity.BenefitCode, entity.Title, entity.Category,
+            entity.AmountText, entity.EligibilityText, entity.Description, entity.IsActive);
+    }
+
+    public async Task<HrmBenefitItemViewModel> UpdateBenefitItemAsync(Guid benefitId, UpdateHrmBenefitItemRequest request, CancellationToken ct)
+    {
+        var entity = await _dbContext.HrmBenefitItems.FirstOrDefaultAsync(x => x.Id == benefitId, ct)
+            ?? throw new DomainException("Benefit item not found.");
+
+        entity.Update(
+            request.Title,
+            request.Category,
+            request.AmountText,
+            request.EligibilityText,
+            request.Description,
+            request.IsActive);
+
+        await _dbContext.SaveChangesAsync(ct);
+
+        return new HrmBenefitItemViewModel(
+            entity.Id, entity.BenefitCode, entity.Title, entity.Category,
+            entity.AmountText, entity.EligibilityText, entity.Description, entity.IsActive);
+    }
+
+    public async Task DeleteBenefitItemAsync(Guid benefitId, CancellationToken ct)
+    {
+        var entity = await _dbContext.HrmBenefitItems.FirstOrDefaultAsync(x => x.Id == benefitId, ct)
+            ?? throw new DomainException("Benefit item not found.");
+
+        entity.SoftDelete();
+        await _dbContext.SaveChangesAsync(ct);
+    }
 }

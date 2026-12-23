@@ -13,6 +13,7 @@ import { ErpApi } from '../../../api/erp.api';
 import { SlideOverDrawerComponent } from '../../../component/drawer/slide-over-drawer.component';
 import { EmptyStateComponent } from '../../../component/empty-state/empty-state.component';
 import { ModalDialogComponent } from '../../../component/modal-dialog/modal-dialog.component';
+import { ComboOption, SelectDropdownComponent } from '../../../component/select-dropdown/select-dropdown.component';
 import { StatusIndicatorComponent } from '../../../component/status-indicator/status-indicator.component';
 import { LanguageService } from '../../../core/i18n/language.service';
 import { formatCurrencyThb, formatDateShort, statusToneOf } from '../../../core/utils/core-format';
@@ -20,7 +21,7 @@ import { ErpPurchaseDocumentDto } from '../../../types/erp/erp.types';
 
 @Component({
   selector: 'app-procurement-orders-page',
-  imports: [FormsModule, StatusIndicatorComponent, EmptyStateComponent, SlideOverDrawerComponent, ModalDialogComponent],
+  imports: [FormsModule, StatusIndicatorComponent, EmptyStateComponent, SlideOverDrawerComponent, ModalDialogComponent, SelectDropdownComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="sr-page">
@@ -38,10 +39,7 @@ import { ErpPurchaseDocumentDto } from '../../../types/erp/erp.types';
       <div class="sr-toolbar">
         <input type="search" class="sr-toolbar__search" [ngModel]="searchQuery()" (ngModelChange)="searchQuery.set($event)" [placeholder]="isThai() ? 'ค้นหาเลขที่ PO หรือคู่ค้า...' : 'Search PO number, vendor...'" />
         <div class="sr-toolbar__actions">
-          <select class="sr-field-select sr-toolbar__select" [ngModel]="filterMatch()" (ngModelChange)="filterMatch.set($event)">
-            <option value="ALL">{{ isThai() ? 'ทุกสถานะ Match' : 'All Match States' }}</option>
-            <option value="PENDING">PENDING</option><option value="MATCHED">MATCHED</option><option value="MISMATCH">MISMATCH</option>
-          </select>
+          <app-select-dropdown style="min-width: 170px;" size="sm" [options]="matchFilterOptions()" [value]="filterMatch()" (valueChange)="filterMatch.set($event)" ariaLabel="Filter match state" />
         </div>
       </div>
 
@@ -94,8 +92,8 @@ import { ErpPurchaseDocumentDto } from '../../../types/erp/erp.types';
           </div>
           @if (editingItem()) {
             <div class="sr-form-grid-2">
-              <div class="sr-field"><label class="sr-field-label">3-Way Match</label><select class="sr-field-select" [(ngModel)]="form.threeWayMatchStatus" name="threeWayMatchStatus"><option value="PENDING">PENDING</option><option value="MATCHED">MATCHED</option><option value="MISMATCH">MISMATCH</option></select></div>
-              <div class="sr-field"><label class="sr-field-label">{{ isThai() ? 'สถานะ' : 'Status' }}</label><select class="sr-field-select" [(ngModel)]="form.status" name="status"><option value="DRAFT">DRAFT</option><option value="ISSUED">ISSUED</option><option value="RECEIVED">RECEIVED</option><option value="CLOSED">CLOSED</option></select></div>
+              <div class="sr-field"><label class="sr-field-label">3-Way Match</label><app-select-dropdown [options]="matchOptions" [value]="form.threeWayMatchStatus" (valueChange)="form.threeWayMatchStatus = $event" ariaLabel="3-Way Match" /></div>
+              <div class="sr-field"><label class="sr-field-label">{{ isThai() ? 'สถานะ' : 'Status' }}</label><app-select-dropdown [options]="poStatusOptions" [value]="form.status" (valueChange)="form.status = $event" ariaLabel="Status" /></div>
             </div>
           }
           <div class="sr-form-actions">
@@ -126,6 +124,24 @@ export class ProcurementOrdersPageComponent implements OnInit {
   private readonly destroyRef = inject(DestroyRef);
 
   protected readonly isThai = computed(() => this.language.language() === 'th');
+
+  protected readonly matchOptions: ComboOption[] = [
+    { value: 'PENDING', label: 'PENDING' },
+    { value: 'MATCHED', label: 'MATCHED' },
+    { value: 'MISMATCH', label: 'MISMATCH' },
+  ];
+
+  protected readonly matchFilterOptions = computed<ComboOption[]>(() => [
+    { value: 'ALL', label: this.isThai() ? 'ทุกสถานะ Match' : 'All Match States' },
+    ...this.matchOptions,
+  ]);
+
+  protected readonly poStatusOptions: ComboOption[] = [
+    { value: 'DRAFT', label: 'DRAFT' },
+    { value: 'ISSUED', label: 'ISSUED' },
+    { value: 'RECEIVED', label: 'RECEIVED' },
+    { value: 'CLOSED', label: 'CLOSED' },
+  ];
   protected readonly loading = signal(false);
   protected readonly saving = signal(false);
   protected readonly errorMessage = signal<string | null>(null);

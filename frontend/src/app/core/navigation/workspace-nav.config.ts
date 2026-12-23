@@ -33,14 +33,23 @@ export const WORKSPACE_DEFINITIONS: WorkspaceDefinition[] = [
     labelEn: 'Core Portal',
     baseRoute: '/core',
     zone: 'core',
-    // 3-Layer IA: 12 Zone B pages condensed into 6 fixed contextual sidebar menus
+    // Core employee portal navigation items (settings & help live in Profile Menu; leaves redirects to attendance?tab=leaves)
     items: [
+      // Daily & requests
       { id: 'core-dashboard', route: '/core/dashboard', labelTh: 'หน้าหลัก', labelEn: 'Dashboard', icon: 'home' },
-      { id: 'core-approvals', route: '/core/approvals', labelTh: 'คำขอของฉัน', labelEn: 'My Requests', icon: 'inbox' },
       { id: 'core-attendance', route: '/core/attendance', labelTh: 'เวลาและวันลา', labelEn: 'Time & Leave', icon: 'clock' },
-      { id: 'core-expenses', route: '/core/expenses', labelTh: 'เบิกจ่าย & เอกสาร', labelEn: 'Expenses & Vault', icon: 'receipt' },
-      { id: 'core-requests', route: '/core/requests', labelTh: 'คำร้อง & คู่มือ', labelEn: 'Requests & Wiki', icon: 'layers' },
-      { id: 'core-directory', route: '/core/directory', labelTh: 'ทีม & เป้าหมาย KPI', labelEn: 'Directory & OKR', icon: 'users' },
+      { id: 'core-calendar', route: '/core/calendar', labelTh: 'ปฏิทินบริษัท', labelEn: 'Calendar', icon: 'clock' },
+      { id: 'core-approvals', route: '/core/approvals', labelTh: 'คำขอของฉัน', labelEn: 'My Requests', icon: 'inbox' },
+      { id: 'core-requests', route: '/core/requests', labelTh: 'คำร้อง', labelEn: 'Requests', icon: 'inbox' },
+      // Pay, benefits & documents
+      { id: 'core-expenses', route: '/core/expenses', labelTh: 'เบิกจ่าย', labelEn: 'Expenses', icon: 'receipt' },
+      { id: 'core-benefits', route: '/core/benefits', labelTh: 'สวัสดิการ', labelEn: 'Benefits', icon: 'layers' },
+      { id: 'core-vault', route: '/core/vault', labelTh: 'เอกสาร & สลิปเงินเดือน', labelEn: 'Documents & Payslips', icon: 'receipt' },
+      // Performance, team & knowledge
+      { id: 'core-goals', route: '/core/goals', labelTh: 'ได้รับงาน & ฝากตรวจ', labelEn: 'Work Inbox', icon: 'inbox' },
+      { id: 'core-kpi-vote', route: '/core/kpi-vote', labelTh: 'โหวตประเมิน KPI', labelEn: 'KPI Vote', icon: 'clock' },
+      { id: 'core-directory', route: '/core/directory', labelTh: 'ทำเนียบพนักงาน', labelEn: 'Directory', icon: 'users' },
+      { id: 'core-knowledge', route: '/core/knowledge', labelTh: 'คู่มือ & ประกาศ', labelEn: 'Knowledge & Wiki', icon: 'layers' },
     ],
   },
   {
@@ -89,6 +98,30 @@ export const WORKSPACE_DEFINITIONS: WorkspaceDefinition[] = [
         labelTh: 'ประเมิน & อบรม',
         labelEn: 'Talent & LMS',
         icon: 'layers',
+        requiredPermission: 'hrm.employees.manage',
+      },
+      {
+        id: 'hrm-kpi',
+        route: '/hrm/kpi',
+        labelTh: 'เกณฑ์ & ประเมิน KPI',
+        labelEn: 'KPI Criteria & Score',
+        icon: 'clock',
+        requiredPermission: 'hrm.employees.manage',
+      },
+      {
+        id: 'hrm-calendar',
+        route: '/hrm/calendar',
+        labelTh: 'ปฏิทิน & วันหยุด',
+        labelEn: 'Company Calendar',
+        icon: 'clock',
+        requiredPermission: 'hrm.attendance.manage',
+      },
+      {
+        id: 'hrm-announcements',
+        route: '/hrm/announcements',
+        labelTh: 'ประกาศบริษัท',
+        labelEn: 'Announcements',
+        icon: 'inbox',
         requiredPermission: 'hrm.employees.manage',
       },
       {

@@ -13,6 +13,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { AdminApi } from '../../../api/admin.api';
 import { SlideOverDrawerComponent } from '../../../component/drawer/slide-over-drawer.component';
 import { EmptyStateComponent } from '../../../component/empty-state/empty-state.component';
+import { ComboOption, SelectDropdownComponent } from '../../../component/select-dropdown/select-dropdown.component';
 import { StatusIndicatorComponent } from '../../../component/status-indicator/status-indicator.component';
 import {
   UnderlineTabItem,
@@ -35,6 +36,7 @@ import {
     FormsModule,
     UnderlineTabsComponent,
     StatusIndicatorComponent,
+    SelectDropdownComponent,
     EmptyStateComponent,
     SlideOverDrawerComponent,
   ],
@@ -583,16 +585,13 @@ import {
           </div>
           <div>
             <label class="sr-field-label">{{ isThai() ? 'บทบาทเริ่มต้น (ไม่บังคับ)' : 'Initial Role (optional)' }}</label>
-            <select
-              class="sr-field-select"
-              [(ngModel)]="newUserRoleId"
-              name="newUserRoleId"
-            >
-              <option value="">{{ isThai() ? '— ไม่ระบุ —' : '— None —' }}</option>
-              @for (r of roles(); track r.id) {
-                <option [value]="r.id">{{ r.name }} ({{ r.code }})</option>
-              }
-            </select>
+            <app-select-dropdown
+              [options]="initialRoleOptions()"
+              [value]="newUserRoleId"
+              (valueChange)="newUserRoleId = $event"
+              [searchable]="true"
+              [ariaLabel]="isThai() ? 'บทบาทเริ่มต้น' : 'Initial Role'"
+            />
           </div>
           <div class="sr-drawer-footer">
             <button
@@ -655,12 +654,14 @@ import {
             <div class="sr-fieldset">
               <div class="sr-fieldset__body">
                 <h4 class="sr-fieldset__title">{{ isThai() ? 'เพิ่มบทบาทให้ผู้ใช้' : 'Assign Role' }}</h4>
-                <select class="sr-field-select" [(ngModel)]="assignRoleId" name="assignRoleId">
-                  <option value="">{{ isThai() ? 'เลือกบทบาท...' : 'Select role...' }}</option>
-                  @for (r of roles(); track r.id) {
-                    <option [value]="r.id">{{ r.name }} ({{ r.code }})</option>
-                  }
-                </select>
+                <app-select-dropdown
+                  [options]="assignRoleOptions()"
+                  [value]="assignRoleId"
+                  (valueChange)="assignRoleId = $event"
+                  [searchable]="true"
+                  [placeholder]="isThai() ? 'เลือกบทบาท...' : 'Select role...'"
+                  [ariaLabel]="isThai() ? 'เพิ่มบทบาทให้ผู้ใช้' : 'Assign Role'"
+                />
               </div>
               <div class="sr-fieldset__footer">
                 <span>{{ isThai() ? 'มีผลทันทีหลังบันทึก' : 'Applies immediately' }}</span>
@@ -721,11 +722,12 @@ import {
             </div>
             <div>
               <label class="sr-field-label">{{ isThai() ? 'รูปแบบวันที่' : 'Date Format' }}</label>
-              <select class="sr-field-select" [(ngModel)]="seqDateFormat" name="seqDateFormat">
-                <option value="yyyyMM">yyyyMM (202612)</option>
-                <option value="yyyy">yyyy (2026)</option>
-                <option value="yyMM">yyMM (2612)</option>
-              </select>
+              <app-select-dropdown
+                [options]="seqDateFormatOptions"
+                [value]="seqDateFormat"
+                (valueChange)="seqDateFormat = $event"
+                [ariaLabel]="isThai() ? 'รูปแบบวันที่' : 'Date Format'"
+              />
             </div>
           </div>
           <div class="sr-drawer-footer">
@@ -815,6 +817,22 @@ export class ItSecurityPageComponent implements OnInit {
   protected readonly languageService = inject(LanguageService);
 
   protected readonly isThai = computed(() => this.languageService.language() === 'th');
+
+  protected readonly initialRoleOptions = computed<ComboOption[]>(() => [
+    { value: '', label: this.isThai() ? '— ไม่ระบุ —' : '— None —' },
+    ...this.roles().map((r) => ({ value: r.id, label: r.name, hint: r.code })),
+  ]);
+
+  protected readonly assignRoleOptions = computed<ComboOption[]>(() => [
+    { value: '', label: this.isThai() ? 'เลือกบทบาท...' : 'Select role...' },
+    ...this.roles().map((r) => ({ value: r.id, label: r.name, hint: r.code })),
+  ]);
+
+  protected readonly seqDateFormatOptions: ComboOption[] = [
+    { value: 'yyyyMM', label: 'yyyyMM (202612)' },
+    { value: 'yyyy', label: 'yyyy (2026)' },
+    { value: 'yyMM', label: 'yyMM (2612)' },
+  ];
   protected readonly activeTab = signal('rbac');
   protected readonly rbacView = signal<'MATRIX' | 'SPLIT'>('MATRIX');
 

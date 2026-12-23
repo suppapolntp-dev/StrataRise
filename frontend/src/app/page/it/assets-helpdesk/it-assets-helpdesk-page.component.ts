@@ -13,6 +13,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { CoreApi } from '../../../api/core.api';
 import { SlideOverDrawerComponent } from '../../../component/drawer/slide-over-drawer.component';
 import { EmptyStateComponent } from '../../../component/empty-state/empty-state.component';
+import { ComboOption, SelectDropdownComponent } from '../../../component/select-dropdown/select-dropdown.component';
 import { StatusIndicatorComponent } from '../../../component/status-indicator/status-indicator.component';
 import {
   UnderlineTabItem,
@@ -28,6 +29,7 @@ import { ServiceRequestDto, ServiceResourceItemDto } from '../../../types/core/c
     FormsModule,
     UnderlineTabsComponent,
     StatusIndicatorComponent,
+    SelectDropdownComponent,
     EmptyStateComponent,
     SlideOverDrawerComponent,
   ],
@@ -169,16 +171,14 @@ import { ServiceRequestDto, ServiceResourceItemDto } from '../../../types/core/c
       } @else if (activeTab() === 'tickets') {
         <div class="sr-toolbar">
           <div class="sr-toolbar__left">
-            <select
-              class="sr-field-select sr-toolbar__select"
-              [(ngModel)]="ticketStatusFilter"
-              (ngModelChange)="loadTickets()"
-            >
-              <option value="ALL">{{ isThai() ? 'ทุกสถานะ' : 'All statuses' }}</option>
-              <option value="OPEN">{{ isThai() ? 'เปิดอยู่' : 'Open' }}</option>
-              <option value="APPROVED">{{ isThai() ? 'อนุมัติแล้ว' : 'Approved' }}</option>
-              <option value="REJECTED">{{ isThai() ? 'ปฏิเสธ' : 'Rejected' }}</option>
-            </select>
+            <app-select-dropdown
+              style="min-width: 170px;"
+              size="sm"
+              [options]="ticketStatusFilterOptions()"
+              [value]="ticketStatusFilter"
+              (valueChange)="ticketStatusFilter = $event; loadTickets()"
+              [ariaLabel]="isThai() ? 'สถานะ' : 'Status'"
+            />
           </div>
         </div>
 
@@ -301,19 +301,21 @@ import { ServiceRequestDto, ServiceResourceItemDto } from '../../../types/core/c
           <div class="sr-form-grid-2">
             <div>
               <label class="sr-field-label">{{ isThai() ? 'หมวดหมู่' : 'Category' }}</label>
-              <select class="sr-field-select" [(ngModel)]="newTicketCategory" name="newTicketCategory">
-                <option value="IT_REPAIR">IT_REPAIR</option>
-                <option value="WELFARE_LOAN">WELFARE_LOAN</option>
-                <option value="FACILITY">FACILITY</option>
-              </select>
+              <app-select-dropdown
+                [options]="ticketCategoryOptions"
+                [value]="newTicketCategory"
+                (valueChange)="newTicketCategory = $event"
+                [ariaLabel]="isThai() ? 'หมวดหมู่' : 'Category'"
+              />
             </div>
             <div>
               <label class="sr-field-label">{{ isThai() ? 'ความสำคัญ' : 'Priority' }}</label>
-              <select class="sr-field-select" [(ngModel)]="newTicketPriority" name="newTicketPriority">
-                <option value="LOW">LOW</option>
-                <option value="MEDIUM">MEDIUM</option>
-                <option value="HIGH">HIGH</option>
-              </select>
+              <app-select-dropdown
+                [options]="ticketPriorityOptions"
+                [value]="newTicketPriority"
+                (valueChange)="newTicketPriority = $event"
+                [ariaLabel]="isThai() ? 'ความสำคัญ' : 'Priority'"
+              />
             </div>
           </div>
           <div>
@@ -345,12 +347,12 @@ import { ServiceRequestDto, ServiceResourceItemDto } from '../../../types/core/c
             </div>
             <div>
               <label class="sr-field-label">{{ isThai() ? 'หมวดหมู่' : 'Category' }}</label>
-              <select class="sr-field-select" [(ngModel)]="newResCategory" name="newResCategory">
-                <option value="IT_REPAIR">IT_HARDWARE</option>
-                <option value="SOFTWARE">SOFTWARE</option>
-                <option value="WELFARE_LOAN">WELFARE_LOAN</option>
-                <option value="ROOM">ROOM</option>
-              </select>
+              <app-select-dropdown
+                [options]="resourceCategoryOptions"
+                [value]="newResCategory"
+                (valueChange)="newResCategory = $event"
+                [ariaLabel]="isThai() ? 'หมวดหมู่' : 'Category'"
+              />
             </div>
           </div>
           <div>
@@ -390,6 +392,32 @@ export class ItAssetsHelpdeskPageComponent implements OnInit {
   protected readonly languageService = inject(LanguageService);
 
   protected readonly isThai = computed(() => this.languageService.language() === 'th');
+
+  protected readonly ticketStatusFilterOptions = computed<ComboOption[]>(() => [
+    { value: 'ALL', label: this.isThai() ? 'ทุกสถานะ' : 'All statuses' },
+    { value: 'OPEN', label: this.isThai() ? 'เปิดอยู่' : 'Open' },
+    { value: 'APPROVED', label: this.isThai() ? 'อนุมัติแล้ว' : 'Approved' },
+    { value: 'REJECTED', label: this.isThai() ? 'ปฏิเสธ' : 'Rejected' },
+  ]);
+
+  protected readonly ticketCategoryOptions: ComboOption[] = [
+    { value: 'IT_REPAIR', label: 'IT_REPAIR' },
+    { value: 'WELFARE_LOAN', label: 'WELFARE_LOAN' },
+    { value: 'FACILITY', label: 'FACILITY' },
+  ];
+
+  protected readonly ticketPriorityOptions: ComboOption[] = [
+    { value: 'LOW', label: 'LOW' },
+    { value: 'MEDIUM', label: 'MEDIUM' },
+    { value: 'HIGH', label: 'HIGH' },
+  ];
+
+  protected readonly resourceCategoryOptions: ComboOption[] = [
+    { value: 'IT_REPAIR', label: 'IT_HARDWARE' },
+    { value: 'SOFTWARE', label: 'SOFTWARE' },
+    { value: 'WELFARE_LOAN', label: 'WELFARE_LOAN' },
+    { value: 'ROOM', label: 'ROOM' },
+  ];
   protected readonly activeTab = signal('tickets');
   protected readonly tickets = signal<ServiceRequestDto[]>([]);
   protected readonly resources = signal<ServiceResourceItemDto[]>([]);

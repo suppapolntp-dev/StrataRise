@@ -37,6 +37,7 @@ public interface ICoreRepository
     Task<VaultDocumentViewModel> AcknowledgeVaultDocumentAsync(Guid tenantId, Guid userId, Guid documentId, string? ipAddress, CancellationToken cancellationToken);
 
     Task<IReadOnlyList<DirectoryEmployeeViewModel>> GetDirectoryAsync(Guid tenantId, string? search, string? department, CancellationToken cancellationToken);
+    Task<MyTeamViewModel> GetMyTeamAsync(Guid tenantId, Guid userId, CancellationToken cancellationToken);
     Task<IReadOnlyList<CoreLookupOptionViewModel>> GetColleagueOptionsAsync(Guid tenantId, CancellationToken cancellationToken);
 
     Task<IReadOnlyList<GoalItemViewModel>> GetGoalsAsync(Guid tenantId, Guid userId, string? cycleCode, string? level, CancellationToken cancellationToken);

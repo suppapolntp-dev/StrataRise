@@ -14,6 +14,7 @@ import { ErpApi } from '../../../api/erp.api';
 import { SlideOverDrawerComponent } from '../../../component/drawer/slide-over-drawer.component';
 import { EmptyStateComponent } from '../../../component/empty-state/empty-state.component';
 import { ModalDialogComponent } from '../../../component/modal-dialog/modal-dialog.component';
+import { ComboOption, SelectDropdownComponent } from '../../../component/select-dropdown/select-dropdown.component';
 import { StatusIndicatorComponent } from '../../../component/status-indicator/status-indicator.component';
 import { LanguageService } from '../../../core/i18n/language.service';
 import { formatCurrencyThb, formatDateShort, statusToneOf } from '../../../core/utils/core-format';
@@ -21,7 +22,7 @@ import { ErpSalesDocumentDto } from '../../../types/erp/erp.types';
 
 @Component({
   selector: 'app-sales-quotations-page',
-  imports: [FormsModule, StatusIndicatorComponent, EmptyStateComponent, SlideOverDrawerComponent, ModalDialogComponent],
+  imports: [FormsModule, StatusIndicatorComponent, EmptyStateComponent, SlideOverDrawerComponent, ModalDialogComponent, SelectDropdownComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="sr-page">
@@ -45,10 +46,7 @@ import { ErpSalesDocumentDto } from '../../../types/erp/erp.types';
       <div class="sr-toolbar">
         <input type="search" class="sr-toolbar__search" [ngModel]="searchQuery()" (ngModelChange)="onSearch($event)" [placeholder]="isThai() ? 'ค้นหาเลขที่เอกสาร หรือลูกค้า...' : 'Search doc number, customer...'" />
         <div class="sr-toolbar__actions">
-          <select class="sr-field-select sr-toolbar__select" [ngModel]="filterStatus()" (ngModelChange)="setStatus($event)">
-            <option value="ALL">{{ isThai() ? 'ทุกสถานะ' : 'All Statuses' }}</option>
-            <option value="DRAFT">DRAFT</option><option value="SENT">SENT</option><option value="APPROVED">APPROVED</option><option value="CONVERTED">CONVERTED</option><option value="VOID">VOID</option>
-          </select>
+          <app-select-dropdown style="min-width: 165px;" size="sm" [options]="statusFilterOptions()" [value]="filterStatus()" (valueChange)="setStatus($event)" ariaLabel="Filter status" />
         </div>
       </div>
 
@@ -125,7 +123,7 @@ import { ErpSalesDocumentDto } from '../../../types/erp/erp.types';
           <div class="sr-field"><label class="sr-field-label">{{ isThai() ? 'ลูกค้า' : 'Customer' }}</label><input class="sr-field-input" [(ngModel)]="form.customerName" name="customerName" required /></div>
           <div class="sr-form-grid-2">
             <div class="sr-field"><label class="sr-field-label">{{ isThai() ? 'วันที่ออก' : 'Issue Date' }}</label><input class="sr-field-input" type="date" [(ngModel)]="form.issueDate" name="issueDate" required /></div>
-            <div class="sr-field"><label class="sr-field-label">{{ isThai() ? 'สถานะ' : 'Status' }}</label><select class="sr-field-select" [(ngModel)]="form.status" name="status"><option value="DRAFT">DRAFT</option><option value="SENT">SENT</option><option value="APPROVED">APPROVED</option><option value="CONVERTED">CONVERTED</option><option value="VOID">VOID</option></select></div>
+            <div class="sr-field"><label class="sr-field-label">{{ isThai() ? 'สถานะ' : 'Status' }}</label><app-select-dropdown [options]="quotationStatusOptions" [value]="form.status" (valueChange)="form.status = $event" ariaLabel="Status" /></div>
           </div>
           <div class="sr-form-grid-2">
             <div class="sr-field"><label class="sr-field-label">{{ isThai() ? 'ยอดรวม (บาท)' : 'Total Amount' }}</label><input class="sr-field-input" type="number" [(ngModel)]="form.totalAmount" name="totalAmount" required /></div>
@@ -162,6 +160,19 @@ export class SalesQuotationsPageComponent implements OnInit {
   private readonly destroyRef = inject(DestroyRef);
 
   protected readonly isThai = computed(() => this.language.language() === 'th');
+
+  protected readonly quotationStatusOptions: ComboOption[] = [
+    { value: 'DRAFT', label: 'DRAFT' },
+    { value: 'SENT', label: 'SENT' },
+    { value: 'APPROVED', label: 'APPROVED' },
+    { value: 'CONVERTED', label: 'CONVERTED' },
+    { value: 'VOID', label: 'VOID' },
+  ];
+
+  protected readonly statusFilterOptions = computed<ComboOption[]>(() => [
+    { value: 'ALL', label: this.isThai() ? 'ทุกสถานะ' : 'All Statuses' },
+    ...this.quotationStatusOptions,
+  ]);
   protected readonly loading = signal(false);
   protected readonly saving = signal(false);
   protected readonly errorMessage = signal<string | null>(null);

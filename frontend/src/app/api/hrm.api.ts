@@ -5,6 +5,8 @@ import { APP_CONFIG } from '../core/config/app-config.token';
 import {
   HrmAttendanceExceptionDto,
   HrmCandidateDto,
+  HrmBenefitItemDto,
+  HrmCalendarEventDto,
   HrmComplianceRecordDto,
   HrmContingentWorkerDto,
   HrmEmployeeDto,
@@ -12,6 +14,10 @@ import {
   HrmEngagementSurveyDto,
   HrmGoalSummaryDto,
   HrmJobOpeningDto,
+  HrmKpiCriterionDto,
+  HrmKpiCycleDto,
+  HrmKpiScoreboardDto,
+  HrmKpiSubmissionDto,
   HrmOnboardingTaskDto,
   HrmOvertimeSummaryDto,
   HrmPayrollRunDto,
@@ -472,5 +478,178 @@ export class HrmApi {
     return this.http.put<HrmComplianceRecordDto>(`${this.base}/compliance/${recordId}/status`, {
       status,
     });
+  }
+
+  getBenefits(): Observable<HrmBenefitItemDto[]> {
+    return this.http.get<HrmBenefitItemDto[]>(`${this.base}/benefits`);
+  }
+
+  createBenefit(payload: {
+    benefitCode: string;
+    title: string;
+    category: string;
+    amountText: string;
+    eligibilityText: string;
+    description: string;
+    isActive: boolean;
+  }): Observable<HrmBenefitItemDto> {
+    return this.http.post<HrmBenefitItemDto>(`${this.base}/benefits`, payload);
+  }
+
+  updateBenefit(
+    benefitId: string,
+    payload: {
+      title: string;
+      category: string;
+      amountText: string;
+      eligibilityText: string;
+      description: string;
+      isActive: boolean;
+    },
+  ): Observable<HrmBenefitItemDto> {
+    return this.http.put<HrmBenefitItemDto>(`${this.base}/benefits/${benefitId}`, payload);
+  }
+
+  deleteBenefit(benefitId: string): Observable<void> {
+    return this.http.delete<void>(`${this.base}/benefits/${benefitId}`);
+  }
+
+  getKpiCycles(): Observable<HrmKpiCycleDto[]> {
+    return this.http.get<HrmKpiCycleDto[]>(`${this.base}/kpi/cycles`);
+  }
+
+  createKpiCycle(payload: {
+    cycleCode: string;
+    title: string;
+    description: string;
+    startDate: string;
+    endDate: string;
+    status: string;
+    evaluationMode: string;
+    targetDepartment: string;
+  }): Observable<HrmKpiCycleDto> {
+    return this.http.post<HrmKpiCycleDto>(`${this.base}/kpi/cycles`, payload);
+  }
+
+  updateKpiCycle(
+    cycleId: string,
+    payload: {
+      title: string;
+      description: string;
+      startDate: string;
+      endDate: string;
+      status: string;
+      evaluationMode: string;
+      targetDepartment: string;
+    },
+  ): Observable<HrmKpiCycleDto> {
+    return this.http.put<HrmKpiCycleDto>(`${this.base}/kpi/cycles/${cycleId}`, payload);
+  }
+
+  deleteKpiCycle(cycleId: string): Observable<void> {
+    return this.http.delete<void>(`${this.base}/kpi/cycles/${cycleId}`);
+  }
+
+  getKpiCriteria(cycleId: string): Observable<HrmKpiCriterionDto[]> {
+    return this.http.get<HrmKpiCriterionDto[]>(`${this.base}/kpi/cycles/${cycleId}/criteria`);
+  }
+
+  createKpiCriterion(
+    cycleId: string,
+    payload: {
+      title: string;
+      description: string;
+      weightPercent: number;
+      maxScore: number;
+      sortOrder: number;
+    },
+  ): Observable<HrmKpiCriterionDto> {
+    return this.http.post<HrmKpiCriterionDto>(`${this.base}/kpi/cycles/${cycleId}/criteria`, payload);
+  }
+
+  updateKpiCriterion(
+    criterionId: string,
+    payload: {
+      title: string;
+      description: string;
+      weightPercent: number;
+      maxScore: number;
+      sortOrder: number;
+    },
+  ): Observable<HrmKpiCriterionDto> {
+    return this.http.put<HrmKpiCriterionDto>(`${this.base}/kpi/criteria/${criterionId}`, payload);
+  }
+
+  deleteKpiCriterion(criterionId: string): Observable<void> {
+    return this.http.delete<void>(`${this.base}/kpi/criteria/${criterionId}`);
+  }
+
+  getKpiSubmissions(cycleId: string): Observable<HrmKpiSubmissionDto[]> {
+    return this.http.get<HrmKpiSubmissionDto[]>(`${this.base}/kpi/cycles/${cycleId}/submissions`);
+  }
+
+  getKpiScoreboard(
+    cycleId: string,
+    voteWeight: number,
+    attendanceWeight: number,
+    workWeight: number,
+  ): Observable<HrmKpiScoreboardDto> {
+    const params = new HttpParams()
+      .set('voteWeight', voteWeight)
+      .set('attendanceWeight', attendanceWeight)
+      .set('workWeight', workWeight);
+    return this.http.get<HrmKpiScoreboardDto>(`${this.base}/kpi/cycles/${cycleId}/scoreboard`, { params });
+  }
+
+  getCalendarEvents(from?: string, to?: string, scope?: string): Observable<HrmCalendarEventDto[]> {
+    let params = new HttpParams();
+    if (from) params = params.set('from', from);
+    if (to) params = params.set('to', to);
+    if (scope) params = params.set('scope', scope);
+    return this.http.get<HrmCalendarEventDto[]>(`${this.base}/calendar-events`, { params });
+  }
+
+  createCompanyCalendarEvent(payload: {
+    eventCode: string | null;
+    title: string;
+    eventType: string;
+    departmentName: string;
+    startDate: string;
+    endDate: string;
+    isAllDay: boolean;
+    notes: string;
+  }): Observable<HrmCalendarEventDto> {
+    return this.http.post<HrmCalendarEventDto>(`${this.base}/calendar-events`, payload);
+  }
+
+  updateCompanyCalendarEvent(
+    eventId: string,
+    payload: {
+      title: string;
+      eventType: string;
+      visibility: string;
+      departmentName: string;
+      startDate: string;
+      endDate: string;
+      isAllDay: boolean;
+      notes: string;
+    },
+  ): Observable<HrmCalendarEventDto> {
+    return this.http.put<HrmCalendarEventDto>(`${this.base}/calendar-events/${eventId}`, payload);
+  }
+
+  deleteCompanyCalendarEvent(eventId: string): Observable<void> {
+    return this.http.delete<void>(`${this.base}/calendar-events/${eventId}`);
+  }
+
+  reviewOvertimeRequest(
+    overtimeRequestId: string,
+    approve: boolean,
+    comment: string | null = null,
+  ): Observable<HrmOvertimeSummaryDto> {
+    return this.http.put<HrmOvertimeSummaryDto>(
+      `${this.base}/overtime-requests/${overtimeRequestId}/review`,
+      { approve, comment },
+    );
   }
 }

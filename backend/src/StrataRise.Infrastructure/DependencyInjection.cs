@@ -4,6 +4,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using StrataRise.Application.Common.Interfaces;
 using StrataRise.Application.Features.Attachments;
+using StrataRise.Application.Features.Core;
 using StrataRise.Application.Features.Erp;
 using StrataRise.Infrastructure.Storage;
 using StrataRise.Application.Features.Hrm;
@@ -58,8 +59,11 @@ public static class DependencyInjection
         services.AddScoped<IIntegrationRepository, IntegrationRepository>();
         services.AddScoped<IAuditLogRepository, AuditLogRepository>();
         services.AddScoped<ICoreRepository, CoreRepository>();
+        services.AddScoped<ICoreWorkTaskRepository, CoreWorkTaskRepository>();
         services.AddScoped<IAttachmentRepository, AttachmentRepository>();
         services.AddScoped<IHrmRepository, HrmRepository>();
+        services.AddScoped<IHrmKpiScoreboardRepository, HrmKpiScoreboardRepository>();
+        services.AddScoped<IHrmOvertimeReviewRepository, HrmOvertimeReviewRepository>();
         services.AddScoped<IErpRepository, ErpRepository>();
         services.AddScoped<IOpsRepository, OpsRepository>();
 

@@ -5,6 +5,7 @@ import { OpsApi } from '../../../api/ops.api';
 import { SlideOverDrawerComponent } from '../../../component/drawer/slide-over-drawer.component';
 import { EmptyStateComponent } from '../../../component/empty-state/empty-state.component';
 import { ModalDialogComponent } from '../../../component/modal-dialog/modal-dialog.component';
+import { ComboOption, SelectDropdownComponent } from '../../../component/select-dropdown/select-dropdown.component';
 import { StatusIndicatorComponent } from '../../../component/status-indicator/status-indicator.component';
 import { LanguageService } from '../../../core/i18n/language.service';
 import { formatCurrencyThb, statusToneOf } from '../../../core/utils/core-format';
@@ -12,7 +13,7 @@ import { OpsMarketingItemDto } from '../../../types/ops/ops.types';
 
 @Component({
   selector: 'app-marketing-campaigns-page',
-  imports: [FormsModule, StatusIndicatorComponent, EmptyStateComponent, SlideOverDrawerComponent, ModalDialogComponent],
+  imports: [FormsModule, StatusIndicatorComponent, EmptyStateComponent, SlideOverDrawerComponent, ModalDialogComponent, SelectDropdownComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="sr-page">
@@ -46,7 +47,7 @@ import { OpsMarketingItemDto } from '../../../types/ops/ops.types';
           <div class="sr-field"><label class="sr-field-label">Title</label><input class="sr-field-input" [(ngModel)]="form.title" name="title" required /></div>
           <div class="sr-field"><label class="sr-field-label">Channel</label><input class="sr-field-input" [(ngModel)]="form.channelOrRule" name="channelOrRule" required /></div>
           <div class="sr-form-grid-2"><div class="sr-field"><label class="sr-field-label">Budget</label><input class="sr-field-input" type="number" [(ngModel)]="form.budgetOrDiscount" name="budgetOrDiscount" /></div><div class="sr-field"><label class="sr-field-label">Revenue</label><input class="sr-field-input" type="number" [(ngModel)]="form.revenueGenerated" name="revenueGenerated" /></div></div>
-          @if (editing()) { <div class="sr-field"><label class="sr-field-label">Status</label><select class="sr-field-select" [(ngModel)]="form.status" name="status"><option value="ACTIVE">ACTIVE</option><option value="PAUSED">PAUSED</option><option value="COMPLETED">COMPLETED</option></select></div> }
+          @if (editing()) { <div class="sr-field"><label class="sr-field-label">Status</label><app-select-dropdown [options]="statusOptions" [value]="form.status" (valueChange)="form.status = $event" ariaLabel="Status" /></div> }
           <div class="sr-form-actions"><button type="button" class="sr-btn sr-btn--secondary sr-btn--sm" (click)="drawer.set(false)">Cancel</button><button type="submit" class="sr-btn sr-btn--primary sr-btn--sm" [disabled]="saving()">Save</button></div>
         </form>
       </app-slide-over-drawer>
@@ -59,6 +60,11 @@ import { OpsMarketingItemDto } from '../../../types/ops/ops.types';
 export class MarketingCampaignsPageComponent implements OnInit {
   private readonly ops = inject(OpsApi); private readonly language = inject(LanguageService); private readonly destroyRef = inject(DestroyRef);
   protected readonly isThai = computed(() => this.language.language() === 'th');
+  protected readonly statusOptions: ComboOption[] = [
+    { value: 'ACTIVE', label: 'ACTIVE' },
+    { value: 'PAUSED', label: 'PAUSED' },
+    { value: 'COMPLETED', label: 'COMPLETED' },
+  ];
   protected readonly items = signal<OpsMarketingItemDto[]>([]); protected readonly loading = signal(false); protected readonly saving = signal(false);
   protected readonly error = signal<string | null>(null); protected readonly toast = signal<string | null>(null);
   protected readonly searchQuery = signal(''); protected readonly drawer = signal(false); protected readonly editing = signal<OpsMarketingItemDto | null>(null); protected readonly del = signal<OpsMarketingItemDto | null>(null); protected delText = '';

@@ -146,4 +146,36 @@ describe('LoginPageComponent', () => {
     expect(document.documentElement.lang).toBe('en');
     expect(navigateSpy).toHaveBeenCalledWith('/core/dashboard');
   });
+
+  it('navigates PlatformAdmin without tenantId to /core/dashboard on valid login', () => {
+    const navigateSpy = vi.spyOn(router, 'navigateByUrl').mockResolvedValue(true);
+    const fixture = TestBed.createComponent(LoginPageComponent);
+    const component = fixture.componentInstance;
+    fixture.detectChanges();
+
+    component['form'].setValue({
+      email: 'superadmin@stratarise.local',
+      password: 'StrataRise!Dev2026',
+    });
+    component['onSubmit']();
+
+    const req = httpMock.expectOne('/api/v1/auth/login');
+    req.flush({
+      userId: 'u-admin',
+      email: 'superadmin@stratarise.local',
+      displayName: 'Platform SuperAdmin',
+      userType: 'PLATFORM_ADMIN',
+      tenantId: null,
+      activeCompanyId: null,
+      activeBranchId: null,
+      preferredLang: 'th',
+      preferredTheme: 'light',
+      companies: [],
+      branches: [],
+      enabledModules: ['platform-saas'],
+      permissions: ['platform.tenants.manage', 'core.dashboard.view'],
+    });
+
+    expect(navigateSpy).toHaveBeenCalledWith('/core/dashboard');
+  });
 });

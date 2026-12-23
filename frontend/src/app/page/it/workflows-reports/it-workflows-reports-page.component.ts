@@ -13,6 +13,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { AdminApi } from '../../../api/admin.api';
 import { SlideOverDrawerComponent } from '../../../component/drawer/slide-over-drawer.component';
 import { EmptyStateComponent } from '../../../component/empty-state/empty-state.component';
+import { ComboOption, SelectDropdownComponent } from '../../../component/select-dropdown/select-dropdown.component';
 import { StatusIndicatorComponent } from '../../../component/status-indicator/status-indicator.component';
 import {
   UnderlineTabItem,
@@ -31,6 +32,7 @@ type ReportSource = 'audit-logs' | 'users' | 'document-sequences';
     FormsModule,
     UnderlineTabsComponent,
     StatusIndicatorComponent,
+    SelectDropdownComponent,
     EmptyStateComponent,
     SlideOverDrawerComponent,
   ],
@@ -135,15 +137,14 @@ type ReportSource = 'audit-logs' | 'users' | 'document-sequences';
       } @else if (activeTab() === 'reports') {
         <div class="sr-toolbar">
           <div class="sr-toolbar__left">
-            <select
-              class="sr-field-select sr-toolbar__select"
-              [(ngModel)]="reportSource"
-              (ngModelChange)="runReport()"
-            >
-              <option value="audit-logs">{{ isThai() ? 'Audit Logs (100 ล่าสุด)' : 'Audit Logs (latest 100)' }}</option>
-              <option value="users">{{ isThai() ? 'ผู้ใช้งานและบทบาท' : 'Tenant Users & Roles' }}</option>
-              <option value="document-sequences">{{ isThai() ? 'เลขรันเอกสาร' : 'Document Sequences' }}</option>
-            </select>
+            <app-select-dropdown
+              style="min-width: 220px;"
+              size="sm"
+              [options]="reportSourceOptions()"
+              [value]="reportSource"
+              (valueChange)="reportSource = $any($event); runReport()"
+              ariaLabel="Report Source"
+            />
             <button type="button" class="sr-btn sr-btn--secondary sr-btn--sm" (click)="runReport()">
               {{ isThai() ? 'ดึงข้อมูลใหม่' : 'Run Report' }}
             </button>
@@ -306,6 +307,12 @@ export class ItWorkflowsReportsPageComponent implements OnInit {
   protected readonly languageService = inject(LanguageService);
 
   protected readonly isThai = computed(() => this.languageService.language() === 'th');
+
+  protected readonly reportSourceOptions = computed<ComboOption[]>(() => [
+    { value: 'audit-logs', label: this.isThai() ? 'Audit Logs (100 ล่าสุด)' : 'Audit Logs (latest 100)' },
+    { value: 'users', label: this.isThai() ? 'ผู้ใช้งานและบทบาท' : 'Tenant Users & Roles' },
+    { value: 'document-sequences', label: this.isThai() ? 'เลขรันเอกสาร' : 'Document Sequences' },
+  ]);
   protected readonly activeTab = signal('workflows');
   protected readonly configs = signal<SystemConfigDto[]>([]);
   protected readonly errorMessage = signal<string | null>(null);

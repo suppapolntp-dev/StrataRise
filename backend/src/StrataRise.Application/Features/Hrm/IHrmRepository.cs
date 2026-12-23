@@ -70,4 +70,39 @@ public interface IHrmRepository
     Task<HrmComplianceRecordViewModel> UpdateComplianceRecordAsync(Guid recordId, UpdateHrmComplianceRecordRequest request, CancellationToken ct);
     Task DeleteComplianceRecordAsync(Guid recordId, CancellationToken ct);
     Task<HrmComplianceRecordViewModel> UpdateComplianceStatusAsync(Guid recordId, string status, CancellationToken ct);
+
+    // Phase 1: KPI Evaluation Cycles & Criteria
+    Task<IReadOnlyList<HrmKpiCycleViewModel>> GetKpiCyclesAsync(DateOnly today, CancellationToken ct);
+    Task<HrmKpiCycleViewModel> CreateKpiCycleAsync(CreateHrmKpiCycleRequest request, DateOnly today, CancellationToken ct);
+    Task<HrmKpiCycleViewModel> UpdateKpiCycleAsync(Guid cycleId, UpdateHrmKpiCycleRequest request, DateOnly today, CancellationToken ct);
+    Task DeleteKpiCycleAsync(Guid cycleId, CancellationToken ct);
+    Task<IReadOnlyList<HrmKpiCriterionViewModel>> GetKpiCriteriaAsync(Guid cycleId, CancellationToken ct);
+    Task<HrmKpiCriterionViewModel> CreateKpiCriterionAsync(Guid cycleId, CreateHrmKpiCriterionRequest request, CancellationToken ct);
+    Task<HrmKpiCriterionViewModel> UpdateKpiCriterionAsync(Guid criterionId, UpdateHrmKpiCriterionRequest request, CancellationToken ct);
+    Task DeleteKpiCriterionAsync(Guid criterionId, CancellationToken ct);
+    Task<IReadOnlyList<HrmKpiSubmissionViewModel>> GetKpiSubmissionsAsync(Guid cycleId, CancellationToken ct);
+    Task<CoreOpenWindowsViewModel> GetCoreOpenWindowsAsync(DateOnly today, CancellationToken ct);
+    Task<CoreActiveKpiViewModel> GetCoreActiveKpiAsync(Guid? userId, DateOnly today, CancellationToken ct);
+    Task<IReadOnlyList<HrmKpiSubmissionViewModel>> SubmitKpiScoresAsync(
+        Guid? evaluatorUserId,
+        string evaluatorName,
+        SubmitKpiScoresRequest request,
+        DateOnly today,
+        CancellationToken ct);
+
+    // Phase 1: Company Calendar & Personal Schedule
+    Task<IReadOnlyList<HrmCalendarEventViewModel>> GetCalendarEventsForHrmAsync(DateOnly? from, DateOnly? to, string? scope, CancellationToken ct);
+    Task<HrmCalendarEventViewModel> CreateCompanyCalendarEventAsync(CreateCompanyCalendarEventRequest request, Guid? ownerUserId, string ownerName, CancellationToken ct);
+    Task<HrmCalendarEventViewModel> UpdateCompanyCalendarEventAsync(Guid eventId, UpdateCalendarEventRequest request, CancellationToken ct);
+    Task DeleteCompanyCalendarEventAsync(Guid eventId, CancellationToken ct);
+    Task<IReadOnlyList<HrmCalendarEventViewModel>> GetCalendarEventsForCoreAsync(Guid? userId, DateOnly? from, DateOnly? to, CancellationToken ct);
+    Task<HrmCalendarEventViewModel> CreatePersonalCalendarEventAsync(CreatePersonalCalendarEventRequest request, Guid? userId, string ownerName, CancellationToken ct);
+    Task<HrmCalendarEventViewModel> UpdatePersonalCalendarEventAsync(Guid eventId, Guid? userId, CreatePersonalCalendarEventRequest request, CancellationToken ct);
+    Task DeletePersonalCalendarEventAsync(Guid eventId, Guid? userId, CancellationToken ct);
+
+    // Company Benefits Catalog
+    Task<IReadOnlyList<HrmBenefitItemViewModel>> GetBenefitItemsAsync(bool activeOnly, CancellationToken ct);
+    Task<HrmBenefitItemViewModel> CreateBenefitItemAsync(CreateHrmBenefitItemRequest request, CancellationToken ct);
+    Task<HrmBenefitItemViewModel> UpdateBenefitItemAsync(Guid benefitId, UpdateHrmBenefitItemRequest request, CancellationToken ct);
+    Task DeleteBenefitItemAsync(Guid benefitId, CancellationToken ct);
 }

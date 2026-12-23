@@ -208,6 +208,14 @@ export interface DirectoryEmployeeDto {
   employmentStatus: string;
 }
 
+export interface MyTeamDto {
+  self: DirectoryEmployeeDto | null;
+  directManager: DirectoryEmployeeDto | null;
+  departmentHead: DirectoryEmployeeDto | null;
+  teammates: DirectoryEmployeeDto[];
+  directReports: DirectoryEmployeeDto[];
+}
+
 export interface ColleagueOptionDto {
   userId: string;
   displayName: string;
@@ -311,4 +319,72 @@ export interface EmployeePayslipDto {
   totalDeductions: number;
   netPay: number;
   isLocked: boolean;
+}
+
+export interface CoreCalendarEventDto {
+  id: string;
+  eventCode: string | null;
+  title: string;
+  eventType: string;
+  scope: string;
+  visibility: string;
+  ownerUserId: string | null;
+  ownerName: string;
+  departmentName: string;
+  startDate: string;
+  endDate: string;
+  isAllDay: boolean;
+  notes: string;
+}
+
+export type WorkTaskType = 'ASSIGNED' | 'REVIEW_REQUEST';
+export type WorkTaskPriority = 'LOW' | 'MEDIUM' | 'HIGH' | 'URGENT';
+export type WorkTaskStatus = 'OPEN' | 'IN_PROGRESS' | 'SUBMITTED' | 'REVISION_REQUESTED' | 'DONE' | 'CANCELLED';
+
+export interface WorkTaskDto {
+  id: string;
+  taskCode: string;
+  taskType: WorkTaskType | string;
+  priority: WorkTaskPriority | string;
+  status: WorkTaskStatus | string;
+  title: string;
+  description: string;
+  senderUserId: string;
+  senderName: string;
+  senderDepartment: string;
+  assigneeUserId: string;
+  assigneeName: string;
+  assigneeDepartment: string;
+  dueAt: string | null;
+  startedAt: string | null;
+  submittedAt: string | null;
+  completedAt: string | null;
+  submissionNote: string | null;
+  reviewComment: string | null;
+  revisionCount: number;
+  isOverdue: boolean;
+  createdAt: string;
+  updatedAt: string | null;
+}
+
+export interface WorkTaskAssigneeOptionDto {
+  userId: string;
+  profileId: string;
+  employeeCode: string;
+  fullNameTh: string;
+  fullNameEn: string;
+  departmentName: string;
+  positionTitle: string;
+  isDirectReport: boolean;
+}
+
+export interface WorkTaskKpiSummaryDto {
+  openInboxCount: number;
+  pendingReviewCount: number;
+  completedCount: number;
+  onTimeCompletedCount: number;
+  lateCompletedCount: number;
+  totalRevisions: number;
+  onTimeRatePercent: number;
+  averageRevisions: number;
 }
