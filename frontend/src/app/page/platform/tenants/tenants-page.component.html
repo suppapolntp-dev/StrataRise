@@ -1,0 +1,453 @@
+<div class="sr-page">
+  <div class="sr-page-header">
+    <div class="sr-page-heading">
+      <h1 class="sr-page-title">{{ isThai() ? 'ผู้เช่าและโมดูล' : 'Tenants & modules' }}</h1>
+      <p class="sr-page-subtitle">
+        {{
+          isThai()
+            ? 'จัดการองค์กรผู้เช่า แพ็กเกจ โควตา และสิทธิ์การเปิดใช้โมดูลในแพลตฟอร์ม'
+            : 'Manage tenant organizations, plans, quotas, and module entitlements.'
+        }}
+      </p>
+    </div>
+
+    <button type="button" class="sr-btn sr-btn--primary" (click)="openCreateDrawer()">
+      {{ isThai() ? 'สร้างผู้เช่าใหม่' : 'New tenant' }}
+    </button>
+  </div>
+
+  <!-- KPI Band -->
+  <section class="kpi-band" aria-label="Platform summary">
+    @if (isLoadingOverview() && !overview()) {
+      <div class="skeleton-block skeleton-kpi skeleton-delayed"></div>
+      <div class="skeleton-block skeleton-kpi skeleton-delayed"></div>
+      <div class="skeleton-block skeleton-kpi skeleton-delayed"></div>
+      <div class="skeleton-block skeleton-kpi skeleton-delayed"></div>
+    } @else {
+      <div class="sr-card kpi-card">
+        <div class="kpi-label">{{ isThai() ? 'ผู้เช่าทั้งหมด' : 'Total tenants' }}</div>
+        <div class="kpi-value tabular-nums">{{ overview()?.totalTenants ?? '—' }}</div>
+      </div>
+      <div class="sr-card kpi-card">
+        <div class="kpi-label">{{ isThai() ? 'สิทธิ์ในระบบ' : 'Permissions' }}</div>
+        <div class="kpi-value tabular-nums">{{ overview()?.totalPermissions ?? '—' }}</div>
+      </div>
+      <div class="sr-card kpi-card">
+        <div class="kpi-label">{{ isThai() ? 'บทบาท (Roles)' : 'Roles' }}</div>
+        <div class="kpi-value tabular-nums">{{ overview()?.totalRoles ?? '—' }}</div>
+      </div>
+      <div class="sr-card kpi-card">
+        <div class="kpi-label">{{ isThai() ? 'การตั้งค่าที่ใช้งาน' : 'Active configs' }}</div>
+        <div class="kpi-value tabular-nums">{{ overview()?.totalActiveConfigs ?? '—' }}</div>
+      </div>
+    }
+  </section>
+
+  <!-- Filter Bar -->
+  <div class="filter-bar">
+    <input
+      type="search"
+      class="sr-input filter-search"
+      [value]="searchQuery()"
+      (input)="onSearchChange($event)"
+      [placeholder]="isThai() ? 'ค้นหาชื่อหรือ slug...' : 'Search name or slug...'"
+      [attr.aria-label]="isThai() ? 'ค้นหาผู้เช่า' : 'Search tenants'"
+    />
+
+    <select
+      class="sr-select"
+      [value]="statusFilter()"
+      (change)="onStatusChange($event)"
+      [attr.aria-label]="isThai() ? 'กรองตามสถานะ' : 'Filter by status'"
+    >
+      <option value="ALL">{{ isThai() ? 'ทุกสถานะ' : 'All statuses' }}</option>
+      @for (code of statusOptions; track code) {
+        <option [value]="code">{{ getStatusLabel(code) }}</option>
+      }
+    </select>
+
+    <button
+      type="button"
+      class="sr-btn sr-btn--secondary"
+      [disabled]="isLoadingList()"
+      (click)="retryAll()"
+    >
+      {{ isThai() ? 'รีเฟรช' : 'Refresh' }}
+    </button>
+  </div>
+
+  <!-- Table Panel (5 Mandatory UI States) -->
+  <section class="sr-table-panel">
+    @if (isRefetching()) {
+      <div class="sr-progress-bar" aria-hidden="true"></div>
+    }
+
+    @if (listErrorTitle()) {
+      <div class="panel-state">
+        <div class="sr-error-banner" role="alert">
+          <app-status-indicator tone="danger" [label]="listErrorTitle()!" />
+          @if (listErrorDetail()) {
+            <p class="sr-error-banner__detail">{{ listErrorDetail() }}</p>
+          }
+          @if (listErrorCorrelationId()) {
+            <p class="sr-text-muted tabular-nums" style="margin: 0; font-size: 0.75rem;">
+              Ref: {{ listErrorCorrelationId() }}
+            </p>
+          }
+          <div>
+            <button type="button" class="sr-btn sr-btn--secondary" (click)="retryAll()">
+              {{ isThai() ? 'ลองใหม่อีกครั้ง' : 'Retry' }}
+            </button>
+          </div>
+        </div>
+      </div>
+    } @else if (isInitialLoading()) {
+      <div class="skeleton-stack" aria-busy="true">
+        <div class="skeleton-block skeleton-row skeleton-delayed"></div>
+        <div class="skeleton-block skeleton-row skeleton-delayed"></div>
+        <div class="skeleton-block skeleton-row skeleton-delayed"></div>
+        <div class="skeleton-block skeleton-row skeleton-delayed"></div>
+      </div>
+    } @else if (tenants().length === 0) {
+      <div class="panel-state empty-state">
+        <p class="empty-title">
+          {{ isThai() ? 'ไม่พบผู้เช่าที่ตรงเงื่อนไข' : 'No tenants match the current filter' }}
+        </p>
+        <div class="empty-actions">
+          @if (searchQuery() || statusFilter() !== 'ALL') {
+            <button type="button" class="sr-btn sr-btn--secondary" (click)="clearFilters()">
+              {{ isThai() ? 'ล้างตัวกรอง' : 'Clear filters' }}
+            </button>
+          }
+          <button type="button" class="sr-btn sr-btn--primary" (click)="openCreateDrawer()">
+            {{ isThai() ? 'สร้างผู้เช่าใหม่' : 'New tenant' }}
+          </button>
+        </div>
+      </div>
+    } @else {
+      <div class="sr-table-scroll" [class.sr-refetching]="isRefetching()">
+        <table class="sr-table">
+          <thead>
+            <tr>
+              <th>{{ isThai() ? 'ผู้เช่า' : 'Tenant' }}</th>
+              <th>{{ isThai() ? 'สถานะ' : 'Status' }}</th>
+              <th>{{ isThai() ? 'แพ็กเกจ' : 'Plan' }}</th>
+              <th class="col-numeric">{{ isThai() ? 'พนักงานสูงสุด' : 'Max employees' }}</th>
+              <th class="col-numeric">{{ isThai() ? 'โมดูลเปิดใช้' : 'Active modules' }}</th>
+              <th class="col-numeric">{{ isThai() ? 'จัดการ' : 'Action' }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (tenant of tenants(); track tenant.id) {
+              <tr>
+                <td>
+                  <div class="tenant-name">{{ tenant.name }}</div>
+                  <div class="tenant-slug">{{ tenant.slug }}</div>
+                </td>
+                <td>
+                  <app-status-indicator
+                    [tone]="getStatusTone(tenant.status)"
+                    [label]="getStatusLabel(tenant.status)"
+                  />
+                </td>
+                <td>{{ tenant.planCode }}</td>
+                <td class="col-numeric">{{ tenant.maxEmployees }}</td>
+                <td class="col-numeric">{{ countEnabledModules(tenant) }}</td>
+                <td class="col-numeric">
+                  <button type="button" class="sr-link-btn" (click)="openTenant(tenant)">
+                    {{ isThai() ? 'จัดการ' : 'Manage' }}
+                  </button>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      <footer class="table-footer">
+        <span class="sr-text-muted tabular-nums">
+          {{ isThai() ? 'ทั้งหมด' : 'Total' }} {{ totalCount() }}
+          {{ isThai() ? 'รายการ' : 'items' }}
+        </span>
+        <div class="pagination-controls">
+          <button
+            type="button"
+            class="sr-btn sr-btn--secondary"
+            [disabled]="page() <= 1 || isLoadingList()"
+            (click)="goToPage(page() - 1)"
+          >
+            {{ isThai() ? 'ก่อนหน้า' : 'Previous' }}
+          </button>
+          <span class="pagination-indicator tabular-nums">{{ page() }} / {{ totalPages() }}</span>
+          <button
+            type="button"
+            class="sr-btn sr-btn--secondary"
+            [disabled]="page() >= totalPages() || isLoadingList()"
+            (click)="goToPage(page() + 1)"
+          >
+            {{ isThai() ? 'ถัดไป' : 'Next' }}
+          </button>
+        </div>
+      </footer>
+    }
+  </section>
+</div>
+
+<!-- Detail / Manage Drawer -->
+<app-slide-over-drawer
+  [open]="selectedTenant() !== null"
+  [title]="selectedTenant()?.name ?? ''"
+  [subtitle]="selectedTenant()?.slug ?? null"
+  [closeLabel]="isThai() ? 'ปิด' : 'Close'"
+  (close)="closeDetailDrawer()"
+>
+  @if (selectedTenant(); as tenant) {
+    <div class="underline-tabs" role="tablist">
+      <button
+        type="button"
+        class="underline-tab"
+        role="tab"
+        [class.is-active]="activeDrawerTab() === 'profile'"
+        [attr.aria-selected]="activeDrawerTab() === 'profile'"
+        (click)="setDrawerTab('profile')"
+      >
+        {{ isThai() ? 'ข้อมูลและโควตา' : 'Profile & usage' }}
+      </button>
+      <button
+        type="button"
+        class="underline-tab"
+        role="tab"
+        [class.is-active]="activeDrawerTab() === 'modules'"
+        [attr.aria-selected]="activeDrawerTab() === 'modules'"
+        (click)="setDrawerTab('modules')"
+      >
+        {{ isThai() ? 'โมดูล' : 'Modules' }}
+      </button>
+      <button
+        type="button"
+        class="underline-tab"
+        role="tab"
+        [class.is-active]="activeDrawerTab() === 'sandbox'"
+        [attr.aria-selected]="activeDrawerTab() === 'sandbox'"
+        (click)="setDrawerTab('sandbox')"
+      >
+        Sandbox
+      </button>
+    </div>
+
+    @if (drawerFeedback(); as fb) {
+      <div class="sr-error-banner drawer-feedback" role="status">
+        <app-status-indicator [tone]="fb.tone" [label]="fb.message" />
+      </div>
+    }
+
+    @if (activeDrawerTab() === 'profile') {
+      <form class="drawer-form" [formGroup]="editForm" (ngSubmit)="saveTenantProfile()">
+        <app-form-field forId="edit-name" [label]="isThai() ? 'ชื่อองค์กร' : 'Tenant name'" [required]="true">
+          <input id="edit-name" type="text" class="sr-input full-width" formControlName="name" />
+        </app-form-field>
+
+        <div class="form-row">
+          <app-form-field forId="edit-plan" [label]="isThai() ? 'แพ็กเกจ' : 'Plan code'" [required]="true">
+            <input id="edit-plan" type="text" class="sr-input full-width" formControlName="planCode" />
+          </app-form-field>
+
+          <app-form-field forId="edit-status" [label]="isThai() ? 'สถานะ' : 'Status'" [required]="true">
+            <select id="edit-status" class="sr-select full-width" formControlName="status">
+              @for (code of statusOptions; track code) {
+                <option [value]="code">{{ getStatusLabel(code) }}</option>
+              }
+            </select>
+          </app-form-field>
+        </div>
+
+        <div class="form-row">
+          <app-form-field forId="edit-max-emp" [label]="isThai() ? 'พนักงานสูงสุด' : 'Max employees'" [required]="true">
+            <input id="edit-max-emp" type="number" min="1" class="sr-input full-width tabular-nums" formControlName="maxEmployees" />
+          </app-form-field>
+
+          <app-form-field forId="edit-max-storage" [label]="isThai() ? 'พื้นที่จัดเก็บ (MB)' : 'Max storage (MB)'" [required]="true">
+            <input id="edit-max-storage" type="number" min="1" class="sr-input full-width tabular-nums" formControlName="maxStorageMb" />
+          </app-form-field>
+        </div>
+
+        <button type="submit" class="sr-btn sr-btn--primary" [disabled]="isSavingDrawer()">
+          {{ isSavingDrawer() ? (isThai() ? 'กำลังบันทึก...' : 'Saving...') : (isThai() ? 'บันทึกการเปลี่ยนแปลง' : 'Save changes') }}
+        </button>
+      </form>
+
+      @if (canManageBilling()) {
+        <section class="usage-section">
+          <h3 class="sr-section-title">{{ isThai() ? 'การใช้งานจริง' : 'Live usage' }}</h3>
+          @if (isLoadingUsage()) {
+            <div class="skeleton-block skeleton-kpi skeleton-delayed"></div>
+          } @else if (tenantUsage(); as usage) {
+            <div class="usage-grid">
+              <div class="sr-card">
+                <div class="kpi-label">{{ isThai() ? 'ผู้ใช้ปัจจุบัน' : 'Current users' }}</div>
+                <div class="usage-val tabular-nums">{{ usage.currentUsers }}</div>
+              </div>
+              <div class="sr-card">
+                <div class="kpi-label">{{ isThai() ? 'บริษัท / สาขา' : 'Companies / branches' }}</div>
+                <div class="usage-val tabular-nums">{{ usage.companyCount }} / {{ usage.branchCount }}</div>
+              </div>
+              <div class="sr-card">
+                <div class="kpi-label">{{ isThai() ? 'API Keys ใช้งานอยู่' : 'Active API keys' }}</div>
+                <div class="usage-val tabular-nums">{{ usage.activeApiKeyCount }}</div>
+              </div>
+              <div class="sr-card">
+                <div class="kpi-label">{{ isThai() ? 'ใบแจ้งหนี้ค้างชำระ' : 'Unpaid invoices' }}</div>
+                <div class="usage-val tabular-nums">{{ usage.unpaidInvoiceCount }}</div>
+              </div>
+            </div>
+          }
+        </section>
+      }
+    } @else if (activeDrawerTab() === 'modules') {
+      <div class="module-list">
+        @for (mod of moduleCatalog; track mod.key) {
+          <label class="module-row">
+            <span>
+              <span class="module-row__title">{{ isThai() ? mod.labelTh : mod.labelEn }}</span>
+              <span class="module-row__key">{{ mod.key }}</span>
+            </span>
+            <input
+              type="checkbox"
+              [checked]="!!moduleDraft()[mod.key]"
+              [disabled]="!canManageBilling() || isSavingDrawer()"
+              (change)="toggleDraftModule(mod.key)"
+            />
+          </label>
+        }
+      </div>
+
+      @if (canManageBilling()) {
+        <button
+          type="button"
+          class="sr-btn sr-btn--primary full-width"
+          style="margin-top: var(--space-4);"
+          [disabled]="isSavingDrawer()"
+          (click)="saveEntitlements()"
+        >
+          {{ isSavingDrawer() ? (isThai() ? 'กำลังบันทึก...' : 'Saving...') : (isThai() ? 'บันทึกสิทธิ์โมดูล' : 'Save entitlements') }}
+        </button>
+      } @else {
+        <p class="sr-text-muted" style="font-size: 0.8125rem;">
+          {{
+            isThai()
+              ? 'ต้องมีสิทธิ์ platform.billing.manage เพื่อแก้ไขการเปิดใช้โมดูล'
+              : 'Requires platform.billing.manage permission to modify entitlements.'
+          }}
+        </p>
+      }
+    } @else {
+      <form class="drawer-form" [formGroup]="sandboxForm" (ngSubmit)="submitSandboxClone()">
+        <p class="sr-text-muted" style="margin: 0; font-size: 0.8125rem;">
+          {{
+            isThai()
+              ? 'คัดลอกโครงสร้างและสิทธิ์โมดูลจาก "' + tenant.slug + '" ไปเป็นสภาพแวดล้อมทดสอบแยกต่างหาก'
+              : 'Clone structure and module entitlements from "' + tenant.slug + '" into an isolated sandbox.'
+          }}
+        </p>
+
+        <app-form-field forId="sb-slug" label="Sandbox slug" [required]="true">
+          <input id="sb-slug" type="text" class="sr-input full-width" formControlName="sandboxSlug" />
+        </app-form-field>
+
+        <app-form-field forId="sb-name" label="Sandbox name" [required]="true">
+          <input id="sb-name" type="text" class="sr-input full-width" formControlName="sandboxName" />
+        </app-form-field>
+
+        <button type="submit" class="sr-btn sr-btn--primary" [disabled]="isSavingDrawer()">
+          {{ isSavingDrawer() ? (isThai() ? 'กำลังสร้าง...' : 'Cloning...') : (isThai() ? 'สร้าง Sandbox' : 'Clone sandbox') }}
+        </button>
+      </form>
+    }
+  }
+</app-slide-over-drawer>
+
+<!-- Create Tenant Drawer -->
+<app-slide-over-drawer
+  [open]="isCreateOpen()"
+  [title]="isThai() ? 'สร้างผู้เช่าใหม่' : 'Create new tenant'"
+  [subtitle]="isThai() ? 'สร้างองค์กร บริษัทเริ่มต้น และสิทธิ์โมดูล' : 'Provision tenant, default company, and initial modules'"
+  [closeLabel]="isThai() ? 'ปิด' : 'Close'"
+  (close)="closeCreateDrawer()"
+>
+  @if (createError()) {
+    <div class="sr-error-banner drawer-feedback" role="alert">
+      <app-status-indicator tone="danger" [label]="createError()!" />
+    </div>
+  }
+
+  <form class="drawer-form" [formGroup]="createForm" (ngSubmit)="submitCreateTenant()">
+    <div class="form-row">
+      <app-form-field forId="cr-slug" label="Slug" [required]="true">
+        <input id="cr-slug" type="text" class="sr-input full-width" formControlName="slug" placeholder="acme-corp" />
+      </app-form-field>
+
+      <app-form-field forId="cr-plan" [label]="isThai() ? 'แพ็กเกจ' : 'Plan'" [required]="true">
+        <input id="cr-plan" type="text" class="sr-input full-width" formControlName="planCode" />
+      </app-form-field>
+    </div>
+
+    <app-form-field forId="cr-name" [label]="isThai() ? 'ชื่อองค์กร' : 'Tenant name'" [required]="true">
+      <input id="cr-name" type="text" class="sr-input full-width" formControlName="name" />
+    </app-form-field>
+
+    <div class="form-row">
+      <app-form-field forId="cr-emp" [label]="isThai() ? 'พนักงานสูงสุด' : 'Max employees'" [required]="true">
+        <input id="cr-emp" type="number" min="1" class="sr-input full-width tabular-nums" formControlName="maxEmployees" />
+      </app-form-field>
+      <app-form-field forId="cr-storage" [label]="isThai() ? 'พื้นที่ (MB)' : 'Storage (MB)'" [required]="true">
+        <input id="cr-storage" type="number" min="1" class="sr-input full-width tabular-nums" formControlName="maxStorageMb" />
+      </app-form-field>
+    </div>
+
+    <app-form-field forId="cr-cc" [label]="isThai() ? 'รหัสบริษัทเริ่มต้น' : 'Default company code'" [required]="true">
+      <input id="cr-cc" type="text" class="sr-input full-width" formControlName="defaultCompanyCode" />
+    </app-form-field>
+
+    <div class="form-row">
+      <app-form-field forId="cr-cth" [label]="isThai() ? 'ชื่อบริษัท (TH)' : 'Company name (TH)'" [required]="true">
+        <input id="cr-cth" type="text" class="sr-input full-width" formControlName="defaultCompanyNameTh" />
+      </app-form-field>
+      <app-form-field forId="cr-cen" [label]="isThai() ? 'ชื่อบริษัท (EN)' : 'Company name (EN)'" [required]="true">
+        <input id="cr-cen" type="text" class="sr-input full-width" formControlName="defaultCompanyNameEn" />
+      </app-form-field>
+    </div>
+
+    <div class="module-list">
+      @for (mod of moduleCatalog; track mod.key) {
+        <label class="module-row">
+          <span>
+            <span class="module-row__title">{{ isThai() ? mod.labelTh : mod.labelEn }}</span>
+            <span class="module-row__key">{{ mod.key }}</span>
+          </span>
+          <input
+            type="checkbox"
+            [checked]="!!createModules()[mod.key]"
+            (change)="toggleCreateModule(mod.key)"
+          />
+        </label>
+      }
+    </div>
+
+    <app-form-field forId="cr-admin-email" [label]="isThai() ? 'อีเมล Admin เริ่มต้น (ไม่บังคับ)' : 'Initial admin email (optional)'">
+      <input id="cr-admin-email" type="email" class="sr-input full-width" formControlName="adminEmail" />
+    </app-form-field>
+
+    <div class="form-row">
+      <app-form-field forId="cr-admin-name" [label]="isThai() ? 'ชื่อ Admin' : 'Admin name'">
+        <input id="cr-admin-name" type="text" class="sr-input full-width" formControlName="adminDisplayName" />
+      </app-form-field>
+      <app-form-field forId="cr-admin-pw" [label]="isThai() ? 'รหัสผ่าน Admin' : 'Admin password'">
+        <input id="cr-admin-pw" type="password" class="sr-input full-width" formControlName="adminPassword" />
+      </app-form-field>
+    </div>
+
+    <button type="submit" class="sr-btn sr-btn--primary" [disabled]="isCreating()">
+      {{ isCreating() ? (isThai() ? 'กำลังสร้าง...' : 'Creating...') : (isThai() ? 'สร้างผู้เช่า' : 'Create tenant') }}
+    </button>
+  </form>
+</app-slide-over-drawer>
