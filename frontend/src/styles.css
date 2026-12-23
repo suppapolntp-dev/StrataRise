@@ -1,6 +1,11 @@
 @import './styles/_tokens.css';
 @import './styles/_utilities.css';
 @import './styles/_shared-layout.css';
+@import './styles/_shell.css';
+@import './styles/_core.css';
+@import './styles/_core-dashboard.css';
+@import './styles/_auth.css';
+@import './styles/_admin.css';
 
 *,
 *::before,
@@ -59,13 +64,13 @@ textarea,
   -webkit-tap-highlight-color: transparent;
 }
 
-/* Prevent accidental hover-stickiness on touch devices */
+/* High-contrast keyboard focus ring (WCAG 1.4.11 >= 3:1) */
 button:focus-visible,
 a:focus-visible,
 input:focus-visible,
 select:focus-visible,
 textarea:focus-visible {
-  outline: 2px solid var(--border-strong);
+  outline: 2px solid var(--border-focus);
   outline-offset: 2px;
 }
 
@@ -76,7 +81,12 @@ textarea:focus-visible {
   [role='tab'],
   select {
     min-height: var(--touch-target-min);
+  }
+
+  .sr-icon-btn,
+  .sr-touch-target {
     min-width: var(--touch-target-min);
+    min-height: var(--touch-target-min);
   }
 
   /* Prevent iOS Safari auto-zoom when tapping form controls */

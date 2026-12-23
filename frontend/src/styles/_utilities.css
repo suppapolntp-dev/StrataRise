@@ -22,32 +22,173 @@
   background-color: var(--status-danger);
 }
 
+.status-dot--info {
+  background-color: var(--status-info);
+}
+
 .status-dot--neutral {
   background-color: var(--status-neutral);
 }
 
-/* Skeleton Loading (Zero CLS shimmer using central tokens only) */
+.status-indicator {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  background: transparent;
+  font-size: 0.875rem;
+  line-height: 1.4;
+}
+
+.sr-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  height: 40px;
+  padding: 0 var(--space-4);
+  border-radius: var(--radius-sm);
+  font-family: inherit;
+  font-size: 0.875rem;
+  font-weight: 500;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color var(--transition-fast), border-color var(--transition-fast), opacity var(--transition-fast);
+}
+
+.sr-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.sr-btn--primary {
+  background-color: var(--action-primary-bg);
+  color: var(--action-primary-fg);
+  border: 1px solid var(--action-primary-bg);
+}
+
+@media (hover: hover) {
+  .sr-btn--primary:hover:not(:disabled) {
+    background-color: var(--action-primary-hover);
+    border-color: var(--action-primary-hover);
+  }
+}
+
+.sr-btn--secondary {
+  background-color: var(--action-secondary-bg);
+  color: var(--action-secondary-fg);
+  border: 1px solid var(--action-secondary-border);
+}
+
+@media (hover: hover) {
+  .sr-btn--secondary:hover:not(:disabled) {
+    background-color: var(--action-secondary-hover);
+  }
+}
+
+.sr-error-banner {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  background-color: var(--bg-surface);
+}
+
+.sr-error-banner__detail {
+  margin: 0;
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  color: var(--text-secondary);
+}
+
+/* =========================================================================
+   Skeleton Loading & Refetch States (Zero CLS, Token-Only, Cross-Browser)
+   - Initial load (no data yet): .skeleton-block (Shimmer + Static fallback)
+   - Refetch (existing data):    .sr-refetching + .sr-progress-bar
+   ========================================================================= */
 .skeleton-block {
   display: block;
   border-radius: var(--radius-sm);
-  background: linear-gradient(
+  background-color: var(--bg-surface);
+  background-image: linear-gradient(
     90deg,
-    var(--bg-surface) 25%,
+    var(--bg-surface) 0%,
     var(--border-subtle) 50%,
-    var(--bg-surface) 75%
+    var(--bg-surface) 100%
   );
   background-size: 200% 100%;
+  background-repeat: no-repeat;
   animation: skeleton-shimmer 1.4s ease-in-out infinite;
 }
 
+/* Fade in after 150ms so fast (<150ms) API responses do not flash */
+.skeleton-delayed {
+  opacity: 0;
+  animation: skeleton-fade-in 160ms ease-out 150ms forwards;
+}
+
+/* Shape & height primitives matched to real Enterprise ERP elements */
 .skeleton-line {
   height: 14px;
   width: 100%;
 }
 
-.skeleton-row {
-  height: 44px;
+.skeleton-line--sm {
+  height: 12px;
   width: 100%;
+}
+
+.skeleton-line--title {
+  height: 24px;
+  width: 55%;
+}
+
+.skeleton-avatar {
+  width: 32px;
+  height: 32px;
+  border-radius: 9999px;
+  flex-shrink: 0;
+}
+
+.skeleton-input {
+  height: 40px;
+  width: 100%;
+}
+
+.skeleton-row {
+  height: 48px;
+  width: 100%;
+}
+
+.skeleton-kpi {
+  height: 96px;
+  width: 100%;
+  border-radius: var(--radius-md);
+}
+
+/* Refetch / Revalidate state (keeps existing rows visible — no jarring wipe) */
+.sr-refetching {
+  opacity: 0.6;
+  pointer-events: none;
+  transition: opacity var(--transition-fast);
+}
+
+.sr-progress-bar {
+  position: relative;
+  height: 2px;
+  width: 100%;
+  overflow: hidden;
+  background-color: var(--border-subtle);
+}
+
+.sr-progress-bar::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  width: 40%;
+  background-color: var(--text-primary);
+  animation: sr-progress-slide 1.1s ease-in-out infinite;
 }
 
 @keyframes skeleton-shimmer {
@@ -59,9 +200,39 @@
   }
 }
 
+@keyframes skeleton-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes sr-progress-slide {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(350%);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .skeleton-block {
     animation: none;
-    background: var(--bg-surface);
+    background-image: none;
+    background-color: var(--border-subtle);
+  }
+
+  .skeleton-delayed {
+    animation: none;
+    opacity: 1;
+  }
+
+  .sr-progress-bar::after {
+    animation: none;
+    width: 100%;
+    opacity: 0.5;
   }
 }

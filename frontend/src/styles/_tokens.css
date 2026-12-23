@@ -1,12 +1,15 @@
 :root {
   color-scheme: light;
 
-  /* 60-30-10 Monochrome Light Mode Baseline */
+  /* 60-30-10 Monochrome Light Mode Baseline (StrataRise design.md) */
   --bg-canvas: #ffffff;
   --bg-surface: #f8fafc;
   --bg-surface-elevated: #ffffff;
+  --surface-hover: #f1f5f9;
+  --surface-selected: #f1f5f9;
   --border-subtle: #e2e8f0;
   --border-strong: #cbd5e1;
+  --border-focus: #0f172a;
 
   --text-primary: #0f172a;
   --text-secondary: #475569;
@@ -19,11 +22,13 @@
   --action-secondary-bg: #ffffff;
   --action-secondary-fg: #0f172a;
   --action-secondary-border: #cbd5e1;
+  --action-secondary-hover: #f8fafc;
 
-  /* Semantic Status Dots (No Badge Policy) */
+  /* Semantic Status Dots & Text (No Badge Policy) */
   --status-success: #16a34a;
-  --status-warning: #d97706;
+  --status-warning: #b45309;
   --status-danger: #dc2626;
+  --status-info: #0369a1;
   --status-neutral: #64748b;
 
   /* Shell & Ergonomic Sizing (Desktop 17" Baseline + Touch Safe) */
@@ -63,8 +68,11 @@
   --bg-canvas: #0b0b0c;
   --bg-surface: #121214;
   --bg-surface-elevated: #18181b;
+  --surface-hover: #27272a;
+  --surface-selected: #27272a;
   --border-subtle: #27272a;
   --border-strong: #3f3f46;
+  --border-focus: #f5f5f7;
 
   --text-primary: #f4f4f5;
   --text-secondary: #d4d4d8;
@@ -76,10 +84,12 @@
   --action-secondary-bg: #18181b;
   --action-secondary-fg: #f4f4f5;
   --action-secondary-border: #3f3f46;
+  --action-secondary-hover: #27272a;
 
   --status-success: #4ade80;
   --status-warning: #fbbf24;
   --status-danger: #f87171;
+  --status-info: #38bdf8;
   --status-neutral: #a1a1aa;
 
   --shadow-popover: 0 16px 36px rgba(0, 0, 0, 0.55);

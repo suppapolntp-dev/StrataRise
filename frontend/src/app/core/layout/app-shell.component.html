@@ -1,0 +1,323 @@
+<div class="sr-shell" [class.is-collapsed]="isSidebarCollapsed()">
+  @if (isMobileMenuOpen() || isAppSwitcherOpen() || isProfileMenuOpen()) {
+    <div
+      class="sr-overlay-dismiss"
+      [class.is-mobile-backdrop]="isMobileMenuOpen()"
+      (click)="closeAllOverlays()"
+      aria-hidden="true"
+    ></div>
+  }
+
+  <aside
+    class="sr-sidebar"
+    [class.is-collapsed]="isSidebarCollapsed()"
+    [class.is-mobile-open]="isMobileMenuOpen()"
+    [attr.aria-label]="isThai() ? 'เมนูนำทางหลัก' : 'Primary navigation'"
+  >
+    <div class="sr-sidebar__header">
+      @if (!isSidebarCollapsed()) {
+        <a class="sr-sidebar__brand" [routerLink]="activeWorkspace().baseRoute">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <rect x="3" y="4" width="18" height="4" rx="1" fill="currentColor" />
+            <rect x="3" y="10" width="13" height="4" rx="1" fill="currentColor" opacity="0.72" />
+            <rect x="3" y="16" width="8" height="4" rx="1" fill="currentColor" opacity="0.45" />
+          </svg>
+          <span class="sr-sidebar__brand-name">StrataRise</span>
+        </a>
+      }
+
+      <button
+        type="button"
+        class="sr-sidebar__collapse-btn sr-icon-btn"
+        (click)="toggleSidebarCollapse()"
+        [attr.aria-label]="isSidebarCollapsed() ? (isThai() ? 'ขยายเมนู' : 'Expand sidebar') : (isThai() ? 'ย่อเมนู' : 'Collapse sidebar')"
+        [attr.title]="isSidebarCollapsed() ? (isThai() ? 'ขยายเมนู' : 'Expand sidebar') : (isThai() ? 'ย่อเมนู' : 'Collapse sidebar')"
+      >
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+          <rect x="2" y="2.5" width="12" height="11" rx="1.5" stroke="currentColor" stroke-width="1.25" />
+          <path d="M6 2.5V13.5" stroke="currentColor" stroke-width="1.25" />
+        </svg>
+      </button>
+
+      <button
+        type="button"
+        class="sr-sidebar__close-btn sr-icon-btn"
+        (click)="closeAllOverlays()"
+        [attr.aria-label]="isThai() ? 'ปิดเมนูนำทาง' : 'Close menu'"
+      >
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true">
+          <path d="M18 6L6 18M6 6l12 12" />
+        </svg>
+      </button>
+    </div>
+
+    @if (!isSidebarCollapsed()) {
+      <div class="sr-sidebar__section-label">
+        {{ isThai() ? activeWorkspace().labelTh : activeWorkspace().labelEn }}
+      </div>
+    }
+
+    <nav class="sr-sidebar__nav">
+      @for (item of activeWorkspace().items; track item.id) {
+        <a
+          class="sr-nav-item"
+          [routerLink]="item.route"
+          routerLinkActive="is-active"
+          ariaCurrentWhenActive="page"
+          [title]="isSidebarCollapsed() ? (isThai() ? item.labelTh : item.labelEn) : ''"
+        >
+          <span class="sr-nav-item__icon" aria-hidden="true">
+            @switch (item.icon) {
+              @case ('home') {
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+                  <path
+                    d="M3 10.5L12 3L21 10.5V20C21 20.55 20.55 21 20 21H15V14H9V21H4C3.45 21 3 20.55 3 20V10.5Z"
+                    stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"
+                  />
+                </svg>
+              }
+              @case ('inbox') {
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+                  <path d="M4 13V6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v7l-2 7H6l-2-7Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" />
+                  <path d="M4 13h5l2 3h2l2-3h5" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" />
+                </svg>
+              }
+              @case ('clock') {
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+                  <circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.6" />
+                  <path d="M12 7v5l3 2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+              }
+              @case ('receipt') {
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+                  <path d="M6 3h12v18l-3-2-3 2-3-2-3 2V3Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" />
+                  <path d="M9 8h6M9 12h6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+                </svg>
+              }
+              @case ('users') {
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+                  <circle cx="9" cy="8" r="3.5" stroke="currentColor" stroke-width="1.6" />
+                  <path d="M3 19c0-3 2.7-5 6-5s6 2 6 5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+                  <path d="M16 11a3 3 0 1 0 0-6M18 14c2 .6 3 2.3 3 5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+                </svg>
+              }
+              @default {
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+                  <rect x="3" y="4" width="18" height="6" rx="1.5" stroke="currentColor" stroke-width="1.6" />
+                  <rect x="3" y="14" width="8" height="6" rx="1.5" stroke="currentColor" stroke-width="1.6" />
+                  <rect x="13" y="14" width="8" height="6" rx="1.5" stroke="currentColor" stroke-width="1.6" />
+                </svg>
+              }
+            }
+          </span>
+          @if (!isSidebarCollapsed()) {
+            <span>{{ isThai() ? item.labelTh : item.labelEn }}</span>
+          }
+        </a>
+      }
+    </nav>
+  </aside>
+
+  <div class="sr-shell__main">
+    <header class="sr-topbar">
+      <div class="sr-topbar__left">
+        <button
+          type="button"
+          class="sr-mobile-menu-btn sr-icon-btn"
+          (click)="toggleMobileMenu()"
+          [attr.aria-label]="isThai() ? 'เปิดเมนูนำทาง' : 'Open menu'"
+        >
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M4 6H20M4 12H20M4 18H20" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" />
+          </svg>
+        </button>
+
+        @if (canSwitchWorkspace()) {
+          <div class="sr-popover-anchor">
+            <button
+              type="button"
+              class="sr-workspace-switcher"
+              (click)="toggleAppSwitcher()"
+              [attr.aria-expanded]="isAppSwitcherOpen()"
+            >
+              <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                <rect x="2" y="2" width="5" height="5" rx="1" stroke="currentColor" stroke-width="1.25" />
+                <rect x="9" y="2" width="5" height="5" rx="1" stroke="currentColor" stroke-width="1.25" />
+                <rect x="2" y="9" width="5" height="5" rx="1" stroke="currentColor" stroke-width="1.25" />
+                <rect x="9" y="9" width="5" height="5" rx="1" stroke="currentColor" stroke-width="1.25" />
+              </svg>
+              <span>{{ isThai() ? activeWorkspace().labelTh : activeWorkspace().labelEn }}</span>
+              <svg
+                class="sr-workspace-switcher__chevron"
+                [class.is-open]="isAppSwitcherOpen()"
+                width="12"
+                height="12"
+                viewBox="0 0 16 16"
+                fill="none"
+                aria-hidden="true"
+              >
+                <path d="M4 6L8 10L12 6" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" />
+              </svg>
+            </button>
+
+            @if (isAppSwitcherOpen()) {
+              <div class="sr-popover-panel sr-popover-panel--left" role="menu">
+                <div class="sr-popover-title">{{ isThai() ? 'สลับพื้นที่ทำงาน' : 'Switch workspace' }}</div>
+                <div class="sr-workspace-grid">
+                  @for (ws of availableWorkspaces(); track ws.id) {
+                    <a
+                      class="sr-workspace-tile"
+                      [class.is-active]="ws.id === activeWorkspace().id"
+                      [routerLink]="ws.items[0].route"
+                      role="menuitem"
+                    >
+                      <span class="sr-workspace-tile__name">{{ isThai() ? ws.labelTh : ws.labelEn }}</span>
+                      <span class="sr-workspace-tile__count tabular-nums">
+                        {{ ws.items.length }} {{ isThai() ? 'เมนู' : 'items' }}
+                      </span>
+                    </a>
+                  }
+                </div>
+              </div>
+            }
+          </div>
+        } @else {
+          <span class="sr-workspace-static-label">
+            {{ isThai() ? activeWorkspace().labelTh : activeWorkspace().labelEn }}
+          </span>
+        }
+      </div>
+
+      <div class="sr-topbar__center">
+        <div class="sr-search-wrap">
+          <svg class="sr-search-wrap__icon" width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="1.75" />
+            <path d="M16.5 16.5L21 21" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" />
+          </svg>
+          <input
+            type="search"
+            class="sr-search-input"
+            [value]="searchQuery()"
+            (input)="onSearchInput($event)"
+            (focus)="isSearchOpen.set(searchQuery().trim().length > 0)"
+            [placeholder]="isThai() ? 'ค้นหาเมนูหรือพื้นที่ทำงาน...' : 'Search menus or workspaces...'"
+            [attr.aria-label]="isThai() ? 'ค้นหาเมนู' : 'Search menus'"
+          />
+
+          @if (isSearchOpen()) {
+            <div class="sr-search-dropdown" role="listbox">
+              @for (match of searchResults(); track match.item.id) {
+                <button
+                  type="button"
+                  class="sr-search-result"
+                  role="option"
+                  (click)="navigateFromSearch(match.item.route)"
+                >
+                  <span>{{ isThai() ? match.item.labelTh : match.item.labelEn }}</span>
+                  <span class="sr-search-result__ws">{{ isThai() ? match.workspace.labelTh : match.workspace.labelEn }}</span>
+                </button>
+              } @empty {
+                <div class="sr-search-empty">{{ isThai() ? 'ไม่พบเมนูที่ตรงคำค้นหา' : 'No matching menus' }}</div>
+              }
+            </div>
+          }
+        </div>
+      </div>
+
+      <div class="sr-topbar__right">
+        @if (apiToggle.canToggleApi()) {
+          <button
+            type="button"
+            class="sr-api-toggle-btn"
+            (click)="toggleApi()"
+            [attr.aria-pressed]="!apiToggle.isApiEnabled()"
+          >
+            <app-status-indicator
+              [tone]="apiToggle.isApiEnabled() ? 'success' : 'danger'"
+              [label]="apiToggle.isApiEnabled() ? 'API: ON' : 'API: OFF'"
+            />
+          </button>
+        }
+
+        <div class="sr-popover-anchor">
+          <button
+            type="button"
+            class="sr-profile-trigger"
+            (click)="toggleProfileMenu()"
+            [attr.aria-expanded]="isProfileMenuOpen()"
+          >
+            <span class="sr-profile-avatar" aria-hidden="true">{{ userInitials() }}</span>
+            <span class="sr-profile-name">{{ sessionStore.user()?.displayName }}</span>
+          </button>
+
+          @if (isProfileMenuOpen()) {
+            <div class="sr-popover-panel sr-popover-panel--right" role="menu">
+              <div class="sr-profile-summary">
+                <div class="sr-profile-summary__name">{{ sessionStore.user()?.displayName }}</div>
+                <div class="sr-profile-summary__meta">{{ sessionStore.user()?.email }}</div>
+                <div class="sr-profile-summary__meta">{{ sessionStore.user()?.userType }}</div>
+              </div>
+
+              @if (activeCompany(); as company) {
+                <div class="sr-popover-section">
+                  <div class="sr-popover-title">{{ isThai() ? 'บริษัทและสาขา' : 'Company & branch' }}</div>
+                  <div class="sr-context-current">
+                    <span>{{ isThai() ? company.nameTh : company.nameEn }}</span>
+                    @if (activeBranch(); as branch) {
+                      <span class="sr-text-muted">{{ isThai() ? branch.nameTh : branch.nameEn }}</span>
+                    }
+                  </div>
+                  @if (sessionStore.companies().length > 1) {
+                    <button
+                      type="button"
+                      class="sr-menu-action"
+                      [disabled]="isSwitchingContext()"
+                      (click)="openSelectCompany()"
+                    >
+                      {{ isThai() ? 'สลับบริษัท / สาขา' : 'Switch company / branch' }}
+                    </button>
+                  }
+                </div>
+              }
+
+              <div class="sr-popover-section">
+                <a class="sr-menu-action" routerLink="/core/settings" [queryParams]="{ tab: 'profile' }">
+                  {{ isThai() ? 'โปรไฟล์ของฉัน' : 'My Profile' }}
+                </a>
+                <a class="sr-menu-action" routerLink="/core/settings" [queryParams]="{ tab: 'appearance' }">
+                  {{ isThai() ? 'ตั้งค่าบัญชี & ความปลอดภัย' : 'Settings & Security' }}
+                </a>
+                <a class="sr-menu-action" routerLink="/core/help">
+                  {{ isThai() ? 'คู่มือการใช้งาน' : 'Help Center' }}
+                </a>
+              </div>
+
+              <div class="sr-popover-section">
+                <button type="button" class="sr-menu-action" (click)="themeService.toggle()">
+                  <span>{{ isThai() ? 'ธีม' : 'Theme' }}</span>
+                  <span class="sr-text-muted">
+                    {{ themeService.theme() === 'light' ? (isThai() ? 'สว่าง' : 'Light') : (isThai() ? 'มืด' : 'Dark') }}
+                  </span>
+                </button>
+                <button type="button" class="sr-menu-action" (click)="languageService.toggle()">
+                  <span>{{ isThai() ? 'ภาษา' : 'Language' }}</span>
+                  <span class="sr-text-muted">{{ languageService.language() === 'th' ? 'TH' : 'EN' }}</span>
+                </button>
+              </div>
+
+              <div class="sr-popover-section">
+                <button type="button" class="sr-menu-action sr-menu-action--danger" (click)="logout()">
+                  {{ isThai() ? 'ออกจากระบบ' : 'Sign out' }}
+                </button>
+              </div>
+            </div>
+          }
+        </div>
+      </div>
+    </header>
+
+    <main class="content">
+      <router-outlet />
+    </main>
+  </div>
+</div>

@@ -1,4 +1,5 @@
 import { Injectable, signal } from '@angular/core';
+import { readLocalStorage, writeLocalStorage } from '../storage/safe-storage';
 
 export type SupportedLanguage = 'th' | 'en';
 
@@ -8,11 +9,14 @@ const STORAGE_KEY = 'stratarise.lang';
 export class LanguageService {
   readonly language = signal<SupportedLanguage>(this.readInitialLanguage());
 
+  constructor() {
+    this.syncDocumentLang(this.language());
+  }
+
   setLanguage(lang: SupportedLanguage): void {
     this.language.set(lang);
-    if (typeof localStorage !== 'undefined') {
-      localStorage.setItem(STORAGE_KEY, lang);
-    }
+    writeLocalStorage(STORAGE_KEY, lang);
+    this.syncDocumentLang(lang);
   }
 
   toggle(): void {
@@ -21,10 +25,13 @@ export class LanguageService {
   }
 
   private readInitialLanguage(): SupportedLanguage {
-    if (typeof localStorage === 'undefined') {
-      return 'th';
-    }
-    const saved = localStorage.getItem(STORAGE_KEY);
+    const saved = readLocalStorage(STORAGE_KEY);
     return saved === 'en' ? 'en' : 'th';
+  }
+
+  private syncDocumentLang(lang: SupportedLanguage): void {
+    if (typeof document !== 'undefined') {
+      document.documentElement.lang = lang;
+    }
   }
 }

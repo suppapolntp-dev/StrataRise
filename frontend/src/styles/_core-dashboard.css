@@ -1,0 +1,845 @@
+/* =========================================================================
+   StrataRise Zone B — Redesigned Core Employee Home Dashboard
+   Direction: WorkOne Intent Bento × Nixtio Focal Anchor × Apple Calm
+   Strict Token Rules: Zero Raw Hex/RGB, Zero Badge Pills, Zero Accent Borders.
+   ========================================================================= */
+
+.dash-shell {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+}
+
+/* --- Greeting Identity Header --- */
+.dash-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  flex-wrap: wrap;
+}
+
+.dash-identity {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.dash-monogram {
+  width: 52px;
+  height: 52px;
+  border-radius: 14px;
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-primary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  flex-shrink: 0;
+}
+
+.dash-greeting-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.dash-greeting-title {
+  margin: 0;
+  font-size: 1.5rem;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.03em;
+  color: var(--text-primary);
+}
+
+.dash-greeting-meta {
+  margin: 0;
+  font-size: 0.875rem;
+  color: var(--text-secondary);
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+
+.dash-meta-sep {
+  color: var(--text-muted);
+  user-select: none;
+}
+
+.dash-header-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-shrink: 0;
+}
+
+.dash-icon-btn {
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border-radius: 9px;
+  border: 1px solid var(--border-subtle);
+  background-color: var(--bg-surface-elevated);
+  color: var(--text-secondary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background-color var(--transition-fast), color var(--transition-fast), border-color var(--transition-fast);
+}
+
+@media (hover: hover) {
+  .dash-icon-btn:hover:not(:disabled) {
+    background-color: var(--surface-hover);
+    color: var(--text-primary);
+    border-color: var(--border-strong);
+  }
+}
+
+.dash-icon-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.dash-icon-btn.is-spinning svg {
+  animation: dash-spin 0.8s linear infinite;
+}
+
+@keyframes dash-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* --- Asymmetric 2-Zone Bento Workspace (~62% main / ~38% right rail) --- */
+.dash-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) minmax(300px, 1fr);
+  gap: var(--space-4);
+  align-items: start;
+}
+
+.dash-col {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+@media (max-width: 1080px) {
+  .dash-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* --- Focal Anchor Card: Inverted Live Clock-In Hero --- */
+.dash-hero-card {
+  background-color: var(--action-primary-bg);
+  color: var(--action-primary-fg);
+  border: 1px solid var(--action-primary-bg);
+  border-radius: 16px;
+  padding: var(--space-6);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+}
+
+.dash-hero-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-4);
+  flex-wrap: wrap;
+}
+
+.dash-hero-clock-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.dash-hero-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: color-mix(in srgb, var(--action-primary-fg) 76%, transparent);
+}
+
+.dash-hero-status-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background-color: color-mix(in srgb, var(--action-primary-fg) 45%, transparent);
+  flex-shrink: 0;
+}
+
+.dash-hero-status-dot.is-success {
+  background-color: var(--status-success);
+}
+
+.dash-hero-status-dot.is-warning {
+  background-color: var(--status-warning);
+}
+
+.dash-hero-status-dot.is-danger {
+  background-color: var(--status-danger);
+}
+
+.dash-hero-clock {
+  margin: 0;
+  font-size: clamp(2.125rem, 3.2vw, 2.75rem);
+  font-weight: 600;
+  line-height: 1.05;
+  letter-spacing: -0.04em;
+  color: var(--action-primary-fg);
+  font-variant-numeric: tabular-nums;
+}
+
+.dash-hero-sub {
+  margin: 0;
+  font-size: 0.8125rem;
+  color: color-mix(in srgb, var(--action-primary-fg) 72%, transparent);
+  font-variant-numeric: tabular-nums;
+}
+
+.dash-hero-controls {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--space-3);
+}
+
+@media (max-width: 640px) {
+  .dash-hero-controls {
+    width: 100%;
+    align-items: stretch;
+  }
+}
+
+.dash-mode-switch {
+  display: inline-flex;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 10px;
+  background-color: color-mix(in srgb, var(--action-primary-fg) 12%, transparent);
+  border: 1px solid color-mix(in srgb, var(--action-primary-fg) 12%, transparent);
+}
+
+.dash-mode-btn {
+  height: 30px;
+  padding: 0 var(--space-3);
+  border: none;
+  border-radius: 7px;
+  background: transparent;
+  color: color-mix(in srgb, var(--action-primary-fg) 76%, transparent);
+  font-family: inherit;
+  font-size: 0.75rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color var(--transition-fast), color var(--transition-fast);
+}
+
+.dash-mode-btn.is-active {
+  background-color: var(--action-primary-fg);
+  color: var(--action-primary-bg);
+}
+
+.dash-hero-cta {
+  height: 40px;
+  padding: 0 var(--space-6);
+  border-radius: 10px;
+  border: 1px solid var(--action-primary-fg);
+  background-color: var(--action-primary-fg);
+  color: var(--action-primary-bg);
+  font-family: inherit;
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  white-space: nowrap;
+  transition: opacity var(--transition-fast), transform var(--transition-fast);
+}
+
+.dash-hero-cta--ghost {
+  background-color: transparent;
+  color: var(--action-primary-fg);
+  border-color: color-mix(in srgb, var(--action-primary-fg) 36%, transparent);
+}
+
+@media (hover: hover) {
+  .dash-hero-cta:hover:not(:disabled) {
+    opacity: 0.9;
+  }
+
+  .dash-hero-cta--ghost:hover:not(:disabled) {
+    background-color: color-mix(in srgb, var(--action-primary-fg) 10%, transparent);
+    opacity: 1;
+  }
+}
+
+.dash-hero-cta:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.dash-hero-cta:focus-visible,
+.dash-mode-btn:focus-visible,
+.dash-hero-link:focus-visible {
+  outline: 2px solid var(--action-primary-fg);
+  outline-offset: 2px;
+}
+
+/* --- 7-Day Attendance Strip inside Focal Hero --- */
+.dash-week-block {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding-top: var(--space-4);
+  border-top: 1px solid color-mix(in srgb, var(--action-primary-fg) 14%, transparent);
+}
+
+.dash-week-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.dash-week-label {
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: color-mix(in srgb, var(--action-primary-fg) 72%, transparent);
+}
+
+.dash-hero-link {
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--action-primary-fg);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  background: transparent;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+}
+
+.dash-week-strip {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+
+@media (max-width: 640px) {
+  .dash-week-strip {
+    grid-template-columns: repeat(7, minmax(56px, 1fr));
+    overflow-x: auto;
+    padding-bottom: 2px;
+    overscroll-behavior-x: contain;
+  }
+}
+
+.dash-day-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  padding: var(--space-2) var(--space-1);
+  border-radius: 10px;
+  background-color: color-mix(in srgb, var(--action-primary-fg) 7%, transparent);
+  border: 1px solid transparent;
+  text-align: center;
+}
+
+.dash-day-tile.is-today {
+  background-color: color-mix(in srgb, var(--action-primary-fg) 14%, transparent);
+  border-color: color-mix(in srgb, var(--action-primary-fg) 42%, transparent);
+}
+
+.dash-day-name {
+  font-size: 0.6875rem;
+  color: color-mix(in srgb, var(--action-primary-fg) 68%, transparent);
+}
+
+.dash-day-num {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--action-primary-fg);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+}
+
+.dash-day-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background-color: color-mix(in srgb, var(--action-primary-fg) 26%, transparent);
+}
+
+.dash-day-dot.is-success {
+  background-color: var(--status-success);
+}
+
+.dash-day-dot.is-warning {
+  background-color: var(--status-warning);
+}
+
+.dash-day-dot.is-danger {
+  background-color: var(--status-danger);
+}
+
+.dash-day-dot.is-info {
+  background-color: var(--status-info);
+}
+
+.dash-day-time {
+  font-size: 0.6875rem;
+  color: color-mix(in srgb, var(--action-primary-fg) 76%, transparent);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* --- 4-Tile Quick Actions & Glance Launcher (WorkOne 2x2) --- */
+.dash-quick-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+
+@media (max-width: 600px) {
+  .dash-quick-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.dash-quick-tile {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding: var(--space-4);
+  border-radius: 14px;
+  background-color: var(--bg-surface-elevated);
+  border: 1px solid var(--border-subtle);
+  text-decoration: none;
+  color: var(--text-primary);
+  min-height: 122px;
+  transition: background-color var(--transition-fast), border-color var(--transition-fast);
+}
+
+@media (hover: hover) {
+  .dash-quick-tile:hover {
+    background-color: var(--bg-surface);
+    border-color: var(--border-strong);
+  }
+}
+
+.dash-quick-tile__top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.dash-quick-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-primary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.dash-quick-arrow {
+  color: var(--text-muted);
+  transition: transform var(--transition-fast), color var(--transition-fast);
+}
+
+@media (hover: hover) {
+  .dash-quick-tile:hover .dash-quick-arrow {
+    color: var(--text-primary);
+    transform: translate(2px, -2px);
+  }
+}
+
+.dash-quick-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.dash-quick-label {
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--text-muted);
+}
+
+.dash-quick-value {
+  font-size: 1.25rem;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+.dash-quick-meta {
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+}
+
+/* --- Elevated Minimal Cards (Approvals, Payslip, Leave, Goals, Shortcuts) --- */
+.dash-card {
+  background-color: var(--bg-surface-elevated);
+  border: 1px solid var(--border-subtle);
+  border-radius: 14px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.dash-card__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.dash-card__head-left {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.dash-card__title-row {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+}
+
+.dash-card__title {
+  margin: 0;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--text-primary);
+}
+
+.dash-card__count {
+  font-size: 0.8125rem;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.dash-card__subtitle {
+  margin: 0;
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+
+.dash-card__body {
+  padding: var(--space-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.dash-card__foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border-top: 1px solid var(--border-subtle);
+  background-color: var(--bg-surface);
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+
+/* --- Approvals Hairline List --- */
+.dash-approval-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border-bottom: 1px solid var(--border-subtle);
+  transition: background-color var(--transition-fast);
+}
+
+.dash-approval-row:last-child {
+  border-bottom: none;
+}
+
+@media (hover: hover) {
+  .dash-approval-row:hover {
+    background-color: var(--surface-hover);
+  }
+}
+
+.dash-approval-main {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  flex: 1;
+}
+
+.dash-approval-title {
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.dash-approval-meta {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.dash-approval-end {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  flex-shrink: 0;
+}
+
+@media (max-width: 640px) {
+  .dash-approval-row {
+    flex-wrap: wrap;
+  }
+
+  .dash-approval-end {
+    width: 100%;
+    justify-content: space-between;
+    padding-left: 46px;
+  }
+}
+
+/* --- Payslip Privacy Card --- */
+.dash-pay-value-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.dash-pay-amount {
+  font-size: 1.75rem;
+  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+.dash-pay-breakdown {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--border-subtle);
+}
+
+.dash-pay-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.dash-pay-stat__label {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+
+.dash-pay-stat__value {
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+/* --- Clean Horizontal Meter Rows (Leave Quota & Goals) --- */
+.dash-meter-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.dash-meter-item {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.dash-meter-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.dash-meter-label {
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--text-primary);
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.dash-meter-val {
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.dash-meter-track {
+  width: 100%;
+  height: 5px;
+  border-radius: 9999px;
+  background-color: var(--surface-hover);
+  overflow: hidden;
+}
+
+.dash-meter-fill {
+  height: 100%;
+  border-radius: 9999px;
+  background-color: var(--text-primary);
+  transition: width 240ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.dash-goal-sub {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+
+/* --- Collapsible Self-Service Drawer Card (Nixtio pattern) --- */
+.dash-collapse-toggle {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  background: transparent;
+  border: none;
+  color: var(--text-primary);
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.dash-collapse-chevron {
+  color: var(--text-muted);
+  transition: transform var(--transition-fast);
+  flex-shrink: 0;
+}
+
+.dash-collapse-chevron.is-open {
+  transform: rotate(180deg);
+}
+
+.dash-shortcut-list {
+  display: flex;
+  flex-direction: column;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.dash-shortcut-link {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border-bottom: 1px solid var(--border-subtle);
+  text-decoration: none;
+  color: var(--text-primary);
+  font-size: 0.875rem;
+  transition: background-color var(--transition-fast);
+}
+
+.dash-shortcut-link:last-child {
+  border-bottom: none;
+}
+
+@media (hover: hover) {
+  .dash-shortcut-link:hover {
+    background-color: var(--surface-hover);
+  }
+}
+
+.dash-shortcut-desc {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+
+.dash-inline-error {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border: 1px solid var(--border-subtle);
+  border-radius: 10px;
+  background-color: var(--bg-surface);
+  font-size: 0.8125rem;
+  color: var(--text-secondary);
+}
+
+.dash-skeleton-hero {
+  height: 212px;
+  border-radius: 16px;
+}
+
+.dash-skeleton-tile {
+  height: 122px;
+  border-radius: 14px;
+}
+
+.dash-skeleton-card {
+  height: 180px;
+  border-radius: 14px;
+}
+
+@media (pointer: coarse) {
+  .dash-mode-btn,
+  .dash-icon-btn,
+  .dash-hero-cta {
+    min-height: var(--touch-target-min);
+  }
+
+  .dash-icon-btn {
+    min-width: var(--touch-target-min);
+  }
+}
