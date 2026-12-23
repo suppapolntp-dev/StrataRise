@@ -32,10 +32,25 @@ public static class Slice0DatabaseSeeder
             ("core", "core.dashboard.view", "View Core Employee Portal dashboard"),
             ("core", "core.approvals.manage", "Approve or reject unified inbox items"),
             ("core", "core.requests.manage", "Submit and track employee requests"),
+            ("core", "core.requests.catalog.manage", "Manage borrowable and bookable internal resource catalog"),
             ("core", "core.settings.manage", "Update user language and theme preferences"),
             ("hr-payroll", "hrm.employees.manage", "Manage employee master profiles"),
             ("hr-payroll", "hrm.attendance.manage", "Manage shifts, attendance, and OT"),
             ("hr-payroll", "hrm.payroll.run", "Calculate and finalize payroll runs"),
+            ("sales", "sales.manage", "Manage CRM pipeline, quotations, sales orders, and targets"),
+            ("procurement", "procurement.manage", "Manage vendors, PR/RFQ, purchase orders, and 3-way matching"),
+            ("inventory", "inventory.manage", "Manage SKUs, warehouses, stock movements, and cycle counts"),
+            ("accounting", "accounting.manage", "Manage GL, AR/AP, Thai tax, fixed assets, and budgets"),
+            ("service", "service.manage", "Manage support tickets, RMA warranty, and field dispatch"),
+            ("production", "production.manage", "Manage BOM, MRP schedules, and work orders"),
+            ("quality", "quality.manage", "Manage 4-gate QC, CAPA, and EHS safety"),
+            ("legal", "legal.manage", "Manage contracts, permits, and PDPA compliance"),
+            ("facility", "facility.manage", "Manage room/fleet bookings and CMMS maintenance"),
+            ("marketing", "marketing.manage", "Manage campaigns and pricing promotions"),
+            ("creative", "creative.manage", "Manage creative kanban, DAM, and creator payouts"),
+            ("pmo", "pmo.manage", "Manage projects, WBS, P&L, and team timesheets"),
+            ("pos", "pos.manage", "Operate POS terminal and omnichannel sync"),
+            ("executive", "executive.view", "View Executive BI command center and simulators"),
             ("audit", "audit.logs.read", "View immutable system audit logs")
         ];
 
@@ -82,7 +97,7 @@ public static class Slice0DatabaseSeeder
         tenantContext.SetTenant(demoTenant.Id);
 
         // 3. Seed Module Entitlements
-        string[] initialModules = ["core", "hr-payroll", "it-admin", "integrations", "audit"];
+        string[] initialModules = ["core", "hr-payroll", "it-admin", "integrations", "audit", "sales", "procurement", "inventory", "accounting", "service", "production", "quality", "legal", "facility", "marketing", "creative", "pmo", "pos", "executive"];
         var existingModules = await dbContext.TenantModuleEntitlements
             .AsNoTracking()
             .Where(m => m.TenantId == demoTenant.Id)

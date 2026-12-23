@@ -8,6 +8,7 @@ namespace StrataRise.WebApi.Controllers.v1;
 [ApiController]
 [Route("api/v1/rbac")]
 [RequireModule("it-admin")]
+[AllowPlatformAdminTenantScope]
 public sealed class RbacController : ControllerBase
 {
     private readonly RbacService _rbacService;

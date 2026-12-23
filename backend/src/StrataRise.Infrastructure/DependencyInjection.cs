@@ -3,6 +3,11 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using StrataRise.Application.Common.Interfaces;
+using StrataRise.Application.Features.Attachments;
+using StrataRise.Application.Features.Erp;
+using StrataRise.Infrastructure.Storage;
+using StrataRise.Application.Features.Hrm;
+using StrataRise.Application.Features.Ops;
 using StrataRise.Infrastructure.Options;
 using StrataRise.Infrastructure.Persistence;
 using StrataRise.Infrastructure.Persistence.Repositories;
@@ -41,6 +46,7 @@ public static class DependencyInjection
 
         services.AddScoped<IAppDbContext>(sp => sp.GetRequiredService<AppDbContext>());
         services.AddSingleton<IPasswordHasher, Pbkdf2PasswordHasher>();
+        services.AddSingleton<IFileStorageService, LocalFileStorageService>();
 
         services.AddScoped<IAuthRepository, AuthRepository>();
         services.AddScoped<IPlatformOverviewRepository, PlatformOverviewRepository>();
@@ -51,6 +57,11 @@ public static class DependencyInjection
         services.AddScoped<IDocumentSequenceRepository, DocumentSequenceRepository>();
         services.AddScoped<IIntegrationRepository, IntegrationRepository>();
         services.AddScoped<IAuditLogRepository, AuditLogRepository>();
+        services.AddScoped<ICoreRepository, CoreRepository>();
+        services.AddScoped<IAttachmentRepository, AttachmentRepository>();
+        services.AddScoped<IHrmRepository, HrmRepository>();
+        services.AddScoped<IErpRepository, ErpRepository>();
+        services.AddScoped<IOpsRepository, OpsRepository>();
 
         return services;
     }
@@ -82,5 +93,12 @@ public static class DependencyInjection
 
         var includeDemoUsers = !isProduction || settings.AllowDemoSeedInProduction;
         await Slice0DatabaseSeeder.SeedAsync(migratorDbContext, tenantContext, includeDemoUsers, cancellationToken);
+        if (includeDemoUsers)
+        {
+            await Slice1CoreSeeder.SeedAsync(migratorDbContext, tenantContext, cancellationToken);
+            await Slice2HrmSeeder.SeedAsync(migratorDbContext, tenantContext, cancellationToken);
+            await Slice3ErpSeeder.SeedAsync(migratorDbContext, tenantContext, cancellationToken);
+            await Slice4OpsSeeder.SeedAsync(migratorDbContext, tenantContext, cancellationToken);
+        }
     }
 }

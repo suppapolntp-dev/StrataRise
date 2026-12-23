@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Filters;
 using Microsoft.Extensions.Options;
 using StrataRise.Application.Common.Interfaces;
+using StrataRise.Application.Features.Core;
 using StrataRise.Domain.Entities.Identity;
 
 namespace StrataRise.WebApi.Security;
@@ -91,6 +92,49 @@ public sealed class ModuleEntitlementFilter : IAsyncActionFilter
             })
             { StatusCode = StatusCodes.Status403Forbidden };
             return;
+        }
+
+        await next();
+    }
+}
+
+/// <summary>
+/// Allows Platform SuperAdmin (tenant_id = null) to operate tenant-scoped admin endpoints
+/// inside an explicit active tenant scope (X-Tenant-Id header or default active tenant)
+/// while keeping PostgreSQL FORCE RLS enforced.
+/// </summary>
+[AttributeUsage(AttributeTargets.Class | AttributeTargets.Method)]
+public sealed class AllowPlatformAdminTenantScopeAttribute : TypeFilterAttribute
+{
+    public AllowPlatformAdminTenantScopeAttribute()
+        : base(typeof(PlatformAdminTenantScopeFilter))
+    {
+    }
+}
+
+public sealed class PlatformAdminTenantScopeFilter : IAsyncActionFilter
+{
+    private readonly CoreService _coreService;
+
+    public PlatformAdminTenantScopeFilter(CoreService coreService)
+    {
+        _coreService = coreService;
+    }
+
+    public async Task OnActionExecutionAsync(ActionExecutingContext context, ActionExecutionDelegate next)
+    {
+        if (context.HttpContext.User.FindFirst("user_type")?.Value == UserType.PlatformAdmin)
+        {
+            Guid? requestedTenantId = null;
+            if (context.HttpContext.Request.Headers.TryGetValue("X-Tenant-Id", out var rawHeader)
+                && Guid.TryParse(rawHeader.FirstOrDefault(), out var parsed))
+            {
+                requestedTenantId = parsed;
+            }
+
+            await _coreService.EnsurePlatformAdminTenantScopeAsync(
+                requestedTenantId,
+                context.HttpContext.RequestAborted);
         }
 
         await next();

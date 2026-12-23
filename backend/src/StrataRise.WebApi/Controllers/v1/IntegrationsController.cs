@@ -7,6 +7,7 @@ namespace StrataRise.WebApi.Controllers.v1;
 [ApiController]
 [Route("api/v1/integrations")]
 [RequireModule("integrations")]
+[AllowPlatformAdminTenantScope]
 public sealed class IntegrationsController : ControllerBase
 {
     private readonly IntegrationService _integrationService;

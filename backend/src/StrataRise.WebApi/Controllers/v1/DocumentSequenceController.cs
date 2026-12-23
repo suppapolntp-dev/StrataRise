@@ -7,6 +7,7 @@ namespace StrataRise.WebApi.Controllers.v1;
 [ApiController]
 [Route("api/v1/document-sequences")]
 [RequireModule("it-admin")]
+[AllowPlatformAdminTenantScope]
 public sealed class DocumentSequenceController : ControllerBase
 {
     private readonly DocumentSequenceService _sequenceService;

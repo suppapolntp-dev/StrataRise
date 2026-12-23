@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using StrataRise.Application.Common.Interfaces;
 using StrataRise.Application.Features.Auth;
@@ -16,17 +17,20 @@ public sealed class AuthRepository : IAuthRepository
     private readonly ITenantContext _tenantContext;
     private readonly IPasswordHasher _passwordHasher;
     private readonly AppSettings _settings;
+    private readonly ILogger<AuthRepository> _logger;
 
     public AuthRepository(
         AppDbContext dbContext,
         ITenantContext tenantContext,
         IPasswordHasher passwordHasher,
-        IOptions<AppSettings> settings)
+        IOptions<AppSettings> settings,
+        ILogger<AuthRepository> logger)
     {
         _dbContext = dbContext;
         _tenantContext = tenantContext;
         _passwordHasher = passwordHasher;
         _settings = settings.Value;
+        _logger = logger;
     }
 
     public async Task<LoginResultViewModel?> LoginAsync(
@@ -40,13 +44,21 @@ public sealed class AuthRepository : IAuthRepository
         var user = await _dbContext.Users
             .FirstOrDefaultAsync(u => u.Email == normalizedEmail, cancellationToken);
 
-        if (user is null || user.Status != UserStatus.Active)
+        if (user is null)
         {
+            _logger.LogWarning("Login failed Reason={Reason} Email={Email} Ip={IpAddress}", "user_not_found", normalizedEmail, ipAddress);
+            return null;
+        }
+
+        if (user.Status != UserStatus.Active)
+        {
+            _logger.LogWarning("Login failed Reason={Reason} UserId={UserId} Status={Status} Ip={IpAddress}", "user_inactive", user.Id, user.Status, ipAddress);
             return null;
         }
 
         if (!_passwordHasher.Verify(password, user.PasswordHash))
         {
+            _logger.LogWarning("Login failed Reason={Reason} UserId={UserId} Ip={IpAddress}", "invalid_password", user.Id, ipAddress);
             return null;
         }
 
@@ -60,6 +72,7 @@ public sealed class AuthRepository : IAuthRepository
 
             if (tenantStatus is null || tenantStatus == TenantStatus.Suspended)
             {
+                _logger.LogWarning("Login failed Reason={Reason} UserId={UserId} TenantId={TenantId} TenantStatus={TenantStatus} Ip={IpAddress}", "tenant_unavailable", user.Id, user.TenantId.Value, tenantStatus, ipAddress);
                 return null;
             }
         }
@@ -123,6 +136,7 @@ public sealed class AuthRepository : IAuthRepository
         var me = await GetMeAsync(user.Id, user.TenantId, defaultCompanyId, defaultBranchId, cancellationToken);
         if (me is null)
         {
+            _logger.LogWarning("Login failed Reason={Reason} UserId={UserId} TenantId={TenantId}", "me_profile_missing", user.Id, user.TenantId);
             return null;
         }
 

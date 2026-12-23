@@ -7,6 +7,7 @@ namespace StrataRise.WebApi.Controllers.v1;
 [ApiController]
 [Route("api/v1/organizations")]
 [RequireModule("it-admin")]
+[AllowPlatformAdminTenantScope]
 public sealed class OrganizationsController : ControllerBase
 {
     private readonly OrganizationService _organizationService;

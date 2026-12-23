@@ -7,6 +7,7 @@ namespace StrataRise.WebApi.Controllers.v1;
 [ApiController]
 [Route("api/v1/configs")]
 [RequireModule("it-admin")]
+[AllowPlatformAdminTenantScope]
 public sealed class SystemConfigController : ControllerBase
 {
     private readonly SystemConfigService _configService;

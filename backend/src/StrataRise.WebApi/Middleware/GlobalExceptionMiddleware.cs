@@ -77,15 +77,15 @@ public sealed class GlobalExceptionMiddleware
             _ => (
                 StatusCodes.Status500InternalServerError,
                 "Internal Server Error",
-                _environment.IsDevelopment()
-                    ? exception.Message
-                    : "An unexpected error occurred. Please contact support with the correlation ID.")
+                "The server is temporarily unavailable. Please try again later.")
         };
 
         _logger.LogError(
             exception,
-            "Unhandled exception {StatusCode} CorrelationId={CorrelationId}",
+            "Unhandled exception {StatusCode} Method={Method} Path={Path} CorrelationId={CorrelationId}",
             statusCode,
+            context.Request.Method,
+            context.Request.Path,
             correlationId);
 
         var problem = new ProblemDetails

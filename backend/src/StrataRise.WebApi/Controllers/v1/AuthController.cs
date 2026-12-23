@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.Extensions.Options;
 using StrataRise.Application.Features.Auth;
 using StrataRise.Infrastructure.Options;
+using StrataRise.WebApi.Middleware;
 
 namespace StrataRise.WebApi.Controllers.v1;
 
@@ -13,11 +14,16 @@ public sealed class AuthController : ControllerBase
 {
     private readonly AuthService _authService;
     private readonly AppSettings _settings;
+    private readonly ILogger<AuthController> _logger;
 
-    public AuthController(AuthService authService, IOptions<AppSettings> settings)
+    public AuthController(
+        AuthService authService,
+        IOptions<AppSettings> settings,
+        ILogger<AuthController> logger)
     {
         _authService = authService;
         _settings = settings.Value;
+        _logger = logger;
     }
 
     [HttpPost("login")]
@@ -33,13 +39,25 @@ public sealed class AuthController : ControllerBase
         var result = await _authService.LoginAsync(request, ipAddress, userAgent, cancellationToken);
         if (result is null)
         {
-            return Unauthorized(new ProblemDetails
+            var correlationId = HttpContext.Items[CorrelationIdMiddleware.HeaderName]?.ToString()
+                ?? HttpContext.TraceIdentifier;
+
+            _logger.LogWarning(
+                "Unauthorized login attempt Email={Email} Ip={IpAddress} CorrelationId={CorrelationId}",
+                request.Email.Trim().ToLowerInvariant(),
+                ipAddress,
+                correlationId);
+
+            var problem = new ProblemDetails
             {
                 Status = StatusCodes.Status401Unauthorized,
                 Title = "Invalid Credentials",
-                Detail = "Email or password is incorrect, or account/tenant is inactive.",
+                Detail = "Email or password is incorrect.",
                 Instance = HttpContext.Request.Path
-            });
+            };
+            problem.Extensions["correlationId"] = correlationId;
+
+            return Unauthorized(problem);
         }
 
         AppendAuthCookies(result.SessionToken, result.CsrfToken, result.ExpiresAt);
