@@ -233,6 +233,7 @@
   gap: 6px;
   width: 100%;
   text-align: left;
+  font-family: inherit;
   padding: 12px 14px;
   border: 1px solid var(--border-subtle);
   border-radius: 8px;
@@ -1177,4 +1178,249 @@
 .cal-date-trigger:disabled {
   opacity: 0.7;
   cursor: default;
+}
+
+/* 11. Minimal Clickable KPI Vote Card (/core/kpi-vote) */
+.sr-vote-card {
+  width: 100%;
+  text-align: left;
+  font-family: inherit;
+  cursor: pointer;
+  gap: 14px;
+  padding: 16px;
+}
+
+.sr-vote-card:focus-visible {
+  outline: 2px solid var(--text-primary);
+  outline-offset: 2px;
+}
+
+.sr-vote-avatar {
+  width: 52px;
+  height: 52px;
+  border-radius: 12px;
+  font-size: 1.05rem;
+  font-weight: 600;
+}
+
+.sr-vote-truncate {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  display: block;
+}
+
+/* 12. Vertical Category Sub-Sidebar for Benefits (/core/expenses?tab=benefits) */
+.bn-split-layout {
+  display: grid;
+  grid-template-columns: 240px minmax(0, 1fr);
+  align-items: stretch;
+  border: 1px solid var(--border-subtle);
+  border-radius: 10px;
+  background: var(--bg-surface-elevated);
+  overflow: hidden;
+}
+
+@media (max-width: 900px) {
+  .bn-split-layout {
+    grid-template-columns: 1fr;
+  }
+}
+
+.bn-sidebar {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-2) var(--space-3);
+  border-right: 1px solid var(--border-subtle);
+  background: var(--bg-canvas);
+}
+
+.bn-sidebar__label {
+  padding: var(--space-2) var(--space-3) var(--space-1);
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  letter-spacing: 0.01em;
+}
+
+@media (max-width: 900px) {
+  .bn-sidebar {
+    border-right: 0;
+    border-bottom: 1px solid var(--border-subtle);
+    flex-direction: row;
+    flex-wrap: wrap;
+  }
+
+  .bn-sidebar__label {
+    width: 100%;
+  }
+}
+
+.bn-sidebar__item {
+  height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  width: 100%;
+  padding: 0 var(--space-3);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-secondary);
+  font-family: inherit;
+  font-size: 0.875rem;
+  font-weight: 400;
+  text-align: left;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color var(--transition-fast), color var(--transition-fast);
+}
+
+.bn-sidebar__item:hover {
+  background-color: var(--surface-hover);
+  color: var(--text-primary);
+}
+
+.bn-sidebar__item.is-active {
+  background-color: var(--surface-selected);
+  color: var(--text-primary);
+  font-weight: 500;
+}
+
+.bn-sidebar__count {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.bn-content {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  background: var(--bg-surface-elevated);
+}
+
+.bn-content__toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.bn-content__body {
+  padding: 16px;
+  flex: 1;
+}
+
+/* 13. empeo-inspired 5-Step Horizontal Payroll Stepper (/hrm/payroll) */
+.pay-stepper {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  border: 1px solid var(--border-subtle);
+  border-radius: 10px;
+  background: var(--bg-surface-elevated);
+  overflow: hidden;
+  margin-bottom: 12px;
+}
+
+@media (max-width: 900px) {
+  .pay-stepper {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.pay-step {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  border: 0;
+  border-right: 1px solid var(--border-subtle);
+  background: transparent;
+  color: var(--text-secondary);
+  font-family: inherit;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color var(--transition-fast), color var(--transition-fast);
+}
+
+.pay-step:last-child {
+  border-right: 0;
+}
+
+.pay-step:hover {
+  background: var(--surface-hover);
+  color: var(--text-primary);
+}
+
+.pay-step.is-active {
+  background: var(--surface-selected);
+  color: var(--text-primary);
+  font-weight: 600;
+}
+
+.pay-step__num {
+  width: 24px;
+  height: 24px;
+  border-radius: 999px;
+  border: 1px solid var(--border-subtle);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.72rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  flex-shrink: 0;
+  background: var(--bg-canvas);
+  color: var(--text-secondary);
+}
+
+.pay-step.is-active .pay-step__num {
+  background: var(--text-primary);
+  border-color: var(--text-primary);
+  color: var(--bg-surface-elevated);
+}
+
+.pay-step__text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.pay-step__sub {
+  font-size: 0.6875rem;
+  font-weight: 400;
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.pay-net-col {
+  background: var(--bg-surface);
+  font-weight: 600;
+}
+
+.sr-form-grid-3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+@media (max-width: 520px) {
+  .sr-form-grid-3 {
+    grid-template-columns: 1fr;
+  }
+}
+
+.kpi-alloc-input-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
 }

@@ -1,4 +1,4 @@
-using StrataRise.Domain.Common;
+﻿using StrataRise.Domain.Common;
 
 namespace StrataRise.Domain.Entities.Hrm;
 
@@ -101,6 +101,7 @@ public sealed class HrmPosition : TenantScopedEntity
         UpdatedAt = DateTimeOffset.UtcNow;
     }
 }
+
 
 public sealed class HrmContingentWorker : TenantScopedEntity
 {
@@ -424,6 +425,9 @@ public sealed class HrmCandidate : TenantScopedEntity
     public Guid JobOpeningId { get; private set; }
     public string FullName { get; private set; } = string.Empty;
     public string Email { get; private set; } = string.Empty;
+    public string Phone { get; private set; } = string.Empty;
+    public Guid? ResumeAttachmentId { get; private set; }
+    public string ResumeFileName { get; private set; } = string.Empty;
     public string Stage { get; private set; } = HrmCandidateStages.Applied;
     public int Score { get; private set; }
     public string Notes { get; private set; } = string.Empty;
@@ -435,7 +439,10 @@ public sealed class HrmCandidate : TenantScopedEntity
         string email,
         string stage = HrmCandidateStages.Applied,
         int score = 0,
-        string notes = "")
+        string notes = "",
+        string phone = "",
+        Guid? resumeAttachmentId = null,
+        string resumeFileName = "")
     {
         return new HrmCandidate
         {
@@ -444,11 +451,21 @@ public sealed class HrmCandidate : TenantScopedEntity
             JobOpeningId = jobOpeningId,
             FullName = fullName.Trim(),
             Email = email.Trim().ToLowerInvariant(),
+            Phone = phone.Trim(),
+            ResumeAttachmentId = resumeAttachmentId,
+            ResumeFileName = resumeFileName.Trim(),
             Stage = stage.Trim().ToUpperInvariant(),
             Score = Math.Clamp(score, 0, 100),
             Notes = notes.Trim(),
             CreatedAt = DateTimeOffset.UtcNow
         };
+    }
+
+    public void AttachResume(Guid attachmentId, string fileName)
+    {
+        ResumeAttachmentId = attachmentId;
+        ResumeFileName = fileName.Trim();
+        UpdatedAt = DateTimeOffset.UtcNow;
     }
 
     public void UpdateStage(string stage, int? score, string? notes)
@@ -1124,6 +1141,145 @@ public sealed class HrmBenefitItem : TenantScopedEntity
         EligibilityText = eligibilityText.Trim();
         Description = description.Trim();
         IsActive = isActive;
+        UpdatedAt = DateTimeOffset.UtcNow;
+    }
+}
+
+public static class HrmJobOfferStatuses
+{
+    public const string Sent = "SENT";
+    public const string Accepted = "ACCEPTED";
+    public const string Declined = "DECLINED";
+    public const string Expired = "EXPIRED";
+}
+
+public sealed class HrmEmployeeTaxProfile : TenantScopedEntity
+{
+    private HrmEmployeeTaxProfile() { }
+
+    public Guid EmployeeProfileId { get; private set; }
+    public int TaxYear { get; private set; }
+    public bool HasSpouseAllowance { get; private set; }
+    public int ChildCount { get; private set; }
+    public decimal LifeInsurance { get; private set; }
+    public decimal RmfSsfAmount { get; private set; }
+    public decimal HomeLoanInterest { get; private set; }
+
+    public static HrmEmployeeTaxProfile Create(
+        Guid tenantId,
+        Guid employeeProfileId,
+        int taxYear,
+        bool hasSpouseAllowance = false,
+        int childCount = 0,
+        decimal lifeInsurance = 0m,
+        decimal rmfSsfAmount = 0m,
+        decimal homeLoanInterest = 0m)
+    {
+        return new HrmEmployeeTaxProfile
+        {
+            Id = Guid.NewGuid(),
+            TenantId = tenantId,
+            EmployeeProfileId = employeeProfileId,
+            TaxYear = taxYear,
+            HasSpouseAllowance = hasSpouseAllowance,
+            ChildCount = Math.Max(0, childCount),
+            LifeInsurance = Math.Max(0m, Math.Round(lifeInsurance, 2)),
+            RmfSsfAmount = Math.Max(0m, Math.Round(rmfSsfAmount, 2)),
+            HomeLoanInterest = Math.Max(0m, Math.Round(homeLoanInterest, 2)),
+            CreatedAt = DateTimeOffset.UtcNow
+        };
+    }
+
+    public void Update(
+        bool hasSpouseAllowance,
+        int childCount,
+        decimal lifeInsurance,
+        decimal rmfSsfAmount,
+        decimal homeLoanInterest)
+    {
+        HasSpouseAllowance = hasSpouseAllowance;
+        ChildCount = Math.Max(0, childCount);
+        LifeInsurance = Math.Max(0m, Math.Round(lifeInsurance, 2));
+        RmfSsfAmount = Math.Max(0m, Math.Round(rmfSsfAmount, 2));
+        HomeLoanInterest = Math.Max(0m, Math.Round(homeLoanInterest, 2));
+        UpdatedAt = DateTimeOffset.UtcNow;
+    }
+}
+
+public sealed class HrmJobOffer : TenantScopedEntity
+{
+    private HrmJobOffer() { }
+
+    public Guid CandidateId { get; private set; }
+    public Guid JobOpeningId { get; private set; }
+    public string TokenHash { get; private set; } = string.Empty;
+    public decimal OfferedSalary { get; private set; }
+    public DateOnly StartDate { get; private set; }
+    public DateTimeOffset ExpiresAt { get; private set; }
+    public string TermsNote { get; private set; } = string.Empty;
+    public string Status { get; private set; } = HrmJobOfferStatuses.Sent;
+    public string? SignedByName { get; private set; }
+    public string? SignatureDataUrl { get; private set; }
+    public DateTimeOffset? SignedAt { get; private set; }
+    public string? SignedIp { get; private set; }
+    public string? DecisionNote { get; private set; }
+
+    public static HrmJobOffer Create(
+        Guid tenantId,
+        Guid candidateId,
+        Guid jobOpeningId,
+        string tokenHash,
+        decimal offeredSalary,
+        DateOnly startDate,
+        DateTimeOffset expiresAt,
+        string termsNote = "")
+    {
+        if (string.IsNullOrWhiteSpace(tokenHash))
+        {
+            throw new DomainException("Offer token hash is required.");
+        }
+
+        return new HrmJobOffer
+        {
+            Id = Guid.NewGuid(),
+            TenantId = tenantId,
+            CandidateId = candidateId,
+            JobOpeningId = jobOpeningId,
+            TokenHash = tokenHash.Trim(),
+            OfferedSalary = Math.Max(0m, Math.Round(offeredSalary, 2)),
+            StartDate = startDate,
+            ExpiresAt = expiresAt,
+            TermsNote = termsNote.Trim(),
+            Status = HrmJobOfferStatuses.Sent,
+            CreatedAt = DateTimeOffset.UtcNow
+        };
+    }
+
+    public void Respond(bool accept, string signedByName, string? signatureDataUrl, string? ipAddress, string? note)
+    {
+        if (Status != HrmJobOfferStatuses.Sent)
+        {
+            throw new DomainException("Offer has already been responded to.");
+        }
+
+        if (DateTimeOffset.UtcNow > ExpiresAt)
+        {
+            Status = HrmJobOfferStatuses.Expired;
+            UpdatedAt = DateTimeOffset.UtcNow;
+            throw new DomainException("Offer has expired.");
+        }
+
+        if (accept && string.IsNullOrWhiteSpace(signedByName))
+        {
+            throw new DomainException("Signer name is required to accept the offer.");
+        }
+
+        Status = accept ? HrmJobOfferStatuses.Accepted : HrmJobOfferStatuses.Declined;
+        SignedByName = string.IsNullOrWhiteSpace(signedByName) ? null : signedByName.Trim();
+        SignatureDataUrl = string.IsNullOrWhiteSpace(signatureDataUrl) ? null : signatureDataUrl.Trim();
+        SignedAt = DateTimeOffset.UtcNow;
+        SignedIp = string.IsNullOrWhiteSpace(ipAddress) ? "unknown" : ipAddress.Trim();
+        DecisionNote = string.IsNullOrWhiteSpace(note) ? null : note.Trim();
         UpdatedAt = DateTimeOffset.UtcNow;
     }
 }

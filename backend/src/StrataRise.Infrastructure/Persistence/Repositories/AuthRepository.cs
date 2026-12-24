@@ -57,6 +57,12 @@ public sealed class AuthRepository : IAuthRepository
             return null;
         }
 
+        if (user.IsAccessExpired(DateTimeOffset.UtcNow))
+        {
+            _logger.LogWarning("Login failed Reason={Reason} UserId={UserId} AccessExpiresAt={AccessExpiresAt} Ip={IpAddress}", "account_expired", user.Id, user.AccessExpiresAt, ipAddress);
+            return null;
+        }
+
         if (!_passwordHasher.Verify(password, user.PasswordHash))
         {
             _logger.LogWarning("Login failed Reason={Reason} UserId={UserId} Ip={IpAddress}", "invalid_password", user.Id, ipAddress);
@@ -170,6 +176,7 @@ public sealed class AuthRepository : IAuthRepository
                 && !s.IsRevoked
                 && s.ExpiresAt > now
                 && u.Status == UserStatus.Active
+                && (u.AccessExpiresAt == null || u.AccessExpiresAt > now)
             select new
             {
                 SessionId = s.Id,
@@ -402,10 +409,12 @@ public sealed class AuthRepository : IAuthRepository
 
         if (userType != UserType.PlatformAdmin)
         {
+            var now = DateTimeOffset.UtcNow;
             var hasAccess = await _dbContext.UserRoles
                 .AsNoTracking()
                 .AnyAsync(ur => ur.TenantId == tenantId.Value
                     && ur.UserId == userId
+                    && (ur.ExpiresAt == null || ur.ExpiresAt > now)
                     && (ur.CompanyId == null || ur.CompanyId == companyId)
                     && (!branchId.HasValue || ur.BranchId == null || ur.BranchId == branchId.Value),
                     cancellationToken);
@@ -681,9 +690,10 @@ public sealed class AuthRepository : IAuthRepository
         Guid tenantId,
         CancellationToken cancellationToken)
     {
+        var now = DateTimeOffset.UtcNow;
         var roleScopes = await _dbContext.UserRoles
             .AsNoTracking()
-            .Where(ur => ur.TenantId == tenantId && ur.UserId == userId)
+            .Where(ur => ur.TenantId == tenantId && ur.UserId == userId && (ur.ExpiresAt == null || ur.ExpiresAt > now))
             .Select(ur => ur.CompanyId)
             .ToListAsync(cancellationToken);
 
@@ -705,12 +715,14 @@ public sealed class AuthRepository : IAuthRepository
         Guid? activeBranchId,
         CancellationToken cancellationToken)
     {
+        var now = DateTimeOffset.UtcNow;
         var permissions = await (
             from ur in _dbContext.UserRoles.AsNoTracking()
             join rp in _dbContext.RolePermissions.AsNoTracking() on ur.RoleId equals rp.RoleId
             join p in _dbContext.Permissions.AsNoTracking() on rp.PermissionId equals p.Id
             where ur.TenantId == tenantId
                 && ur.UserId == userId
+                && (ur.ExpiresAt == null || ur.ExpiresAt > now)
                 && (ur.CompanyId == null || (activeCompanyId.HasValue && ur.CompanyId == activeCompanyId.Value))
                 && (ur.BranchId == null || (activeBranchId.HasValue && ur.BranchId == activeBranchId.Value))
             select p.PermissionKey)

@@ -88,6 +88,12 @@
                   <path d="M12 7v5l3 2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
                 </svg>
               }
+              @case ('calendar') {
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+                  <rect x="3" y="5" width="18" height="16" rx="2" stroke="currentColor" stroke-width="1.6" />
+                  <path d="M3 10h18M8 3v4M16 3v4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+                </svg>
+              }
               @case ('receipt') {
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
                   <path d="M6 3h12v18l-3-2-3 2-3-2-3 2V3Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" />
@@ -246,7 +252,12 @@
             (click)="toggleProfileMenu()"
             [attr.aria-expanded]="isProfileMenuOpen()"
           >
-            <span class="sr-profile-avatar" aria-hidden="true">{{ userInitials() }}</span>
+            <app-avatar
+              [name]="sessionStore.user()?.displayName ?? 'S'"
+              size="xs"
+              shape="circle"
+              tone="primary"
+            />
             <span class="sr-profile-name">{{ sessionStore.user()?.displayName }}</span>
           </button>
 

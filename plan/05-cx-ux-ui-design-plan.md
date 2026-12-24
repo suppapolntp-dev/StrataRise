@@ -55,6 +55,7 @@
   - `Filter Bar`: แสดงฟิลเตอร์หลัก `≤ 3` ตัว + ปุ่ม `ตัวกรองเพิ่มเติม`, Search debounce `300ms`, ซิงก์ URL (`F5` safe), ปุ่ม `ล้างตัวกรอง` โชว์เฉพาะตอนกรองอยู่
   - `Button`: **1 Primary CTA ต่อ 1 โซน** (Monochrome Lock), `disabled` + กำลังบันทึกกันกดเบิ้ล, Icon-only ต้องมี `aria-label` + Tooltip
   - `Slide-over Drawer`: **`DR3` Floating Inset Sheet** (`500px` / `640px` 2-col / `100%` บนมือถือ, เว้นขอบ `12px`, `radius: 12px`), Sticky Header/Footer, `Escape` + Focus trap/restore, เตือนเมื่อมี dirty form, **ห้ามเปิด Drawer ซ้อนกัน**
+  - `Profile Avatar (<app-avatar>)`: **บังคับใช้ตัวเดียวทุกหน้าที่มีรูป/โปรไฟล์ผู้ใช้** (`frontend/src/app/component/avatar/avatar.component.ts` + helper `initialsOf()` ใน `core-format.ts`) — **ถ้ามีรูป (`src`) และโหลดผ่าน ให้แสดง `<img>` (`object-fit: cover`) · ถ้าไม่มีรูปหรือรูปโหลดพัง (`error`) ให้ fallback เป็นตัวอักษรตัวแรกตัวเดียวเสมอ** (ห้ามเขียนฟังก์ชัน `initialsOf` ซ้ำในแต่ละหน้าและห้ามย่อเป็น 2 ตัว)
 - **สไตล์ที่ยืนยันแล้วครบ 100% (18 Shared UI Pieces — รายละเอียดใน [design.md](file:///D:/DevProject/Project/StrataRise/design.md) §2.6):** `Table: T1` *(Import XLSX/CSV ใช้ `T4` `38px`)* · `Dropdown: D2` Searchable ComboBox *(2 โหมด Single/Multi **ไร้กล่อง Radio/Checkbox** ใช้ไฮไลต์ + `✓` + ป้ายโหมดเลือก + เลือก/ล้างทั้งหมด)* · `Button: B2` Soft Rounded `9px` · `Drawer: DR3` Floating Inset · `KPI: K2` Metric + Mini Bar · `Input: I2` Soft Filled · `Tabs: TB1` Hairline Underline *(น้ำหนัก/ระยะเท่า `TB3`)* · `Modal: M1` Minimal *(Delete/เสี่ยงสูงใช้ `M3` Type-to-Confirm)* · `Toast: TO3` Bottom-Center + Undo · `Empty State: ES1` Centered Clean *(Error ใช้ inline `1px` + Retry)* · `Filter: Filter Modal` *(ปุ่ม `ตัวกรอง (N)`)* · `Pagination: PG-A` *(`Prev/Next` + ช่องพิมพ์เลขหน้า)* · `Date Picker: DT-B` Squircle Day-Tile Grid *(+ ช่องกรอก Start–End `DD/MM/YYYY`)* · `Page Header`: List + 4-Tier Detail Stack · `Dropzone`: Diagonal Hatch + Progress/Retry · `Row Menu (⋯)`: Record Header + Icons + Key Hints · `Tooltip`: Inverted 3-tier + Pointer Arrow · `403/404/401`: Radial Grid + Watermark + Layered Motif
 
 ### 3.2 Mandatory 5 UI States (ต้องมีครบทุกหน้า Data View)
@@ -82,6 +83,7 @@
 - [ ] ไม่มี `<span class="badge">`, pill พื้นหลังสี, หรือ Directional Accent Border (`border-left/right/top/bottom` แถบสี)
 - [ ] ไม่มี Raw Hex/RGB, Custom CSS Variable มั่ว, Emoji หรือ AI Buzzwords
 - [ ] ตัวเลข/วันที่/เงิน/โควตา ใช้ `.tabular-nums` และชิดขวาในตาราง
+- [ ] ทุกจุดแสดงรูป/โปรไฟล์ผู้ใช้ใช้ `<app-avatar>` กลาง (มีรูปโชว์รูป, ไม่มีรูปหรือโหลดพัง fallback เป็นตัวอักษรตัวเดียว)
 - [ ] การนำทางตรงตาม **3-Layer IA**: Contextual Single Sidebar (`240px ↔ 64px`, `4–9` เมนู, ไม่มี Profile ซ้ำท้าย Sidebar), Top Navbar (`56px`) พร้อม App Switcher + Plain Search (ไม่มี `Ctrl+K` modal) + `API: ON/OFF` (RBAC + Env Gate) + Profile Popover, และ Tab/Workspace ซิงก์ URL (`F5` safe)
 - [ ] ทุกหน้าจับคู่ได้กับ **1 ใน 8 Canonical Page Layout Archetypes**; หน้า Board/Calendar/Timeline (`#6`) มีปุ่มสลับ `Table View`
 - [ ] ครบ 5 UI States โดยแยก **Initial Load** (`.skeleton-block` + `.skeleton-delayed` + reduced-motion static) กับ **Refetch** (`.sr-refetching` + `.sr-progress-bar`) ชัดเจน

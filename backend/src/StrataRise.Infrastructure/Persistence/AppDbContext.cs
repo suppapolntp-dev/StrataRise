@@ -82,6 +82,11 @@ public sealed class AppDbContext : DbContext, IAppDbContext
     public DbSet<HrmKpiSubmission> HrmKpiSubmissions => Set<HrmKpiSubmission>();
     public DbSet<HrmCalendarEvent> HrmCalendarEvents => Set<HrmCalendarEvent>();
     public DbSet<HrmBenefitItem> HrmBenefitItems => Set<HrmBenefitItem>();
+    public DbSet<HrmInternshipConfig> HrmInternshipConfigs => Set<HrmInternshipConfig>();
+    public DbSet<HrmInternship> HrmInternships => Set<HrmInternship>();
+    public DbSet<HrmInternshipCertificate> HrmInternshipCertificates => Set<HrmInternshipCertificate>();
+    public DbSet<HrmEmployeeTaxProfile> HrmEmployeeTaxProfiles => Set<HrmEmployeeTaxProfile>();
+    public DbSet<HrmJobOffer> HrmJobOffers => Set<HrmJobOffer>();
 
     // Slice 3: Zone C Core ERP Operations (Sales, Procurement, Inventory, Accounting)
     public DbSet<ErpBusinessPartner> ErpBusinessPartners => Set<ErpBusinessPartner>();
@@ -218,6 +223,22 @@ public sealed class AppDbContext : DbContext, IAppDbContext
             !e.IsDeleted && (!_tenantContext.CurrentTenantId.HasValue || e.TenantId == _tenantContext.CurrentTenantId.GetValueOrDefault()));
         modelBuilder.Entity<HrmBenefitItem>().HasQueryFilter(e =>
             !e.IsDeleted && (!_tenantContext.CurrentTenantId.HasValue || e.TenantId == _tenantContext.CurrentTenantId.GetValueOrDefault()));
+        modelBuilder.Entity<HrmInternshipConfig>().HasQueryFilter(e =>
+            !e.IsDeleted && (!_tenantContext.CurrentTenantId.HasValue || e.TenantId == _tenantContext.CurrentTenantId.GetValueOrDefault()));
+        modelBuilder.Entity<HrmInternship>().HasQueryFilter(e =>
+            !e.IsDeleted && (!_tenantContext.CurrentTenantId.HasValue || e.TenantId == _tenantContext.CurrentTenantId.GetValueOrDefault()));
+        modelBuilder.Entity<HrmInternshipCertificate>().HasQueryFilter(e =>
+            !e.IsDeleted && (!_tenantContext.CurrentTenantId.HasValue || e.TenantId == _tenantContext.CurrentTenantId.GetValueOrDefault()));
+        modelBuilder.Entity<HrmEmployeeTaxProfile>().HasQueryFilter(e =>
+            !e.IsDeleted && (!_tenantContext.CurrentTenantId.HasValue || e.TenantId == _tenantContext.CurrentTenantId.GetValueOrDefault()));
+        modelBuilder.Entity<HrmEmployeeTaxProfile>()
+            .HasIndex(e => new { e.TenantId, e.EmployeeProfileId, e.TaxYear })
+            .IsUnique();
+        modelBuilder.Entity<HrmJobOffer>().HasQueryFilter(e =>
+            !e.IsDeleted && (!_tenantContext.CurrentTenantId.HasValue || e.TenantId == _tenantContext.CurrentTenantId.GetValueOrDefault()));
+        modelBuilder.Entity<HrmJobOffer>()
+            .HasIndex(e => e.TokenHash)
+            .IsUnique();
 
         // Slice 3: Zone C Core ERP Operations RLS query filters
         modelBuilder.Entity<ErpBusinessPartner>().HasQueryFilter(e =>

@@ -1,7 +1,7 @@
 <section class="sr-page dash-shell">
   <header class="dash-header">
     <div class="dash-identity">
-      <div class="dash-monogram" aria-hidden="true">{{ userInitials() }}</div>
+      <app-avatar [name]="data()?.displayName ?? 'S'" size="lg" shape="rounded" />
       <div class="dash-greeting-copy">
         <h1 class="dash-greeting-title">
           {{ greetingLabel() }}@if (data(); as d) {, {{ d.displayName }}}
@@ -301,7 +301,7 @@
             <div>
               @for (item of d.pendingApprovalsPreview; track item.id) {
                 <div class="dash-approval-row">
-                  <span class="sr-avatar" aria-hidden="true">{{ initials(item.requesterName) }}</span>
+                  <app-avatar [name]="item.requesterName" size="md" shape="circle" />
                   <div class="dash-approval-main">
                     <span class="dash-approval-title">{{ item.title }}</span>
                     <span class="dash-approval-meta">

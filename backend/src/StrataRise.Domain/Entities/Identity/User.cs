@@ -31,6 +31,7 @@ public sealed class User : BaseEntity
     public string PreferredLang { get; private set; } = "th";
     public string PreferredTheme { get; private set; } = "light";
     public DateTimeOffset? LastLoginAt { get; private set; }
+    public DateTimeOffset? AccessExpiresAt { get; private set; }
 
     private User()
     {
@@ -44,7 +45,8 @@ public sealed class User : BaseEntity
         string userType,
         string preferredLang = "th",
         string preferredTheme = "light",
-        Guid? id = null)
+        Guid? id = null,
+        DateTimeOffset? accessExpiresAt = null)
     {
         if (string.IsNullOrWhiteSpace(email))
         {
@@ -80,7 +82,8 @@ public sealed class User : BaseEntity
             UserType = userType,
             Status = UserStatus.Active,
             PreferredLang = string.IsNullOrWhiteSpace(preferredLang) ? "th" : preferredLang.Trim().ToLowerInvariant(),
-            PreferredTheme = string.IsNullOrWhiteSpace(preferredTheme) ? "light" : preferredTheme.Trim().ToLowerInvariant()
+            PreferredTheme = string.IsNullOrWhiteSpace(preferredTheme) ? "light" : preferredTheme.Trim().ToLowerInvariant(),
+            AccessExpiresAt = accessExpiresAt
         };
 
         if (id.HasValue)
@@ -94,6 +97,17 @@ public sealed class User : BaseEntity
     public void RecordLogin()
     {
         LastLoginAt = DateTimeOffset.UtcNow;
+        Touch();
+    }
+
+    public bool IsAccessExpired(DateTimeOffset utcNow)
+    {
+        return AccessExpiresAt.HasValue && utcNow >= AccessExpiresAt.Value;
+    }
+
+    public void SetAccessExpiration(DateTimeOffset? expiresAt)
+    {
+        AccessExpiresAt = expiresAt;
         Touch();
     }
 

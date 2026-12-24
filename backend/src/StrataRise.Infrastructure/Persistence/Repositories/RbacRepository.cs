@@ -234,7 +234,8 @@ public sealed class RbacRepository : IRbacRepository
                 u.DisplayName,
                 u.UserType,
                 u.Status,
-                u.LastLoginAt
+                u.LastLoginAt,
+                u.AccessExpiresAt
             })
             .ToListAsync(cancellationToken);
 
@@ -276,7 +277,8 @@ public sealed class RbacRepository : IRbacRepository
                 user.UserType,
                 user.Status,
                 user.LastLoginAt,
-                userRoles));
+                userRoles,
+                user.AccessExpiresAt));
         }
 
         return new PagedResult<TenantUserViewModel>(items, totalCount, query.NormalizedPage, query.NormalizedPageSize);
@@ -328,7 +330,8 @@ public sealed class RbacRepository : IRbacRepository
             normalizedEmail,
             _passwordHasher.Hash(request.Password),
             request.DisplayName,
-            UserType.TenantUser);
+            UserType.TenantUser,
+            accessExpiresAt: request.AccessExpiresAt);
 
         _dbContext.Users.Add(user);
         await _dbContext.SaveChangesAsync(cancellationToken);
@@ -367,7 +370,8 @@ public sealed class RbacRepository : IRbacRepository
             user.UserType,
             user.Status,
             user.LastLoginAt,
-            rolesList);
+            rolesList,
+            user.AccessExpiresAt);
     }
 
     public async Task<TenantUserViewModel> AssignUserRoleAsync(
@@ -446,7 +450,8 @@ public sealed class RbacRepository : IRbacRepository
             user.UserType,
             user.Status,
             user.LastLoginAt,
-            userRoles);
+            userRoles,
+            user.AccessExpiresAt);
     }
 
     public async Task RemoveUserRoleAsync(

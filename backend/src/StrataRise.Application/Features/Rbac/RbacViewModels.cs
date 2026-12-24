@@ -30,7 +30,8 @@ public sealed record TenantUserViewModel(
     string UserType,
     string Status,
     DateTimeOffset? LastLoginAt,
-    IReadOnlyList<UserRoleAssignmentViewModel> Roles);
+    IReadOnlyList<UserRoleAssignmentViewModel> Roles,
+    DateTimeOffset? AccessExpiresAt = null);
 
 public sealed record UserRoleAssignmentViewModel(
     Guid Id,
@@ -46,7 +47,8 @@ public sealed record CreateTenantUserRequestViewModel(
     string DisplayName,
     Guid? RoleId = null,
     Guid? CompanyId = null,
-    Guid? BranchId = null);
+    Guid? BranchId = null,
+    DateTimeOffset? AccessExpiresAt = null);
 
 public sealed record AssignUserRoleRequestViewModel(
     Guid RoleId,

@@ -26,21 +26,7 @@ import {
               <p class="drawer-subtitle">{{ subtitle() }}</p>
             }
           </div>
-          <button
-            type="button"
-            class="drawer-close sr-icon-btn"
-            (click)="close.emit()"
-            [attr.aria-label]="closeLabel()"
-          >
-            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-              <path
-                d="M3.5 3.5L12.5 12.5M12.5 3.5L3.5 12.5"
-                stroke="currentColor"
-                stroke-width="1.5"
-                stroke-linecap="round"
-              />
-            </svg>
-          </button>
+          <button type="button" class="sr-btn sr-btn--ghost sr-btn--sm" (click)="close.emit()" aria-label="Close">×</button>
         </header>
 
         <div class="drawer-body">
@@ -101,27 +87,6 @@ import {
       color: var(--text-muted);
     }
 
-    .drawer-close {
-      flex-shrink: 0;
-      width: 32px;
-      height: 32px;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      border: 1px solid var(--border-subtle);
-      border-radius: var(--radius-sm);
-      background-color: var(--action-secondary-bg);
-      color: var(--text-secondary);
-      cursor: pointer;
-    }
-
-    @media (hover: hover) {
-      .drawer-close:hover {
-        background-color: var(--surface-hover);
-        color: var(--text-primary);
-      }
-    }
-
     .drawer-body {
       flex: 1;
       overflow-y: auto;
@@ -145,7 +110,6 @@ export class SlideOverDrawerComponent {
   readonly title = input.required<string>();
   readonly subtitle = input<string | null>(null);
   readonly width = input('560px');
-  readonly closeLabel = input('Close');
   readonly close = output<void>();
 
   @HostListener('document:keydown.escape')

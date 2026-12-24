@@ -108,26 +108,29 @@ type ComplianceTab = 'BENEFITS' | 'ALL' | 'WELFARE' | 'DISCIPLINARY' | 'LABOR_LA
       @if (activeTab() === 'BENEFITS') {
         <app-hrm-benefits-cards />
       } @else {
-      <div class="sr-toolbar">
-        <input
-          type="search"
-          class="sr-toolbar__search"
-          [ngModel]="searchQuery()"
-          (ngModelChange)="onSearchChange($event)"
-          [placeholder]="isThai() ? 'ค้นหารหัสอ้างอิง หัวข้อ หรือชื่อบุคคล...' : 'Search ref code, title, subject...'"
-        />
-        <div class="sr-toolbar__actions">
-          <button type="button" class="sr-btn sr-btn--secondary sr-btn--sm" (click)="openFilterModal()">
-            {{ isThai() ? 'ตัวกรอง' : 'Filters' }}
-            @if (activeFilterCount() > 0) {
-              ({{ activeFilterCount() }})
-            }
-          </button>
-          @if (activeFilterCount() > 0 || searchQuery()) {
-            <button type="button" class="sr-link-btn" (click)="clearFilters()">
-              {{ isThai() ? 'ล้างตัวกรอง' : 'Clear' }}
+      <div class="sr-table-panel" style="margin-bottom: 12px;">
+        <div class="sr-table-toolbar">
+          <input
+            type="search"
+            class="sr-field-input"
+            style="min-width: 240px; max-width: 340px;"
+            [ngModel]="searchQuery()"
+            (ngModelChange)="onSearchChange($event)"
+            [placeholder]="isThai() ? 'ค้นหารหัสอ้างอิง หัวข้อ หรือชื่อบุคคล...' : 'Search ref code, title, subject...'"
+          />
+          <div class="sr-toolbar__right">
+            <button type="button" class="sr-btn sr-btn--secondary sr-btn--sm" (click)="openFilterModal()">
+              {{ isThai() ? 'ตัวกรอง' : 'Filters' }}
+              @if (activeFilterCount() > 0) {
+                ({{ activeFilterCount() }})
+              }
             </button>
-          }
+            @if (activeFilterCount() > 0 || searchQuery()) {
+              <button type="button" class="sr-link-btn" (click)="clearFilters()">
+                {{ isThai() ? 'ล้างตัวกรอง' : 'Clear' }}
+              </button>
+            }
+          </div>
         </div>
       </div>
 

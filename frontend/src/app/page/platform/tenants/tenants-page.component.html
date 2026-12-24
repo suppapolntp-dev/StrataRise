@@ -194,7 +194,6 @@
   [open]="selectedTenant() !== null"
   [title]="selectedTenant()?.name ?? ''"
   [subtitle]="selectedTenant()?.slug ?? null"
-  [closeLabel]="isThai() ? 'ปิด' : 'Close'"
   (close)="closeDetailDrawer()"
 >
   @if (selectedTenant(); as tenant) {
@@ -368,7 +367,6 @@
   [open]="isCreateOpen()"
   [title]="isThai() ? 'สร้างผู้เช่าใหม่' : 'Create new tenant'"
   [subtitle]="isThai() ? 'สร้างองค์กร บริษัทเริ่มต้น และสิทธิ์โมดูล' : 'Provision tenant, default company, and initial modules'"
-  [closeLabel]="isThai() ? 'ปิด' : 'Close'"
   (close)="closeCreateDrawer()"
 >
   @if (createError()) {

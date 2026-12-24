@@ -21,11 +21,13 @@ import {
   UnderlineTabItem,
   UnderlineTabsComponent,
 } from '../../../component/underline-tabs/underline-tabs.component';
+import { AuthSessionStore } from '../../../core/auth/auth-session.store';
 import { LanguageService } from '../../../core/i18n/language.service';
 import { formatCurrencyThb, formatDateShort, statusToneOf } from '../../../core/utils/core-format';
 import { HrmEmployeeDto, HrmEmployeeLoanDto, HrmPayrollRunDto } from '../../../types/hrm/hrm.types';
+import { HrmPayslipsPanelComponent } from './hrm-payslips-panel.component';
 
-type PayrollTab = 'runs' | 'loans' | 'export';
+type PayrollTab = 'runs' | 'payslips' | 'loans' | 'export';
 
 @Component({
   selector: 'app-hrm-payroll-page',
@@ -34,6 +36,7 @@ type PayrollTab = 'runs' | 'loans' | 'export';
     UnderlineTabsComponent,
     StatusIndicatorComponent,
     SelectDropdownComponent,
+    HrmPayslipsPanelComponent,
     EmptyStateComponent,
     SlideOverDrawerComponent,
     ModalDialogComponent,
@@ -103,24 +106,27 @@ type PayrollTab = 'runs' | 'loans' | 'export';
 
       <app-underline-tabs [tabs]="tabs()" [activeId]="activeTab()" (tabSelect)="selectTab($event)" />
 
-      <div class="sr-toolbar">
-        <input
-          type="search"
-          class="sr-toolbar__search"
-          [ngModel]="searchQuery()"
-          (ngModelChange)="onSearchChange($event)"
-          [placeholder]="isThai() ? 'ค้นหางวดเงินเดือน ชื่อพนักงาน หรือรหัสเงินกู้...' : 'Search period, employee, loan code...'"
-        />
-        <div class="sr-toolbar__actions">
-          <button type="button" class="sr-btn sr-btn--secondary sr-btn--sm" (click)="openFilterModal()">
-            {{ isThai() ? 'ตัวกรอง' : 'Filters' }}
-            @if (filterStatus() !== 'ALL') { (1) }
-          </button>
-          @if (filterStatus() !== 'ALL' || searchQuery()) {
-            <button type="button" class="sr-link-btn" (click)="clearAllFilters()">
-              {{ isThai() ? 'ล้างตัวกรอง' : 'Clear' }}
+      <div class="sr-table-panel" style="margin-bottom: 12px;">
+        <div class="sr-table-toolbar">
+          <input
+            type="search"
+            class="sr-field-input"
+            style="min-width: 240px; max-width: 340px;"
+            [ngModel]="searchQuery()"
+            (ngModelChange)="onSearchChange($event)"
+            [placeholder]="isThai() ? 'ค้นหางวดเงินเดือน ชื่อพนักงาน หรือรหัสเงินกู้...' : 'Search period, employee, loan code...'"
+          />
+          <div class="sr-toolbar__right">
+            <button type="button" class="sr-btn sr-btn--secondary sr-btn--sm" (click)="openFilterModal()">
+              {{ isThai() ? 'ตัวกรอง' : 'Filters' }}
+              @if (filterStatus() !== 'ALL') { (1) }
             </button>
-          }
+            @if (filterStatus() !== 'ALL' || searchQuery()) {
+              <button type="button" class="sr-link-btn" (click)="clearAllFilters()">
+                {{ isThai() ? 'ล้างตัวกรอง' : 'Clear' }}
+              </button>
+            }
+          </div>
         </div>
       </div>
 
@@ -226,6 +232,8 @@ type PayrollTab = 'runs' | 'loans' | 'export';
             </div>
           }
         </div>
+      } @else if (activeTab() === 'payslips') {
+        <app-hrm-payslips-panel />
       } @else if (activeTab() === 'loans') {
         <div class="sr-table-panel">
           @if (filteredLoans().length === 0) {
@@ -390,7 +398,7 @@ type PayrollTab = 'runs' | 'loans' | 'export';
             <div style="padding: 20px; border: 1px solid var(--border-subtle); border-radius: 10px; background: var(--bg-canvas); display: flex; flex-direction: column; gap: 12px; font-size: 0.875rem;">
               <div style="display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 1px solid var(--border-subtle); padding-bottom: 10px;">
                 <div>
-                  <div style="font-weight: 600; font-size: 1rem;">StrataRise Enterprise Co., Ltd.</div>
+                  <div style="font-weight: 600; font-size: 1rem;">{{ activeCompanyName() }}</div>
                   <div class="sr-cell-sub">{{ isThai() ? 'เอกสารออกโดยระบบฝ่ายทรัพยากรบุคคล' : 'Issued by Human Resources Department' }}</div>
                 </div>
                 <div class="sr-cell-sub tabular-nums">{{ isThai() ? 'ปีภาษี' : 'Year' }} {{ certYear() }}</div>
@@ -454,16 +462,19 @@ type PayrollTab = 'runs' | 'loans' | 'export';
                 <input class="sr-field-input" type="date" [(ngModel)]="runForm.payDate" name="payDate" required />
               </div>
             </div>
-            <div class="sr-field">
-              <label class="sr-field-label">{{ isThai() ? 'เงินเดือนฐานเฉลี่ยต่อคน (บาท)' : 'Average Base Salary (THB)' }}</label>
-              <input class="sr-field-input" type="number" [(ngModel)]="runForm.averageBaseSalary" name="averageBaseSalary" required />
+            <div class="sr-panel" style="padding: 12px 14px; font-size: 0.8125rem; color: var(--text-secondary);">
+              {{
+                isThai()
+                  ? 'ระบบจะสร้างสลิปรายคนแยกจากฐานตำแหน่ง/รายวัน และดึง OT ที่อนุมัติแล้วให้อัตโนมัติ (สามารถปรับแก้รายคนได้ที่แท็บ "เช็กสลิปรายคน")'
+                  : 'Creates per-employee draft payslips from positions/daily rates and approved OT. Adjust individual figures under Employee Payslips.'
+              }}
             </div>
             <div class="sr-form-actions">
               <button type="button" class="sr-btn sr-btn--secondary sr-btn--sm" (click)="runDrawerOpen.set(false)">
                 {{ isThai() ? 'ยกเลิก' : 'Cancel' }}
               </button>
               <button type="submit" class="sr-btn sr-btn--primary sr-btn--sm" [disabled]="saving()">
-                {{ isThai() ? 'คำนวณและบันทึก Draft' : 'Calculate & Save Draft' }}
+                {{ isThai() ? 'สร้างงวดและเช็กสลิปรายคน' : 'Create Draft Period' }}
               </button>
             </div>
           </form>
@@ -677,12 +688,26 @@ type PayrollTab = 'runs' | 'loans' | 'export';
 })
 export class HrmPayrollPageComponent implements OnInit {
   private readonly hrmApi = inject(HrmApi);
+  private readonly session = inject(AuthSessionStore);
   private readonly language = inject(LanguageService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
 
   protected readonly isThai = computed(() => this.language.language() === 'th');
+
+  protected readonly activeCompanyName = computed(() => {
+    const companies = this.session.companies();
+    const activeId = this.session.activeCompanyId();
+    const company =
+      companies.find((c) => c.id === activeId) ??
+      companies.find((c) => c.isDefault) ??
+      companies[0];
+    if (!company) {
+      return this.isThai() ? 'บริษัท (ไม่ได้เลือกองค์กร)' : 'Company (Not Selected)';
+    }
+    return this.isThai() ? company.nameTh || company.nameEn : company.nameEn || company.nameTh;
+  });
 
   protected readonly loanTypeOptions: ComboOption[] = [
     { value: 'WELFARE', label: 'WELFARE' },
@@ -803,6 +828,7 @@ export class HrmPayrollPageComponent implements OnInit {
 
   protected readonly tabs = computed<UnderlineTabItem[]>(() => [
     { id: 'runs', label: this.isThai() ? 'รอบจ่ายเงินเดือน' : 'Payroll Runs', count: this.runs().length },
+    { id: 'payslips', label: this.isThai() ? 'เช็กสลิปรายคน (รายเดือน/รายวัน)' : 'Employee Payslips' },
     { id: 'loans', label: this.isThai() ? 'เงินกู้สวัสดิการ' : 'Employee Loans', count: this.loans().length },
     { id: 'export', label: this.isThai() ? 'ไฟล์ธนาคาร & e-Filing' : 'Bank & e-Filing' },
   ]);
@@ -861,7 +887,7 @@ export class HrmPayrollPageComponent implements OnInit {
   ngOnInit(): void {
     const qp = this.route.snapshot.queryParamMap;
     const t = qp.get('tab');
-    if (t === 'runs' || t === 'loans' || t === 'export') this.activeTab.set(t);
+    if (t === 'runs' || t === 'payslips' || t === 'loans' || t === 'export') this.activeTab.set(t);
     if (qp.get('search')) this.searchQuery.set(qp.get('search') ?? '');
     if (qp.get('status')) this.filterStatus.set(qp.get('status') ?? 'ALL');
     const p = Number(qp.get('page'));
@@ -967,22 +993,30 @@ export class HrmPayrollPageComponent implements OnInit {
   protected createRun(): void {
     this.saving.set(true);
     this.hrmApi
-      .createPayrollRun({
-        periodCode: this.runForm.periodCode,
+      .generatePeriodPayslips(this.runForm.periodCode, {
         payDate: this.runForm.payDate,
-        averageBaseSalary: Number(this.runForm.averageBaseSalary),
+        payBasis: 'MONTHLY',
+        defaultDailyRate: 500,
+        defaultDaysWorked: 22,
+        pvdPercent: 5,
+        includeSso: true,
       })
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: () => {
+        next: (slips) => {
           this.saving.set(false);
           this.runDrawerOpen.set(false);
-          this.showToast(this.isThai() ? 'คำนวณงวดเงินเดือนเรียบร้อย' : 'Payroll draft created.');
+          this.activeTab.set('payslips');
+          this.showToast(
+            this.isThai()
+              ? `สร้างสลิปรายคนงวด ${this.runForm.periodCode} เรียบร้อย (${slips.length} คน)`
+              : `Generated ${slips.length} draft payslips.`,
+          );
           this.loadAll();
         },
         error: () => {
           this.saving.set(false);
-          this.errorMessage.set(this.isThai() ? 'คำนวณงวดเงินเดือนไม่สำเร็จ' : 'Failed to create payroll run.');
+          this.errorMessage.set(this.isThai() ? 'สร้างสลิปรายคนไม่สำเร็จ' : 'Failed to generate draft payslips.');
         },
       });
   }

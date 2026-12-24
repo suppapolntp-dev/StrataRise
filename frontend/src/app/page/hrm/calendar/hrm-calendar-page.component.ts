@@ -105,7 +105,7 @@ import { HrmCalendarEventDto } from '../../../types/hrm/hrm.types';
       <app-slide-over-drawer
         [open]="drawerOpen()"
         [title]="editingId() ? (isThai() ? 'แก้ไขกิจกรรมบริษัท' : 'Edit Company Event') : (isThai() ? 'เพิ่มวันหยุด / กิจกรรมบริษัท' : 'New Company Event')"
-        (closeDrawer)="drawerOpen.set(false)"
+        (close)="drawerOpen.set(false)"
       >
         <form class="sr-form-stack" (ngSubmit)="save()">
           <div>

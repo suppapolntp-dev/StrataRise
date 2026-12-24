@@ -11,6 +11,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { filter } from 'rxjs';
 import { AuthApi } from '../../api/auth.api';
+import { AvatarComponent } from '../../component/avatar/avatar.component';
 import { StatusIndicatorComponent } from '../../component/status-indicator/status-indicator.component';
 import { AuthSessionStore } from '../auth/auth-session.store';
 import { ApiToggleService } from '../http/api-toggle.service';
@@ -24,7 +25,7 @@ import { ThemeService } from '../theme/theme.service';
 
 @Component({
   selector: 'app-shell',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, StatusIndicatorComponent],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, StatusIndicatorComponent, AvatarComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './app-shell.component.css',
   templateUrl: './app-shell.component.html',
@@ -73,15 +74,6 @@ export class AppShellComponent {
   });
 
   protected readonly canSwitchWorkspace = computed(() => this.availableWorkspaces().length > 1);
-
-  protected readonly userInitials = computed(() => {
-    const name = this.sessionStore.user()?.displayName ?? 'SR';
-    const parts = name.trim().split(/\s+/).filter(Boolean);
-    if (parts.length >= 2) {
-      return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
-    }
-    return name.slice(0, 2).toUpperCase();
-  });
 
   protected readonly activeCompany = computed(() => {
     const companyId = this.sessionStore.activeCompanyId();

@@ -2,8 +2,29 @@ import { Routes } from '@angular/router';
 import { guestOnlyGuard, sessionGuard, tenantPortalGuard } from './core/auth/auth.guard';
 import { permissionGuard } from './core/auth/permission.guard';
 import { AppShellComponent } from './core/layout/app-shell.component';
+import { PublicShellComponent } from './core/layout/public-shell.component';
 
 export const routes: Routes = [
+  {
+    path: 'public',
+    component: PublicShellComponent,
+    children: [
+      {
+        path: 'careers/:tenantSlug',
+        loadComponent: () =>
+          import('./page/public/careers/public-careers-page.component').then(
+            (m) => m.PublicCareersPageComponent,
+          ),
+      },
+      {
+        path: 'offers/:token',
+        loadComponent: () =>
+          import('./page/public/offers/public-offer-page.component').then(
+            (m) => m.PublicOfferPageComponent,
+          ),
+      },
+    ],
+  },
   {
     path: '',
     pathMatch: 'full',
@@ -87,10 +108,8 @@ export const routes: Routes = [
           },
           {
             path: 'benefits',
-            loadComponent: () =>
-              import('./page/core/benefits/core-benefits-page.component').then(
-                (m) => m.CoreBenefitsPageComponent,
-              ),
+            redirectTo: 'expenses?tab=benefits',
+            pathMatch: 'full',
           },
           {
             path: 'vault',
@@ -118,6 +137,14 @@ export const routes: Routes = [
             loadComponent: () =>
               import('./page/core/kpi-vote/core-kpi-vote-page.component').then(
                 (m) => m.CoreKpiVotePageComponent,
+              ),
+          },
+          {
+            path: 'interns',
+            canActivate: [permissionGuard('core.interns.evaluate')],
+            loadComponent: () =>
+              import('./page/core/interns/core-interns-page.component').then(
+                (m) => m.CoreInternsPageComponent,
               ),
           },
           {
@@ -158,6 +185,22 @@ export const routes: Routes = [
         loadComponent: () =>
           import('./page/hrm/employees/hrm-employees-page.component').then(
             (m) => m.HrmEmployeesPageComponent,
+          ),
+      },
+      {
+        path: 'hrm/internships',
+        canActivate: [permissionGuard('hrm.internships.manage')],
+        loadComponent: () =>
+          import('./page/hrm/internships/hrm-internships-page.component').then(
+            (m) => m.HrmInternshipsPageComponent,
+          ),
+      },
+      {
+        path: 'hrm/internships/:id/certificate',
+        canActivate: [permissionGuard('hrm.internships.manage')],
+        loadComponent: () =>
+          import('./page/hrm/internships/hrm-internship-certificate-page.component').then(
+            (m) => m.HrmInternshipCertificatePageComponent,
           ),
       },
       {

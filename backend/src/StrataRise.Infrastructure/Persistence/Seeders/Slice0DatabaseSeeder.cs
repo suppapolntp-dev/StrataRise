@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using StrataRise.Application.Common.Interfaces;
+using StrataRise.Domain.Entities.Hrm;
 using StrataRise.Domain.Entities.Identity;
 using StrataRise.Domain.Entities.Platform;
 using StrataRise.Domain.Entities.Tenancy;
@@ -34,9 +35,13 @@ public static class Slice0DatabaseSeeder
             ("core", "core.requests.manage", "Submit and track employee requests"),
             ("core", "core.requests.catalog.manage", "Manage borrowable and bookable internal resource catalog"),
             ("core", "core.settings.manage", "Update user language and theme preferences"),
+            ("core", "core.interns.evaluate", "Evaluate assigned interns from Core portal"),
             ("hr-payroll", "hrm.employees.manage", "Manage employee master profiles"),
             ("hr-payroll", "hrm.attendance.manage", "Manage shifts, attendance, and OT"),
             ("hr-payroll", "hrm.payroll.run", "Calculate and finalize payroll runs"),
+            ("hr-payroll", "hrm.internships.manage", "Manage internship profiles and HR review"),
+            ("hr-payroll", "hrm.internships.config", "Configure internship evaluation criteria and weights"),
+            ("hr-payroll", "hrm.internships.certificate.issue", "Issue printable internship completion certificates"),
             ("sales", "sales.manage", "Manage CRM pipeline, quotations, sales orders, and targets"),
             ("procurement", "procurement.manage", "Manage vendors, PR/RFQ, purchase orders, and 3-way matching"),
             ("inventory", "inventory.manage", "Manage SKUs, warehouses, stock movements, and cycle counts"),
@@ -302,6 +307,151 @@ public static class Slice0DatabaseSeeder
                 demoTenant.Id,
                 "SLICE0_SEED",
                 newValuesJson: "{\"slug\": \"stratarise-demo\"}"));
+        }
+
+        // 8. Seed Demo Intern Role, Expiring User ID, Sample Internships & Printable Certificate
+        var internRole = await dbContext.Roles
+            .FirstOrDefaultAsync(r => r.TenantId == demoTenant.Id && r.Code == "INTERN", cancellationToken);
+
+        if (internRole is null)
+        {
+            internRole = Role.Create(demoTenant.Id, "INTERN", "นักศึกษาฝึกงาน (Intern)", isSystem: true);
+            dbContext.Roles.Add(internRole);
+            await dbContext.SaveChangesAsync(cancellationToken);
+        }
+
+        var internPermKeys = new[] { "core.dashboard.view", "core.requests.manage", "core.settings.manage" };
+        var internPermIds = await dbContext.Permissions
+            .Where(p => internPermKeys.Contains(p.PermissionKey))
+            .Select(p => p.Id)
+            .ToListAsync(cancellationToken);
+
+        var existingInternRolePerms = await dbContext.RolePermissions
+            .Where(rp => rp.RoleId == internRole.Id)
+            .Select(rp => rp.PermissionId)
+            .ToListAsync(cancellationToken);
+
+        foreach (var permId in internPermIds.Where(id => !existingInternRolePerms.Contains(id)))
+        {
+            dbContext.RolePermissions.Add(RolePermission.Create(internRole.Id, permId));
+        }
+
+        var demoInternUser = await dbContext.Users
+            .FirstOrDefaultAsync(u => u.Email == "intern.demo@stratarise.local", cancellationToken);
+
+        if (demoInternUser is null)
+        {
+            demoInternUser = User.Create(
+                tenantId: demoTenant.Id,
+                email: "intern.demo@stratarise.local",
+                passwordHash: HashPassword("StrataRise!Dev2026"),
+                displayName: "น้องทดลอง ฝึกงาน (Demo Intern)",
+                userType: UserType.TenantUser,
+                accessExpiresAt: now.AddDays(90));
+            dbContext.Users.Add(demoInternUser);
+            await dbContext.SaveChangesAsync(cancellationToken);
+        }
+
+        var internRoleAssigned = await dbContext.UserRoles
+            .AnyAsync(ur => ur.TenantId == demoTenant.Id && ur.UserId == demoInternUser.Id && ur.RoleId == internRole.Id, cancellationToken);
+
+        if (!internRoleAssigned)
+        {
+            dbContext.UserRoles.Add(UserRole.Create(
+                demoTenant.Id,
+                demoInternUser.Id,
+                internRole.Id,
+                company.Id,
+                expiresAt: now.AddDays(90)));
+        }
+
+        var hasInternConfig = await dbContext.HrmInternshipConfigs
+            .AnyAsync(c => c.TenantId == demoTenant.Id, cancellationToken);
+        if (!hasInternConfig)
+        {
+            dbContext.HrmInternshipConfigs.Add(HrmInternshipConfig.CreateDefault(demoTenant.Id));
+        }
+
+        var adminProfile = await dbContext.EmployeeProfiles
+            .AsNoTracking()
+            .FirstOrDefaultAsync(e => e.TenantId == demoTenant.Id && e.UserId == tenantAdmin.Id, cancellationToken);
+
+        var activeInternExists = await dbContext.HrmInternships
+            .AnyAsync(i => i.TenantId == demoTenant.Id && i.InternCode == "INT-2026-001", cancellationToken);
+        if (!activeInternExists)
+        {
+            var today = DateOnly.FromDateTime(now.UtcDateTime);
+            var activeIntern = HrmInternship.Create(
+                demoTenant.Id,
+                company.Id,
+                "INT-2026-001",
+                "นายภูมิพัฒน์ ทดลองฝึกงาน",
+                "Phumpat Demo Intern",
+                "intern.demo@stratarise.local",
+                "089-000-0001",
+                "มหาวิทยาลัยเทคโนโลยีพระจอมเกล้า",
+                "คณะวิศวกรรมศาสตร์ (คอมพิวเตอร์)",
+                "66010001",
+                HrmInternshipTypes.CoOp,
+                "Engineering",
+                "Full-Stack Intern",
+                "พัฒนาโมดูล Internship & Certificate บน StrataRise",
+                today.AddDays(-30),
+                today.AddDays(90),
+                500m,
+                demoInternUser.Id,
+                adminProfile?.Id,
+                adminProfile?.FullNameTh ?? "Demo Tenant Admin",
+                adminProfile?.Id,
+                adminProfile?.FullNameTh ?? "Demo Tenant Admin",
+                adminProfile?.Id,
+                adminProfile?.FullNameTh ?? "Demo Tenant Admin");
+            dbContext.HrmInternships.Add(activeIntern);
+        }
+
+        var passedIntern = await dbContext.HrmInternships
+            .FirstOrDefaultAsync(i => i.TenantId == demoTenant.Id && i.InternCode == "INT-2026-002", cancellationToken);
+        if (passedIntern is null)
+        {
+            var today = DateOnly.FromDateTime(now.UtcDateTime);
+            passedIntern = HrmInternship.Create(
+                demoTenant.Id,
+                company.Id,
+                "INT-2026-002",
+                "นางสาวพิมพ์ชนก ผ่านฝึกงาน",
+                "Pimchanok Completed Intern",
+                "pimchanok.intern@stratarise.local",
+                "089-000-0002",
+                "จุฬาลงกรณ์มหาวิทยาลัย",
+                "คณะพาณิชยศาสตร์และการบัญชี",
+                "65020045",
+                HrmInternshipTypes.Internship,
+                "People & HR",
+                "HR Operations Intern",
+                "วิเคราะห์ข้อมูลการเข้างานและออกแบบคู่มือพนักงานใหม่",
+                today.AddDays(-95),
+                today.AddDays(-5),
+                450m,
+                null,
+                adminProfile?.Id,
+                adminProfile?.FullNameTh ?? "Demo Tenant Admin",
+                adminProfile?.Id,
+                adminProfile?.FullNameTh ?? "Demo Tenant Admin",
+                adminProfile?.Id,
+                adminProfile?.FullNameTh ?? "Demo Tenant Admin");
+            passedIntern.SubmitEvaluation(88, 92, 90, 89.8m, "ตั้งใจทำงานมาก ส่งงานตรงเวลาและสื่อสารกับทีมได้ดี", "Demo Mentor");
+            passedIntern.HrReview(HrmInternshipStatuses.Passed, "Demo Tenant Admin", "ผ่านเกณฑ์ครบถ้วน ออกใบรับรองได้", string.Empty);
+            dbContext.HrmInternships.Add(passedIntern);
+            await dbContext.SaveChangesAsync(cancellationToken);
+
+            dbContext.HrmInternshipCertificates.Add(HrmInternshipCertificate.CreateSnapshot(
+                passedIntern,
+                "CERT-INT-2026-0001",
+                "SR-DEMO-2026A",
+                "StrataRise Co., Ltd.",
+                "Demo Tenant Admin",
+                "Head of People & HR",
+                tenantAdmin.Id));
         }
 
         await dbContext.SaveChangesAsync(cancellationToken);

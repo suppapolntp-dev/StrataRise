@@ -44,6 +44,7 @@ export interface TenantUserDto {
   userType: string;
   status: string;
   lastLoginAt: string | null;
+  accessExpiresAt?: string | null;
   roles: UserRoleAssignmentDto[];
 }
 

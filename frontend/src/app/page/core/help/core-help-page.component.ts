@@ -34,11 +34,12 @@ import { HelpGuideItemDto } from '../../../types/core/core.types';
         </div>
       </header>
 
-      <div class="sr-toolbar">
-        <div class="sr-toolbar__left">
+      <div class="sr-table-panel" style="margin-bottom: 12px;">
+        <div class="sr-table-toolbar">
           <input
             type="search"
-            class="sr-field-input sr-toolbar__search"
+            class="sr-field-input"
+            style="min-width: 240px; max-width: 340px;"
             [(ngModel)]="searchTerm"
             (ngModelChange)="load()"
             [placeholder]="isThai() ? 'ค้นหาวิธีใช้งานหรือคำถาม...' : 'Search guides or FAQs...'"

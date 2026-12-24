@@ -114,54 +114,57 @@ const CANDIDATE_STAGES = ['APPLIED', 'SCREENING', 'INTERVIEW', 'OFFER', 'HIRED',
 
       <app-underline-tabs [tabs]="tabs()" [activeId]="activeTab()" (tabSelect)="selectTab($event)" />
 
-      <div class="sr-toolbar">
-        <input
-          type="search"
-          class="sr-toolbar__search"
-          [ngModel]="searchQuery()"
-          (ngModelChange)="onSearchChange($event)"
-          [placeholder]="isThai() ? 'ค้นหาชื่อผู้สมัคร ตำแหน่ง แผนก หรือรายการ Checklist...' : 'Search candidate, opening, department, task...'"
-        />
-        <div class="sr-toolbar__actions">
-          @if (activeTab() === 'candidates') {
-            <button
-              type="button"
-              class="sr-btn sr-btn--sm"
-              [class.sr-btn--primary]="viewMode() === 'table'"
-              [class.sr-btn--secondary]="viewMode() !== 'table'"
-              (click)="setViewMode('table')"
-            >
-              {{ isThai() ? 'ตาราง' : 'Table' }}
+      <div class="sr-table-panel" style="margin-bottom: 12px;">
+        <div class="sr-table-toolbar">
+          <input
+            type="search"
+            class="sr-field-input"
+            style="min-width: 240px; max-width: 340px;"
+            [ngModel]="searchQuery()"
+            (ngModelChange)="onSearchChange($event)"
+            [placeholder]="isThai() ? 'ค้นหาชื่อผู้สมัคร ตำแหน่ง แผนก หรือรายการ Checklist...' : 'Search candidate, opening, department, task...'"
+          />
+          <div class="sr-toolbar__right">
+            @if (activeTab() === 'candidates') {
+              <div style="min-width: 170px;">
+                <app-select-dropdown
+                  [options]="stageFilterOptions()"
+                  [value]="filterStage()"
+                  (valueChange)="setStageFilter($event)"
+                  [ariaLabel]="isThai() ? 'กรองขั้นตอนผู้สมัคร' : 'Filter candidate stage'"
+                />
+              </div>
+              <div class="sr-segmented" role="group" [attr.aria-label]="isThai() ? 'สลับมุมมองผู้สมัคร' : 'Candidate view'">
+                <button
+                  type="button"
+                  class="sr-segmented__btn"
+                  [class.is-active]="viewMode() === 'table'"
+                  (click)="setViewMode('table')"
+                >
+                  {{ isThai() ? 'ตาราง' : 'Table' }}
+                </button>
+                <button
+                  type="button"
+                  class="sr-segmented__btn"
+                  [class.is-active]="viewMode() === 'board'"
+                  (click)="setViewMode('board')"
+                >
+                  {{ isThai() ? 'Board' : 'Board' }}
+                </button>
+              </div>
+            }
+            <button type="button" class="sr-btn sr-btn--secondary sr-btn--sm" (click)="openFilterModal()">
+              {{ isThai() ? 'ตัวกรอง' : 'Filters' }}
+              @if (filterStage() !== 'ALL') { (1) }
             </button>
-            <button
-              type="button"
-              class="sr-btn sr-btn--sm"
-              [class.sr-btn--primary]="viewMode() === 'board'"
-              [class.sr-btn--secondary]="viewMode() !== 'board'"
-              (click)="setViewMode('board')"
-            >
-              {{ isThai() ? 'Board' : 'Board' }}
-            </button>
-          }
-          <button type="button" class="sr-btn sr-btn--secondary sr-btn--sm" (click)="openFilterModal()">
-            {{ isThai() ? 'ตัวกรอง' : 'Filters' }}
-            @if (filterStage() !== 'ALL') { (1) }
-          </button>
-          @if (filterStage() !== 'ALL' || searchQuery()) {
-            <button type="button" class="sr-link-btn" (click)="clearFilters()">
-              {{ isThai() ? 'ล้างตัวกรอง' : 'Clear' }}
-            </button>
-          }
+            @if (filterStage() !== 'ALL' || searchQuery()) {
+              <button type="button" class="sr-link-btn" (click)="clearFilters()">
+                {{ isThai() ? 'ล้างตัวกรอง' : 'Clear' }}
+              </button>
+            }
+          </div>
         </div>
       </div>
-
-      @if (activeTab() === 'candidates') {
-        <app-underline-tabs
-          [tabs]="stageTabs()"
-          [activeId]="filterStage()"
-          (tabSelect)="setStageFilter($event)"
-        />
-      }
 
       @if (toastMessage()) {
         <div class="sr-toast-inline" role="status">{{ toastMessage() }}</div>
@@ -721,15 +724,6 @@ export class HrmRecruitmentPageComponent implements OnInit {
     { id: 'candidates', label: this.isThai() ? 'ผู้สมัคร (ATS)' : 'Candidates', count: this.candidates().length },
     { id: 'openings', label: this.isThai() ? 'ตำแหน่งที่เปิดรับ' : 'Job Openings', count: this.openings().length },
     { id: 'onboarding', label: this.isThai() ? 'รับเข้า-พ้นสภาพ' : 'Onboarding / Offboarding', count: this.tasks().length },
-  ]);
-
-  protected readonly stageTabs = computed<UnderlineTabItem[]>(() => [
-    { id: 'ALL', label: this.isThai() ? 'ทั้งหมด' : 'All', count: this.candidates().length },
-    ...this.stageList.map((st) => ({
-      id: st,
-      label: this.stageLabel(st),
-      count: this.stageCount(st),
-    })),
   ]);
 
   protected stageLabel(stage: string): string {

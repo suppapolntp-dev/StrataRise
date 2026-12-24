@@ -122,7 +122,7 @@ const ANNOUNCEMENT_CATEGORY = 'ANNOUNCEMENT';
       <app-slide-over-drawer
         [open]="drawerOpen()"
         [title]="editingId() ? (isThai() ? 'แก้ไขประกาศบริษัท' : 'Edit Announcement') : (isThai() ? 'สร้างประกาศบริษัทใหม่' : 'New Company Announcement')"
-        (closeDrawer)="drawerOpen.set(false)"
+        (close)="drawerOpen.set(false)"
       >
         <form class="sr-form-stack" (ngSubmit)="save()">
           <div>

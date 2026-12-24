@@ -26,7 +26,12 @@ public sealed class TenantContextMiddleware
     public async Task InvokeAsync(HttpContext context, ITenantContext tenantContext)
     {
         var correlationId = context.Items[CorrelationIdMiddleware.HeaderName]?.ToString();
-        var ipAddress = context.Connection.RemoteIpAddress?.ToString();
+        var forwardedFor = context.Request.Headers["X-Forwarded-For"].ToString()
+            .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .FirstOrDefault();
+        var ipAddress = !string.IsNullOrWhiteSpace(forwardedFor)
+            ? forwardedFor
+            : context.Connection.RemoteIpAddress?.ToString();
         tenantContext.SetRequestMetadata(correlationId, ipAddress);
 
         if (context.User.Identity?.IsAuthenticated == true)

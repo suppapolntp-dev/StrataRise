@@ -90,6 +90,10 @@ public sealed class EmployeePayslip : TenantScopedEntity
     public decimal TaxDeduction { get; private set; }
     public decimal SocialSecurityDeduction { get; private set; }
     public decimal ProvidentFundDeduction { get; private set; }
+    public int LateMinutes { get; private set; }
+    public decimal AbsentDays { get; private set; }
+    public decimal LwpDays { get; private set; }
+    public decimal AttendanceDeduction { get; private set; }
     public decimal TotalDeductions { get; private set; }
     public decimal NetPay { get; private set; }
     public bool IsLocked { get; private set; } = true;
@@ -105,10 +109,15 @@ public sealed class EmployeePayslip : TenantScopedEntity
         decimal taxDeduction,
         decimal socialSecurityDeduction,
         decimal providentFundDeduction,
-        bool isLocked = true)
+        bool isLocked = true,
+        int lateMinutes = 0,
+        decimal absentDays = 0m,
+        decimal lwpDays = 0m,
+        decimal attendanceDeduction = 0m)
     {
         var gross = baseSalary + overtimePay + allowancePay;
-        var deductions = taxDeduction + socialSecurityDeduction + providentFundDeduction;
+        var cleanAttDed = Math.Max(0m, Math.Round(attendanceDeduction, 2));
+        var deductions = taxDeduction + socialSecurityDeduction + providentFundDeduction + cleanAttDed;
         return new EmployeePayslip
         {
             Id = Guid.NewGuid(),
@@ -123,10 +132,53 @@ public sealed class EmployeePayslip : TenantScopedEntity
             TaxDeduction = taxDeduction,
             SocialSecurityDeduction = socialSecurityDeduction,
             ProvidentFundDeduction = providentFundDeduction,
+            LateMinutes = Math.Max(0, lateMinutes),
+            AbsentDays = Math.Max(0m, absentDays),
+            LwpDays = Math.Max(0m, lwpDays),
+            AttendanceDeduction = cleanAttDed,
             TotalDeductions = deductions,
-            NetPay = gross - deductions,
+            NetPay = Math.Max(0m, gross - deductions),
             IsLocked = isLocked,
             CreatedAt = DateTimeOffset.UtcNow
         };
+    }
+
+    public void UpdateAmounts(
+        decimal baseSalary,
+        decimal overtimePay,
+        decimal allowancePay,
+        decimal taxDeduction,
+        decimal socialSecurityDeduction,
+        decimal providentFundDeduction,
+        decimal attendanceDeduction = 0m,
+        int? lateMinutes = null,
+        decimal? absentDays = null,
+        decimal? lwpDays = null)
+    {
+        if (IsLocked)
+        {
+            throw new DomainException("Cannot edit a locked payslip.");
+        }
+
+        BaseSalary = Math.Max(0m, Math.Round(baseSalary, 2));
+        OvertimePay = Math.Max(0m, Math.Round(overtimePay, 2));
+        AllowancePay = Math.Max(0m, Math.Round(allowancePay, 2));
+        GrossIncome = BaseSalary + OvertimePay + AllowancePay;
+        TaxDeduction = Math.Max(0m, Math.Round(taxDeduction, 2));
+        SocialSecurityDeduction = Math.Max(0m, Math.Round(socialSecurityDeduction, 2));
+        ProvidentFundDeduction = Math.Max(0m, Math.Round(providentFundDeduction, 2));
+        AttendanceDeduction = Math.Max(0m, Math.Round(attendanceDeduction, 2));
+        if (lateMinutes.HasValue) LateMinutes = Math.Max(0, lateMinutes.Value);
+        if (absentDays.HasValue) AbsentDays = Math.Max(0m, absentDays.Value);
+        if (lwpDays.HasValue) LwpDays = Math.Max(0m, lwpDays.Value);
+        TotalDeductions = TaxDeduction + SocialSecurityDeduction + ProvidentFundDeduction + AttendanceDeduction;
+        NetPay = Math.Max(0m, GrossIncome - TotalDeductions);
+        UpdatedAt = DateTimeOffset.UtcNow;
+    }
+
+    public void SetLocked(bool locked)
+    {
+        IsLocked = locked;
+        UpdatedAt = DateTimeOffset.UtcNow;
     }
 }

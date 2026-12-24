@@ -9,7 +9,7 @@ import {
   signal,
   untracked,
 } from '@angular/core';
-import { initialsOf } from '../../../core/utils/core-format';
+import { AvatarComponent } from '../../../component/avatar/avatar.component';
 import { DirectoryEmployeeDto } from '../../../types/core/core.types';
 
 interface OrgTreeNode {
@@ -19,7 +19,7 @@ interface OrgTreeNode {
 
 @Component({
   selector: 'app-core-org-chart',
-  imports: [NgTemplateOutlet],
+  imports: [NgTemplateOutlet, AvatarComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="org-chart-shell" [class.is-fullscreen]="isFullscreen()" [attr.aria-label]="isThai() ? 'ผังโครงสร้างองค์กร' : 'Organization chart'">
@@ -129,12 +129,12 @@ interface OrgTreeNode {
           <div class="org-node-wrap">
             <div class="org-node-card" [class.has-toggle]="node.children.length > 0">
               <button type="button" class="org-node-hit" (click)="selectEmployee.emit(node.employee)">
-                <span class="org-node-avatar" aria-hidden="true">
-                  <span>{{ initials(node.employee.fullNameTh) }}</span>
-                  @if (node.employee.employmentStatus === 'ACTIVE') {
-                    <span class="org-online-dot"></span>
-                  }
-                </span>
+                <app-avatar
+                  [name]="node.employee.fullNameTh"
+                  size="md"
+                  shape="circle"
+                  [online]="node.employee.employmentStatus === 'ACTIVE'"
+                />
                 <span class="org-node-copy">
                   <span class="org-node-name" [title]="isThai() ? node.employee.fullNameTh : node.employee.fullNameEn">
                     {{ isThai() ? node.employee.fullNameTh : node.employee.fullNameEn }}
@@ -232,8 +232,6 @@ export class CoreOrgChartComponent {
     if (!q) return this.treeRoots();
     return this.filterNodes(this.treeRoots(), q);
   });
-
-  protected readonly initials = initialsOf;
 
   constructor() {
     effect(() => {

@@ -26,6 +26,7 @@ public sealed class UserConfiguration : IEntityTypeConfiguration<User>
         builder.Property(x => x.PreferredLang).HasColumnName("preferred_lang").HasMaxLength(5).IsRequired();
         builder.Property(x => x.PreferredTheme).HasColumnName("preferred_theme").HasMaxLength(10).IsRequired();
         builder.Property(x => x.LastLoginAt).HasColumnName("last_login_at");
+        builder.Property(x => x.AccessExpiresAt).HasColumnName("access_expires_at");
 
         builder.HasIndex(x => x.Email).IsUnique().HasDatabaseName("uq_users_email");
 
@@ -141,6 +142,7 @@ public sealed class UserRoleConfiguration : IEntityTypeConfiguration<UserRole>
         builder.Property(x => x.RoleId).HasColumnName("role_id").IsRequired();
         builder.Property(x => x.CompanyId).HasColumnName("company_id");
         builder.Property(x => x.BranchId).HasColumnName("branch_id");
+        builder.Property(x => x.ExpiresAt).HasColumnName("expires_at");
 
         builder.HasIndex(x => new { x.TenantId, x.UserId, x.RoleId, x.CompanyId, x.BranchId })
             .IsUnique()

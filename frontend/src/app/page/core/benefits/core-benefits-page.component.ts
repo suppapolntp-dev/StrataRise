@@ -5,6 +5,7 @@ import {
   OnInit,
   computed,
   inject,
+  input,
   signal,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -23,46 +24,60 @@ const CATEGORIES = ['ALL', 'HEALTH', 'FINANCIAL', 'ALLOWANCE', 'LEAVE', 'WELLNES
 
 @Component({
   selector: 'app-core-benefits-page',
-  imports: [FormsModule, EmptyStateComponent, StatusIndicatorComponent, UnderlineTabsComponent],
+  imports: [FormsModule, EmptyStateComponent, StatusIndicatorComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <section class="sr-page">
-      <header class="sr-page-header">
-        <div class="sr-page-heading">
-          <div class="sr-title-row">
-            <h1 class="sr-page-title">{{ isThai() ? 'สวัสดิการของฉัน' : 'My Company Benefits' }}</h1>
-            <span class="sr-title-count tabular-nums">{{ filteredItems().length }}</span>
+    <section [class.sr-page]="!embedded()">
+      @if (!embedded()) {
+        <header class="sr-page-header">
+          <div class="sr-page-heading">
+            <div class="sr-title-row">
+              <h1 class="sr-page-title">{{ isThai() ? 'สวัสดิการของฉัน' : 'My Company Benefits' }}</h1>
+              <span class="sr-title-count tabular-nums">{{ filteredItems().length }}</span>
+            </div>
+            <p class="sr-page-subtitle">
+              {{
+                isThai()
+                  ? 'รายการสวัสดิการและสิทธิประโยชน์ที่บริษัทมอบให้พนักงานทั้งหมด'
+                  : 'View all active benefits and perks provided by the company'
+              }}
+            </p>
           </div>
-          <p class="sr-page-subtitle">
-            {{
-              isThai()
-                ? 'รายการสวัสดิการและสิทธิประโยชน์ที่บริษัทมอบให้พนักงานทั้งหมด'
-                : 'View all active benefits and perks provided by the company'
-            }}
-          </p>
-        </div>
-      </header>
+        </header>
+      }
 
-      <app-underline-tabs
-        [tabs]="categoryTabs()"
-        [activeId]="selectedCategory()"
-        (tabSelect)="selectedCategory.set($event)"
-      />
+      <div class="bn-split-layout">
+        <nav class="bn-sidebar" [attr.aria-label]="isThai() ? 'หมวดสวัสดิการ' : 'Benefit categories'">
+          <div class="bn-sidebar__label">{{ isThai() ? 'หมวดสวัสดิการ' : 'Categories' }}</div>
+          @for (tab of categoryTabs(); track tab.id) {
+            <button
+              type="button"
+              class="bn-sidebar__item"
+              [class.is-active]="selectedCategory() === tab.id"
+              (click)="selectedCategory.set(tab.id)"
+            >
+              <span>{{ tab.label }}</span>
+              <span class="bn-sidebar__count">{{ tab.count ?? 0 }}</span>
+            </button>
+          }
+        </nav>
 
-      <div class="bn-toolbar">
-        <span class="bn-cat-label tabular-nums">
-          {{ filteredItems().length }} {{ isThai() ? 'รายการ' : 'benefits' }}
-        </span>
-        <input
-          type="search"
-          class="sr-field-input"
-          style="width: 240px; min-height: 36px; padding: 6px 12px; font-size: 0.8125rem;"
-          [placeholder]="isThai() ? 'ค้นหาสวัสดิการ...' : 'Search benefits...'"
-          [ngModel]="searchQuery()"
-          (ngModelChange)="searchQuery.set($event)"
-        />
-      </div>
+        <div class="bn-content">
+          <div class="bn-content__toolbar">
+            <span class="bn-cat-label tabular-nums">
+              {{ filteredItems().length }} {{ isThai() ? 'รายการ' : 'benefits' }}
+            </span>
+            <input
+              type="search"
+              class="sr-field-input"
+              style="width: 240px; min-height: 34px; padding: 6px 12px; font-size: 0.8125rem;"
+              [placeholder]="isThai() ? 'ค้นหาสวัสดิการ...' : 'Search benefits...'"
+              [ngModel]="searchQuery()"
+              (ngModelChange)="searchQuery.set($event)"
+            />
+          </div>
 
+          <div class="bn-content__body">
       @if (errorMessage()) {
         <div class="sr-error-banner" role="alert">
           <app-status-indicator
@@ -83,7 +98,7 @@ const CATEGORIES = ['ALL', 'HEALTH', 'FINANCIAL', 'ALLOWANCE', 'LEAVE', 'WELLNES
           <div class="skeleton-block" style="height: 196px; border-radius: 12px;"></div>
         </div>
       } @else if (filteredItems().length === 0) {
-        <div class="sr-panel" style="padding: 32px;">
+        <div style="padding: 32px 16px;">
           <app-empty-state
             [title]="isThai() ? 'ยังไม่มีรายการสวัสดิการในหมวดนี้' : 'No benefits available in this category'"
             [description]="
@@ -146,11 +161,15 @@ const CATEGORIES = ['ALL', 'HEALTH', 'FINANCIAL', 'ALLOWANCE', 'LEAVE', 'WELLNES
             </article>
           }
         </div>
-      }
+        }
+          </div>
+        </div>
+      </div>
     </section>
   `,
 })
 export class CoreBenefitsPageComponent implements OnInit {
+  readonly embedded = input(false);
   private readonly coreApi = inject(CoreApi);
   private readonly language = inject(LanguageService);
   private readonly destroyRef = inject(DestroyRef);

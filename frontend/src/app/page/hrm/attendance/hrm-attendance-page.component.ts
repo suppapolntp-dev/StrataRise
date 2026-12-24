@@ -12,6 +12,7 @@ import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { forkJoin } from 'rxjs';
 import { HrmApi } from '../../../api/hrm.api';
+import { AvatarComponent } from '../../../component/avatar/avatar.component';
 import { SlideOverDrawerComponent } from '../../../component/drawer/slide-over-drawer.component';
 import { EmptyStateComponent } from '../../../component/empty-state/empty-state.component';
 import { ModalDialogComponent } from '../../../component/modal-dialog/modal-dialog.component';
@@ -48,6 +49,7 @@ interface RosterMatrixRow {
     EmptyStateComponent,
     SlideOverDrawerComponent,
     ModalDialogComponent,
+    AvatarComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -245,7 +247,7 @@ interface RosterMatrixRow {
                     <div class="att-day-row">
                       <div class="att-day-row__emp">
                         <div class="sr-emp-cell" style="min-width: 0;">
-                          <span class="sr-emp-avatar">{{ initialsOf(row.employeeName) }}</span>
+                          <app-avatar [name]="row.employeeName" size="sm" shape="rounded" />
                           <div style="min-width: 0;">
                             <div class="sr-cell-strong">{{ row.employeeName }}</div>
                             <div class="sr-cell-sub">{{ row.departmentName }}</div>
@@ -306,7 +308,7 @@ interface RosterMatrixRow {
                       <tr>
                         <td class="is-emp-col is-sticky">
                           <div class="sr-emp-cell" style="min-width: 0;">
-                            <span class="sr-emp-avatar">{{ initialsOf(row.employeeName) }}</span>
+                            <app-avatar [name]="row.employeeName" size="sm" shape="rounded" />
                             <div style="min-width: 0;">
                               <div class="sr-cell-strong">{{ row.employeeName }}</div>
                               <div class="sr-cell-sub">{{ row.departmentName }}</div>
@@ -391,7 +393,7 @@ interface RosterMatrixRow {
                 <div class="att-mini-grid">
                   @for (a of exceptions().slice(0, 4); track a.id) {
                     <div class="att-mini-card">
-                      <span class="sr-emp-avatar">{{ initialsOf(a.employeeName) }}</span>
+                      <app-avatar [name]="a.employeeName" size="sm" shape="rounded" />
                       <div class="sr-cell-strong" style="font-size: 0.78rem;">{{ a.employeeName }}</div>
                       <span class="sr-cell-sub">{{ modeLabel(a.workMode) }}</span>
                       <app-status-indicator [tone]="toneOf(a.status)" [label]="statusLabel(a.status)" />
@@ -1292,13 +1294,6 @@ export class HrmAttendancePageComponent implements OnInit {
       case 'HYBRID': return 'ไฮบริด';
       default: return mode;
     }
-  }
-
-  protected initialsOf(name: string): string {
-    const parts = (name || '').trim().split(/\s+/).filter(Boolean);
-    if (parts.length === 0) return '?';
-    if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
-    return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
   }
 
   protected isWeekendDate(isoDate: string): boolean {

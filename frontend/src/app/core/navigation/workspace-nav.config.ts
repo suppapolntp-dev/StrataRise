@@ -2,6 +2,7 @@ export type WorkspaceIcon =
   | 'home'
   | 'inbox'
   | 'clock'
+  | 'calendar'
   | 'receipt'
   | 'layers'
   | 'users'
@@ -38,16 +39,16 @@ export const WORKSPACE_DEFINITIONS: WorkspaceDefinition[] = [
       // Daily & requests
       { id: 'core-dashboard', route: '/core/dashboard', labelTh: 'หน้าหลัก', labelEn: 'Dashboard', icon: 'home' },
       { id: 'core-attendance', route: '/core/attendance', labelTh: 'เวลาและวันลา', labelEn: 'Time & Leave', icon: 'clock' },
-      { id: 'core-calendar', route: '/core/calendar', labelTh: 'ปฏิทินบริษัท', labelEn: 'Calendar', icon: 'clock' },
+      { id: 'core-calendar', route: '/core/calendar', labelTh: 'ปฏิทินบริษัท', labelEn: 'Calendar', icon: 'calendar' },
       { id: 'core-approvals', route: '/core/approvals', labelTh: 'คำขอของฉัน', labelEn: 'My Requests', icon: 'inbox' },
       { id: 'core-requests', route: '/core/requests', labelTh: 'คำร้อง', labelEn: 'Requests', icon: 'inbox' },
       // Pay, benefits & documents
-      { id: 'core-expenses', route: '/core/expenses', labelTh: 'เบิกจ่าย', labelEn: 'Expenses', icon: 'receipt' },
-      { id: 'core-benefits', route: '/core/benefits', labelTh: 'สวัสดิการ', labelEn: 'Benefits', icon: 'layers' },
+      { id: 'core-expenses', route: '/core/expenses', labelTh: 'เบิกจ่าย & สวัสดิการ', labelEn: 'Expenses & Benefits', icon: 'receipt' },
       { id: 'core-vault', route: '/core/vault', labelTh: 'เอกสาร & สลิปเงินเดือน', labelEn: 'Documents & Payslips', icon: 'receipt' },
       // Performance, team & knowledge
       { id: 'core-goals', route: '/core/goals', labelTh: 'ได้รับงาน & ฝากตรวจ', labelEn: 'Work Inbox', icon: 'inbox' },
       { id: 'core-kpi-vote', route: '/core/kpi-vote', labelTh: 'โหวตประเมิน KPI', labelEn: 'KPI Vote', icon: 'clock' },
+      { id: 'core-interns', route: '/core/interns', labelTh: 'ประเมินนักศึกษาฝึกงาน', labelEn: 'Intern Evaluations', icon: 'users', requiredPermission: 'core.interns.evaluate' },
       { id: 'core-directory', route: '/core/directory', labelTh: 'ทำเนียบพนักงาน', labelEn: 'Directory', icon: 'users' },
       { id: 'core-knowledge', route: '/core/knowledge', labelTh: 'คู่มือ & ประกาศ', labelEn: 'Knowledge & Wiki', icon: 'layers' },
     ],
@@ -67,6 +68,14 @@ export const WORKSPACE_DEFINITIONS: WorkspaceDefinition[] = [
         labelEn: 'Employees & Org',
         icon: 'users',
         requiredPermission: 'hrm.employees.manage',
+      },
+      {
+        id: 'hrm-internships',
+        route: '/hrm/internships',
+        labelTh: 'นักศึกษาฝึกงาน & ใบรับรอง',
+        labelEn: 'Internships & Certs',
+        icon: 'users',
+        requiredPermission: 'hrm.internships.manage',
       },
       {
         id: 'hrm-attendance',
@@ -113,7 +122,7 @@ export const WORKSPACE_DEFINITIONS: WorkspaceDefinition[] = [
         route: '/hrm/calendar',
         labelTh: 'ปฏิทิน & วันหยุด',
         labelEn: 'Company Calendar',
-        icon: 'clock',
+        icon: 'calendar',
         requiredPermission: 'hrm.attendance.manage',
       },
       {

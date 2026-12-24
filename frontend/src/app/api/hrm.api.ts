@@ -3,6 +3,7 @@ import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 import { APP_CONFIG } from '../core/config/app-config.token';
 import {
+  CreateHrmJobOfferResponseDto,
   HrmAttendanceExceptionDto,
   HrmCandidateDto,
   HrmBenefitItemDto,
@@ -11,8 +12,11 @@ import {
   HrmContingentWorkerDto,
   HrmEmployeeDto,
   HrmEmployeeLoanDto,
+  HrmEmployeePayslipDto,
+  HrmEmployeeTaxProfileDto,
   HrmEngagementSurveyDto,
   HrmGoalSummaryDto,
+  HrmJobOfferDto,
   HrmJobOpeningDto,
   HrmKpiCriterionDto,
   HrmKpiCycleDto,
@@ -651,5 +655,85 @@ export class HrmApi {
       `${this.base}/overtime-requests/${overtimeRequestId}/review`,
       { approve, comment },
     );
+  }
+
+  getPeriodPayslips(periodCode: string): Observable<HrmEmployeePayslipDto[]> {
+    return this.http.get<HrmEmployeePayslipDto[]>(`${this.base}/payroll-runs/${encodeURIComponent(periodCode)}/payslips`);
+  }
+
+  generatePeriodPayslips(
+    periodCode: string,
+    payload: {
+      payDate: string;
+      payBasis: string;
+      defaultDailyRate: number;
+      defaultDaysWorked: number;
+      pvdPercent: number;
+      includeSso: boolean;
+    },
+  ): Observable<HrmEmployeePayslipDto[]> {
+    return this.http.post<HrmEmployeePayslipDto[]>(
+      `${this.base}/payroll-runs/${encodeURIComponent(periodCode)}/payslips/generate`,
+      payload,
+    );
+  }
+
+  updateEmployeePayslip(
+    payslipId: string,
+    payload: {
+      baseSalary: number;
+      overtimePay: number;
+      allowancePay: number;
+      taxDeduction: number;
+      socialSecurityDeduction: number;
+      providentFundDeduction: number;
+      attendanceDeduction?: number;
+      lateMinutes?: number | null;
+      absentDays?: number | null;
+      lwpDays?: number | null;
+    },
+  ): Observable<HrmEmployeePayslipDto> {
+    return this.http.put<HrmEmployeePayslipDto>(`${this.base}/payroll-runs/payslips/${payslipId}`, payload);
+  }
+
+  lockPeriodPayslips(periodCode: string): Observable<{ lockedCount: number }> {
+    return this.http.post<{ lockedCount: number }>(
+      `${this.base}/payroll-runs/${encodeURIComponent(periodCode)}/payslips/lock`,
+      {},
+    );
+  }
+
+  getEmployeeTaxProfile(employeeProfileId: string, taxYear?: number): Observable<HrmEmployeeTaxProfileDto> {
+    let params = new HttpParams();
+    if (taxYear) params = params.set('taxYear', String(taxYear));
+    return this.http.get<HrmEmployeeTaxProfileDto>(`${this.base}/employees/${employeeProfileId}/tax-profile`, { params });
+  }
+
+  upsertEmployeeTaxProfile(
+    employeeProfileId: string,
+    payload: {
+      taxYear: number;
+      hasSpouseAllowance: boolean;
+      childCount: number;
+      lifeInsurance: number;
+      rmfSsfAmount: number;
+      homeLoanInterest: number;
+    },
+  ): Observable<HrmEmployeeTaxProfileDto> {
+    return this.http.put<HrmEmployeeTaxProfileDto>(`${this.base}/employees/${employeeProfileId}/tax-profile`, payload);
+  }
+
+  getJobOffers(): Observable<HrmJobOfferDto[]> {
+    return this.http.get<HrmJobOfferDto[]>(`${this.base}/offers`);
+  }
+
+  createJobOffer(payload: {
+    candidateId: string;
+    offeredSalary: number;
+    startDate: string;
+    expiresInDays?: number;
+    termsNote?: string;
+  }): Observable<CreateHrmJobOfferResponseDto> {
+    return this.http.post<CreateHrmJobOfferResponseDto>(`${this.base}/offers`, payload);
   }
 }

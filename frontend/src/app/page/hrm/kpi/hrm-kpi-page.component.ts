@@ -252,23 +252,20 @@ type KpiTabId = 'criteria' | 'scoreboard' | 'submissions';
                 <div class="kpi-alloc-field">
                   <div class="kpi-alloc-field__head">
                     <span><span class="kpi-alloc-dot" style="background: var(--text-primary);"></span>{{ isThai() ? 'ผลโหวต (เกณฑ์ KPI)' : 'Voting Criteria' }}</span>
-                    <input type="number" class="kpi-alloc-input" min="0" max="100" [ngModel]="voteWeight()" (ngModelChange)="setCoupledWeight('vote', +$event)" />
+                    <span class="kpi-alloc-input-wrap"><input type="number" class="kpi-alloc-input tabular-nums" min="0" max="100" [ngModel]="voteWeight()" (ngModelChange)="setCoupledWeight('vote', +$event)" /><span class="sr-cell-sub">%</span></span>
                   </div>
-                  <input type="range" min="0" max="100" step="5" [ngModel]="voteWeight()" (ngModelChange)="setCoupledWeight('vote', +$event)" />
                 </div>
                 <div class="kpi-alloc-field">
                   <div class="kpi-alloc-field__head">
                     <span><span class="kpi-alloc-dot" style="background: var(--text-secondary);"></span>{{ isThai() ? 'เวลาเข้างาน' : 'Attendance' }}</span>
-                    <input type="number" class="kpi-alloc-input" min="0" max="100" [ngModel]="attendanceWeight()" (ngModelChange)="setCoupledWeight('att', +$event)" />
+                    <span class="kpi-alloc-input-wrap"><input type="number" class="kpi-alloc-input tabular-nums" min="0" max="100" [ngModel]="attendanceWeight()" (ngModelChange)="setCoupledWeight('att', +$event)" /><span class="sr-cell-sub">%</span></span>
                   </div>
-                  <input type="range" min="0" max="100" step="5" [ngModel]="attendanceWeight()" (ngModelChange)="setCoupledWeight('att', +$event)" />
                 </div>
                 <div class="kpi-alloc-field">
                   <div class="kpi-alloc-field__head">
                     <span><span class="kpi-alloc-dot" style="background: var(--text-muted);"></span>{{ isThai() ? 'งานที่ทำจริง' : 'Work Tasks' }}</span>
-                    <input type="number" class="kpi-alloc-input" min="0" max="100" [ngModel]="workWeight()" (ngModelChange)="setCoupledWeight('work', +$event)" />
+                    <span class="kpi-alloc-input-wrap"><input type="number" class="kpi-alloc-input tabular-nums" min="0" max="100" [ngModel]="workWeight()" (ngModelChange)="setCoupledWeight('work', +$event)" /><span class="sr-cell-sub">%</span></span>
                   </div>
-                  <input type="range" min="0" max="100" step="5" [ngModel]="workWeight()" (ngModelChange)="setCoupledWeight('work', +$event)" />
                 </div>
               </div>
             </div>
@@ -441,7 +438,7 @@ type KpiTabId = 'criteria' | 'scoreboard' | 'submissions';
       <app-slide-over-drawer
         [open]="cycleDrawerOpen()"
         [title]="editingCycleId() ? (isThai() ? 'แก้ไขรอบประเมิน KPI' : 'Edit KPI Cycle') : (isThai() ? 'สร้างรอบประเมิน KPI' : 'New KPI Cycle')"
-        (closeDrawer)="cycleDrawerOpen.set(false)"
+        (close)="cycleDrawerOpen.set(false)"
       >
         <form class="sr-form-stack" (ngSubmit)="saveCycle()">
           @if (!editingCycleId()) {
@@ -488,17 +485,33 @@ type KpiTabId = 'criteria' | 'scoreboard' | 'submissions';
               />
             </div>
           </div>
-          <div class="sr-panel" style="padding: 12px; display: flex; flex-direction: column; gap: 6px;">
-            <div style="font-size: 0.78rem; font-weight: 600;">
-              {{ isThai() ? 'น้ำหนักผลกระทบของรอบนี้ (รวม 100%)' : 'Cycle Score Weight Split (100%)' }}
+          <div class="sr-panel" style="padding: 12px; display: flex; flex-direction: column; gap: 10px;">
+            <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;">
+              <div style="font-size: 0.78rem; font-weight: 600;">
+                {{ isThai() ? 'น้ำหนักผลกระทบของรอบนี้ (รวม 100%)' : 'Cycle Score Weight Split (100%)' }}
+              </div>
+              <span class="sr-cell-sub tabular-nums" [style.color]="voteWeight() + attendanceWeight() + workWeight() === 100 ? 'var(--status-success)' : 'var(--status-warning)'">
+                {{ isThai() ? 'รวม' : 'Total' }} {{ voteWeight() + attendanceWeight() + workWeight() }}%
+              </span>
             </div>
-            <div class="sr-cell-sub tabular-nums">
-              {{ isThai() ? 'โหวต' : 'Vote' }} {{ voteWeight() }}% · {{ isThai() ? 'เข้างาน' : 'Attendance' }} {{ attendanceWeight() }}% · {{ isThai() ? 'งานที่ทำจริง' : 'Work Tasks' }} {{ workWeight() }}%
+            <div class="sr-form-grid-3">
+              <div>
+                <label class="sr-field-label" style="font-size: 0.75rem;">{{ isThai() ? 'โหวต (%)' : 'Vote (%)' }}</label>
+                <input type="number" class="sr-field-input tabular-nums" min="0" max="100" name="cycleVoteWeight" [ngModel]="voteWeight()" (ngModelChange)="setCoupledWeight('vote', +$event)" />
+              </div>
+              <div>
+                <label class="sr-field-label" style="font-size: 0.75rem;">{{ isThai() ? 'เข้างาน (%)' : 'Attendance (%)' }}</label>
+                <input type="number" class="sr-field-input tabular-nums" min="0" max="100" name="cycleAttWeight" [ngModel]="attendanceWeight()" (ngModelChange)="setCoupledWeight('att', +$event)" />
+              </div>
+              <div>
+                <label class="sr-field-label" style="font-size: 0.75rem;">{{ isThai() ? 'งานที่ทำจริง (%)' : 'Work Tasks (%)' }}</label>
+                <input type="number" class="sr-field-input tabular-nums" min="0" max="100" name="cycleWorkWeight" [ngModel]="workWeight()" (ngModelChange)="setCoupledWeight('work', +$event)" />
+              </div>
             </div>
-            <div class="sr-segmented" style="margin-top: 4px;">
-              <button type="button" class="sr-segmented__btn" [class.is-active]="voteWeight() === 60 && attendanceWeight() === 30" (click)="applyPreset(60, 30, 10)">60/30/10</button>
-              <button type="button" class="sr-segmented__btn" [class.is-active]="voteWeight() === 50 && attendanceWeight() === 25" (click)="applyPreset(50, 25, 25)">50/25/25</button>
-              <button type="button" class="sr-segmented__btn" [class.is-active]="voteWeight() === 70 && attendanceWeight() === 20" (click)="applyPreset(70, 20, 10)">70/20/10</button>
+            <div class="sr-segmented">
+              <button type="button" class="sr-segmented__btn" [class.is-active]="voteWeight() === 60 && attendanceWeight() === 30 && workWeight() === 10" (click)="applyPreset(60, 30, 10)">60/30/10</button>
+              <button type="button" class="sr-segmented__btn" [class.is-active]="voteWeight() === 50 && attendanceWeight() === 25 && workWeight() === 25" (click)="applyPreset(50, 25, 25)">50/25/25</button>
+              <button type="button" class="sr-segmented__btn" [class.is-active]="voteWeight() === 70 && attendanceWeight() === 20 && workWeight() === 10" (click)="applyPreset(70, 20, 10)">70/20/10</button>
             </div>
           </div>
           <div class="sr-header-actions" style="justify-content: flex-end;">
@@ -516,7 +529,7 @@ type KpiTabId = 'criteria' | 'scoreboard' | 'submissions';
       <app-slide-over-drawer
         [open]="criterionDrawerOpen()"
         [title]="editingCriterionId() ? (isThai() ? 'แก้ไขเกณฑ์โหวต' : 'Edit Criterion') : (isThai() ? 'เพิ่มเกณฑ์โหวต KPI' : 'Add KPI Criterion')"
-        (closeDrawer)="criterionDrawerOpen.set(false)"
+        (close)="criterionDrawerOpen.set(false)"
       >
         <form class="sr-form-stack" (ngSubmit)="saveCriterion()">
           <div>

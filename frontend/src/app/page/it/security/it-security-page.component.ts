@@ -584,6 +584,15 @@ import {
             />
           </div>
           <div>
+            <label class="sr-field-label">{{ isThai() ? 'วันหมดอายุบัญชี (ไม่บังคับ)' : 'Access Expires On (optional)' }}</label>
+            <input
+              class="sr-field-input"
+              type="date"
+              [(ngModel)]="newUserExpiresDate"
+              name="newUserExpiresDate"
+            />
+          </div>
+          <div>
             <label class="sr-field-label">{{ isThai() ? 'บทบาทเริ่มต้น (ไม่บังคับ)' : 'Initial Role (optional)' }}</label>
             <app-select-dropdown
               [options]="initialRoleOptions()"
@@ -871,6 +880,7 @@ export class ItSecurityPageComponent implements OnInit {
   protected newUserEmail = '';
   protected newUserPassword = '';
   protected newUserRoleId = '';
+  protected newUserExpiresDate = '';
   protected assignRoleId = '';
 
   protected seqDocType = '';
@@ -1147,6 +1157,7 @@ export class ItSecurityPageComponent implements OnInit {
     this.newUserEmail = '';
     this.newUserPassword = '';
     this.newUserRoleId = '';
+    this.newUserExpiresDate = '';
     this.userDrawerOpen.set(true);
   }
 
@@ -1162,6 +1173,7 @@ export class ItSecurityPageComponent implements OnInit {
         displayName: this.newUserDisplayName.trim(),
         roleId: this.newUserRoleId || null,
         companyId: this.sessionStore.user()?.activeCompanyId ?? null,
+        accessExpiresAt: this.newUserExpiresDate ? `${this.newUserExpiresDate}T23:59:59+07:00` : null,
       })
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({

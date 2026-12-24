@@ -268,6 +268,16 @@
 - [x] **กลยุทธ์แยกขาย SaaS รายโมดูล:** ใช้ **Modular Monolith + `TenantModuleEntitlement`** ฝั่ง Backend และ **Monorepo Workspace** ฝั่ง Frontend พร้อม **Optional Cross-Module Hooks** เพื่อขายแยกเฉพาะโมดูล (เช่น HRM เดี่ยว) หรือขายครบชุดบน DB เดียวกันได้
 - [x] **ระบบรับสมัครงาน:** แยก `/public/careers/:tenantSlug` + `/public/offers/:token` (คนนอก, Rate Limit + Turnstile + Object Storage + Signed URL) ออกจาก `/hrm/recruitment` (ATS หลังบ้านสำหรับ HR/หัวหน้างาน)
 - [x] **ระบบเอกสารสำคัญใน `/core/vault`:** ใช้ **Document Routing + Vault + Read-Receipt/Acknowledge**
+- [x] **ระบบจัดการนักศึกษาฝึกงาน (Internship Management — ต่อยอด `hr-payroll` + `/core` + `RBAC`):**
+  - **ทะเบียนและผู้รับผิดชอบ:** แยกประเภท `INTERN` (รองรับฝึกงานทั่วไป `INTERNSHIP` และสหกิจ `CO_OP`), เก็บข้อมูลมหาวิทยาลัย, คณะ/สาขา, รหัสนักศึกษา, วันเริ่ม-วันสิ้นสุดฝึกงาน, หัวข้อโปรเจกต์, พี่เลี้ยงหลัก (`mentorEmployeeId`), หัวหน้าทีม (`teamLeadEmployeeId`, optional), และ **HR ประจำตัว (`hrOwnerEmployeeId`)**
+  - **การลงเวลา การลา และเบี้ยเลี้ยง:** Reuse `/core/attendance` และ `/core/leaves` (ไม่ตัดโควตาลาพนักงานประจำ) และใช้ `hrm-payslips-panel` โหมด `DAILY` สำหรับเบี้ยเลี้ยงรายวัน (รองรับอัตรา `0` บาท และล็อกไม่หัก SSO / PVD)
+  - **การประเมินผล (Mentor Evaluation):**
+    - ย้ายหน้าประเมินผลไปอยู่ฝั่ง **`/core`** (เช่น `/core/interns`) เพื่อให้พี่เลี้ยงและหัวหน้าทีมประเมินเฉพาะน้องในความดูแล (`mentorEmployeeId` / `teamLeadEmployeeId`)
+    - ฝั่ง **`/hrm/internships`** กำหนดหัวข้อ เกณฑ์ผ่าน และค่าน้ำหนักการประเมินเองได้ มี **HR ประจำตัว** คอยตรวจ/ยืนยัน/ตีกลับ และ HRM สามารถ Override ผลได้พร้อมบันทึกเหตุผลลง Audit Log
+    - สถานะ: `ACTIVE` -> `PENDING_EVALUATION` -> `HR_REVIEW` -> `PASSED` / `FAILED`
+  - **หน้าพิมพ์ใบรับรองผ่านฝึกงาน (Printable Certificate):** หน้า A4 (`@media print` / Save PDF) แสดงเลขที่เอกสาร (`CERT-INT-YYYY-NNNN`), โลโก้บริษัท, ชื่อ-นามสกุล, มหาวิทยาลัย/คณะ, ตำแหน่ง/แผนก, ช่วงวันที่และจำนวนวัน/ชั่วโมงจริง, สรุปผลงาน, ผู้ลงนาม, วันที่ออกเอกสาร และ Verification Code / QR — ล็อกให้ออกได้เฉพาะสถานะ **`PASSED`**, ทำ Snapshot ข้อมูลตอนออกครั้งแรก และเก็บ Audit Trail การออก/พิมพ์ซ้ำ
+  - **สิทธิ์การเข้าถึง:** ใช้ **RBAC Matrix** ที่มีอยู่เป็นตัวคุมสิทธิ์ระดับหน้าจอ ปุ่ม และขอบเขตข้อมูล (เช่น `core.interns.evaluate`, `hrm.internships.manage`, `hrm.internships.config`, `hrm.internships.certificate.issue`)
+  - **วันหมดอายุของบัญชี/ID (Account & Role Expiration):** บังคับรองรับ `AccessExpiresAt` (วันหมดอายุสิทธิ์) บน `User` / `UserRole` และวันสิ้นสุดสัญญา (`EndDate`) ของ `INTERN` / `HrmContingentWorker` เมื่อเลยกำหนดต้องบล็อก Login, Revoke `UserSession` ที่ค้างอยู่ และตัดสิทธิ์อัตโนมัติ (โดยไม่ลบประวัติย้อนหลัง)
 - [x] **กลุ่มเป้าหมายและ Tech Stack:**
   - **Multi-Tenant SaaS** ด้วย Stack จาก `HrmSaas`: **ASP.NET Core (.NET 8/9+ Clean Architecture) + PostgreSQL 16+ (FORCE RLS) + Angular Standalone & Signals**
   - โครงสร้าง Monorepo (`frontend/`, `backend/`, `infra/`) และรายละเอียดโครงสร้างโฟลเดอร์ Frontend แยกเก็บไว้ใน [`01-frontend-architecture.md`](./01-frontend-architecture.md)

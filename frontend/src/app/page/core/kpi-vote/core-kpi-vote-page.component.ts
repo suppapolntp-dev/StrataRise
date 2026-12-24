@@ -11,9 +11,13 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { forkJoin } from 'rxjs';
 import { CoreApi } from '../../../api/core.api';
+import { AvatarComponent } from '../../../component/avatar/avatar.component';
+import { SlideOverDrawerComponent } from '../../../component/drawer/slide-over-drawer.component';
 import { EmptyStateComponent } from '../../../component/empty-state/empty-state.component';
+import { KpiCardComponent } from '../../../component/kpi-card/kpi-card.component';
 import { ComboOption, SelectDropdownComponent } from '../../../component/select-dropdown/select-dropdown.component';
 import { StatusIndicatorComponent } from '../../../component/status-indicator/status-indicator.component';
+import { UnderlineTabItem, UnderlineTabsComponent } from '../../../component/underline-tabs/underline-tabs.component';
 import { LanguageService } from '../../../core/i18n/language.service';
 import { formatDateShort } from '../../../core/utils/core-format';
 import { DirectoryEmployeeDto } from '../../../types/core/core.types';
@@ -23,9 +27,20 @@ interface CriterionDraft {
   comment: string;
 }
 
+type VoteFilterTab = 'all' | 'pending' | 'voted';
+
 @Component({
   selector: 'app-core-kpi-vote-page',
-  imports: [FormsModule, StatusIndicatorComponent, EmptyStateComponent, SelectDropdownComponent],
+  imports: [
+    FormsModule,
+    StatusIndicatorComponent,
+    EmptyStateComponent,
+    SlideOverDrawerComponent,
+    KpiCardComponent,
+    UnderlineTabsComponent,
+    SelectDropdownComponent,
+    AvatarComponent,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="sr-page">
@@ -33,12 +48,15 @@ interface CriterionDraft {
         <div class="sr-page-heading">
           <div class="sr-title-row">
             <h1 class="sr-page-title">{{ isThai() ? 'โหวตประเมิน KPI (360°)' : 'KPI Evaluation & Voting' }}</h1>
+            @if (cycle()) {
+              <span class="sr-mono-id">{{ cycle()!.cycleCode }}</span>
+            }
           </div>
           <p class="sr-page-subtitle">
             {{
               isThai()
-                ? 'ให้คะแนนตามเกณฑ์ที่ฝ่ายบุคคลกำหนด เพื่อนำไปคำนวณรวมกับเวลาเข้างานและงานที่ส่งมอบจริง'
-                : 'Score colleagues across HR-defined criteria blended with attendance and completed work tasks'
+                ? 'เลือกการ์ดพนักงานเพื่อเปิดหน้าต่างให้คะแนนตามเกณฑ์ที่ฝ่ายบุคคลกำหนด'
+                : 'Select a colleague card to open the scoring drawer across HR-defined criteria'
             }}
           </p>
         </div>
@@ -60,142 +78,183 @@ interface CriterionDraft {
         <div class="sr-panel" style="padding: 16px; display: flex; flex-direction: column; gap: 10px;">
           <div class="skeleton-block skeleton-row"></div>
           <div class="skeleton-block skeleton-row"></div>
+          <div class="skeleton-block skeleton-row"></div>
         </div>
       } @else if (!cycle() || !isWindowOpen()) {
         <div class="sr-table-panel">
           <app-empty-state [title]="isThai() ? 'ขณะนี้ยังไม่มีรอบเปิดรับโหวตประเมิน KPI' : 'No KPI voting window is currently open'" />
         </div>
       } @else {
-        <!-- Active Cycle Info -->
-        <div class="sr-panel" style="padding: 16px 20px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;">
-          <div>
-            <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
-              <span class="sr-mono-id">{{ cycle()!.cycleCode }}</span>
-              <strong style="font-size: 1rem;">{{ cycle()!.title }}</strong>
-              <app-status-indicator tone="success" [label]="isThai() ? 'เปิดรับโหวต' : 'OPEN'" />
-            </div>
-            <p class="sr-cell-sub" style="margin: 4px 0 0;">
-              {{ fmtDate(cycle()!.startDate) }} – {{ fmtDate(cycle()!.endDate) }} ·
-              {{ isThai() ? 'รูปแบบ:' : 'Mode:' }} {{ cycle()!.evaluationMode }} ·
-              {{ isThai() ? 'น้ำหนักเกณฑ์รวม:' : 'Criteria weight:' }} {{ cycle()!.totalWeightPercent }}%
-            </p>
-          </div>
-          @if (successMessage()) {
-            <app-status-indicator tone="success" [label]="successMessage()!" />
-          }
+        <!-- Summary KPI Cards -->
+        <div class="sr-kpi-band sr-kpi-band--4">
+          <app-kpi-card
+            [label]="isThai() ? 'รอบประเมิน' : 'Active cycle'"
+            [value]="cycle()!.cycleCode"
+            [meta]="fmtDate(cycle()!.startDate) + ' – ' + fmtDate(cycle()!.endDate)"
+          />
+          <app-kpi-card
+            [label]="isThai() ? 'โหวตแล้ว' : 'Voted'"
+            [value]="votedCount() + ' / ' + colleagues().length"
+            [meta]="progressPercent() + '% ' + (isThai() ? 'ของทั้งหมด' : 'completed')"
+          />
+          <app-kpi-card
+            [label]="isThai() ? 'รอคุณโหวต' : 'Pending'"
+            [value]="'' + pendingCount()"
+            [meta]="isThai() ? 'พนักงานที่ยังไม่ได้ให้คะแนน' : 'Colleagues awaiting score'"
+          />
+          <app-kpi-card
+            [label]="isThai() ? 'จำนวนเกณฑ์' : 'Criteria'"
+            [value]="'' + criteria().length"
+            [meta]="isThai() ? 'น้ำหนักรวม ' + cycle()!.totalWeightPercent + '%' : 'Total ' + cycle()!.totalWeightPercent + '%'"
+          />
         </div>
 
-        <!-- Voting Form -->
-        <form class="sr-table-panel" style="padding: 20px; display: flex; flex-direction: column; gap: 16px;" (ngSubmit)="submitVotes()">
-          <div class="sr-form-grid-2">
-            <div>
-              <label class="sr-field-label">{{ isThai() ? 'เลือกผู้ที่ต้องการประเมิน *' : 'Select Colleague *' }}</label>
-              <app-select-dropdown
-                [options]="colleagueOptions()"
-                [value]="selectedEmployeeId"
-                (valueChange)="selectedEmployeeId = $event"
-                [searchable]="true"
-                [placeholder]="isThai() ? '-- เลือกพนักงาน --' : '-- Choose employee --'"
-                [ariaLabel]="isThai() ? 'เลือกผู้ที่ต้องการประเมิน' : 'Select Colleague'"
+        @if (successMessage()) {
+          <div class="sr-panel" style="padding: 10px 16px;">
+            <app-status-indicator tone="success" [label]="successMessage()!" />
+          </div>
+        }
+
+        <app-underline-tabs [tabs]="tabs()" [activeId]="activeTab()" (tabSelect)="onTabSelect($event)" />
+
+        <div class="sr-table-panel">
+          <div class="sr-table-toolbar sr-panel-toolbar-divider">
+            <input
+              type="search"
+              class="sr-field-input"
+              style="min-width: 240px; max-width: 340px;"
+              [ngModel]="searchQuery()"
+              (ngModelChange)="searchQuery.set($event)"
+              [placeholder]="isThai() ? 'ค้นหาชื่อ รหัส หรือแผนก...' : 'Search name, code, or department...'"
+            />
+            <span class="sr-cell-sub tabular-nums">{{ filteredColleagues().length }} {{ isThai() ? 'คน' : 'people' }}</span>
+          </div>
+
+          @if (filteredColleagues().length === 0) {
+            <app-empty-state
+              [title]="isThai() ? 'ไม่พบรายชื่อพนักงานในหมวดนี้' : 'No colleagues in this filter'"
+            />
+          } @else {
+            <div class="sr-emp-card-grid">
+              @for (emp of filteredColleagues(); track emp.id) {
+                <button
+                  type="button"
+                  class="sr-emp-card sr-vote-card"
+                  (click)="openVoteDrawer(emp)"
+                >
+                  <div class="sr-emp-card__head" style="width: 100%; align-items: center;">
+                    <div class="sr-emp-cell" style="min-width: 0; flex: 1;">
+                      <app-avatar [name]="emp.fullNameTh || emp.fullNameEn" size="lg" shape="rounded" />
+                      <div style="min-width: 0; flex: 1;">
+                        <div class="sr-cell-strong sr-vote-truncate">{{ isThai() ? emp.fullNameTh : emp.fullNameEn }}</div>
+                        <div class="sr-mono-id">{{ emp.employeeCode }}</div>
+                      </div>
+                    </div>
+                    <app-status-indicator
+                      [tone]="isVoted(emp) ? 'success' : 'warning'"
+                      [label]="isVoted(emp) ? (isThai() ? 'โหวตแล้ว' : 'Voted') : (isThai() ? 'รอโหวต' : 'Pending')"
+                    />
+                  </div>
+
+                  <div class="sr-emp-card__meta" style="width: 100%;">
+                    <div style="min-width: 0;">
+                      <div class="sr-cell-sub">{{ isThai() ? 'แผนก' : 'Department' }}</div>
+                      <div class="sr-vote-truncate" [title]="emp.departmentName">{{ emp.departmentName }}</div>
+                    </div>
+                    <div style="min-width: 0;">
+                      <div class="sr-cell-sub">{{ isThai() ? 'ตำแหน่ง' : 'Position' }}</div>
+                      <div class="sr-vote-truncate" [title]="emp.positionTitle">{{ emp.positionTitle }}</div>
+                    </div>
+                  </div>
+                </button>
+              }
+            </div>
+          }
+        </div>
+      }
+
+      <!-- Voting Slide-Over Drawer -->
+      <app-slide-over-drawer
+        [open]="!!selectedEmployee()"
+        [title]="selectedEmployee() ? (isThai() ? 'โหวตประเมิน: ' : 'Evaluate: ') + selectedEmployee()!.fullNameTh : ''"
+        (closeDrawer)="closeDrawer()"
+      >
+        @if (selectedEmployee(); as emp) {
+          <form class="sr-form-stack" (ngSubmit)="submitVotes()">
+            <div class="sr-panel" style="padding: 18px 16px; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 8px;">
+              <app-avatar [name]="emp.fullNameTh || emp.fullNameEn" size="lg" shape="rounded" />
+              <div style="min-width: 0; width: 100%; text-align: center;">
+                <div class="sr-cell-strong">{{ emp.fullNameTh }}</div>
+                <div class="sr-cell-sub">{{ emp.employeeCode }} · {{ emp.departmentName }} · {{ emp.positionTitle }}</div>
+              </div>
+              <app-status-indicator
+                [tone]="isVoted(emp) ? 'success' : 'warning'"
+                [label]="isVoted(emp) ? (isThai() ? 'เคยโหวตแล้ว' : 'Voted') : (isThai() ? 'ยังไม่โหวต' : 'Pending')"
               />
             </div>
+
             <div>
               <label class="sr-field-label">{{ isThai() ? 'ความสัมพันธ์ในการประเมิน' : 'Relation Type' }}</label>
               <app-select-dropdown
                 [options]="relationOptions()"
                 [value]="relationType"
-                (valueChange)="relationType = $any($event)"
-                [ariaLabel]="isThai() ? 'ความสัมพันธ์ในการประเมิน' : 'Relation Type'"
+                (valueChange)="relationType = $event"
+                [ariaLabel]="isThai() ? 'ความสัมพันธ์ในการประเมิน' : 'Relation type'"
               />
             </div>
-          </div>
 
-          <div style="display: flex; flex-direction: column; gap: 12px;">
-            @for (crit of criteria(); track crit.id) {
-              <div class="sr-panel" style="padding: 14px 16px; display: flex; flex-direction: column; gap: 10px;">
-                <div style="display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; flex-wrap: wrap;">
-                  <div>
-                    <div style="font-weight: 600; font-size: 0.9rem;">{{ crit.sortOrder }}. {{ crit.title }}</div>
-                    <div class="sr-cell-sub">{{ crit.description }}</div>
+            <div style="display: flex; flex-direction: column; gap: 10px;">
+              @for (crit of criteria(); track crit.id) {
+                <div class="sr-panel" style="padding: 12px 14px; display: flex; flex-direction: column; gap: 8px;">
+                  <div style="display: flex; align-items: flex-start; justify-content: space-between; gap: 8px;">
+                    <div>
+                      <div style="font-weight: 600; font-size: 0.875rem;">{{ crit.sortOrder }}. {{ crit.title }}</div>
+                      <div class="sr-cell-sub">{{ crit.description }}</div>
+                    </div>
+                    <span class="sr-mono-id" style="white-space: nowrap;">{{ crit.weightPercent }}%</span>
                   </div>
-                  <span class="sr-mono-id">{{ isThai() ? 'น้ำหนัก' : 'Weight' }} {{ crit.weightPercent }}% · {{ isThai() ? 'เต็ม' : 'Max' }} {{ crit.maxScore }}</span>
-                </div>
 
-                <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
-                  @for (step of scoreSteps(crit.maxScore); track step) {
-                    <button
-                      type="button"
-                      class="sr-btn sr-btn--sm"
-                      [class.sr-btn--primary]="getDraft(crit.id).score === step"
-                      [class.sr-btn--secondary]="getDraft(crit.id).score !== step"
-                      (click)="setScore(crit.id, step)"
-                    >
-                      {{ step }}
-                    </button>
-                  }
+                  <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
+                    @for (step of scoreSteps(crit.maxScore); track step) {
+                      <button
+                        type="button"
+                        class="sr-btn sr-btn--sm"
+                        [class.sr-btn--primary]="getDraft(crit.id).score === step"
+                        [class.sr-btn--secondary]="getDraft(crit.id).score !== step"
+                        (click)="setScore(crit.id, step)"
+                      >
+                        {{ step }}
+                      </button>
+                    }
+                  </div>
+
                   <input
                     type="text"
                     class="sr-field-input"
-                    style="flex: 1; min-width: 200px;"
                     [ngModel]="getDraft(crit.id).comment"
                     (ngModelChange)="setComment(crit.id, $event)"
                     [name]="'comment-' + crit.id"
                     [placeholder]="isThai() ? 'ความเห็นเพิ่มเติม (ไม่บังคับ)...' : 'Optional comment...'"
                   />
                 </div>
-              </div>
-            }
-          </div>
-
-          <div style="display: flex; justify-content: flex-end; gap: 10px;">
-            <button
-              type="submit"
-              class="sr-btn sr-btn--primary sr-btn--sm"
-              [disabled]="isSubmitting() || !selectedEmployeeId || criteria().length === 0"
-            >
-              {{ isSubmitting() ? (isThai() ? 'กำลังส่งคะแนน...' : 'Submitting...') : (isThai() ? 'ส่งผลโหวตประเมิน' : 'Submit Evaluation') }}
-            </button>
-          </div>
-        </form>
-
-        <!-- My Submissions History -->
-        <div class="sr-table-panel">
-          <div class="sr-table-toolbar">
-            <strong style="font-size: 0.9375rem;">{{ isThai() ? 'ประวัติการโหวตของฉันในรอบนี้' : 'My Submitted Votes' }}</strong>
-            <span class="sr-cell-sub tabular-nums">{{ mySubmissions().length }} {{ isThai() ? 'รายการ' : 'items' }}</span>
-          </div>
-          @if (mySubmissions().length === 0) {
-            <app-empty-state [title]="isThai() ? 'คุณยังไม่ได้ส่งผลโหวตในรอบนี้' : 'You have not voted in this cycle yet'" />
-          } @else {
-            <div class="sr-table-scroll">
-              <table class="sr-table">
-                <thead>
-                  <tr>
-                    <th>{{ isThai() ? 'ผู้ถูกประเมิน' : 'Evaluatee' }}</th>
-                    <th>{{ isThai() ? 'เกณฑ์' : 'Criterion' }}</th>
-                    <th>{{ isThai() ? 'ความสัมพันธ์' : 'Relation' }}</th>
-                    <th class="col-numeric">{{ isThai() ? 'คะแนน' : 'Score' }}</th>
-                    <th>{{ isThai() ? 'ความเห็น' : 'Comment' }}</th>
-                    <th class="col-date">{{ isThai() ? 'วันที่' : 'Date' }}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  @for (s of mySubmissions(); track s.id) {
-                    <tr>
-                      <td style="font-weight: 500;">{{ s.evaluateeName }}</td>
-                      <td>{{ s.criterionTitle }}</td>
-                      <td><span class="sr-mono-id">{{ s.relationType }}</span></td>
-                      <td class="col-numeric">{{ s.score }} / {{ s.maxScore }}</td>
-                      <td class="sr-cell-wrap">{{ s.comment || '-' }}</td>
-                      <td class="col-date">{{ fmtDate(s.submittedAt) }}</td>
-                    </tr>
-                  }
-                </tbody>
-              </table>
+              }
             </div>
-          }
-        </div>
-      }
+
+            <div class="sr-header-actions" style="justify-content: flex-end; padding-top: 8px; border-top: 1px solid var(--border-subtle);">
+              <button type="button" class="sr-btn sr-btn--secondary sr-btn--sm" (click)="closeDrawer()">
+                {{ isThai() ? 'ยกเลิก' : 'Cancel' }}
+              </button>
+              <button
+                type="submit"
+                class="sr-btn sr-btn--primary sr-btn--sm"
+                [disabled]="isSubmitting() || criteria().length === 0"
+              >
+                {{ isSubmitting() ? (isThai() ? 'กำลังบันทึก...' : 'Submitting...') : (isThai() ? 'ส่งผลโหวตประเมิน' : 'Submit Vote') }}
+              </button>
+            </div>
+          </form>
+        }
+      </app-slide-over-drawer>
     </section>
   `,
 })
@@ -205,24 +264,13 @@ export class CoreKpiVotePageComponent implements OnInit {
   private readonly languageService = inject(LanguageService);
   protected readonly isThai = computed(() => this.languageService.language() === 'th');
 
-  protected readonly colleagueOptions = computed<ComboOption[]>(() =>
-    this.colleagues().map((emp) => ({
-      value: emp.id,
-      label: emp.fullNameTh,
-      hint: `${emp.departmentName} · ${emp.positionTitle}`,
-    })),
-  );
-
-  protected readonly relationOptions = computed<ComboOption[]>(() => [
-    { value: 'PEER', label: this.isThai() ? 'เพื่อนร่วมงาน / ข้ามแผนก (Peer)' : 'Peer' },
-    { value: 'MANAGER', label: this.isThai() ? 'หัวหน้าประเมินลูกทีม (Manager)' : 'Manager' },
-    { value: 'SELF', label: this.isThai() ? 'ประเมินตนเอง (Self)' : 'Self' },
-  ]);
-
   protected readonly isLoading = signal(false);
   protected readonly isSubmitting = signal(false);
   protected readonly errorMessage = signal<string | null>(null);
   protected readonly successMessage = signal<string | null>(null);
+
+  protected readonly activeTab = signal<VoteFilterTab>('all');
+  protected readonly searchQuery = signal('');
 
   protected readonly isWindowOpen = signal(false);
   protected readonly cycle = signal<{
@@ -256,14 +304,66 @@ export class CoreKpiVotePageComponent implements OnInit {
     submittedAt: string;
   }[]>([]);
   protected readonly colleagues = signal<DirectoryEmployeeDto[]>([]);
+  protected readonly selectedEmployee = signal<DirectoryEmployeeDto | null>(null);
 
-  protected selectedEmployeeId = '';
   protected relationType = 'PEER';
   private drafts: Record<string, CriterionDraft> = {};
   protected readonly fmtDate = formatDateShort;
 
+  protected readonly relationOptions = computed<ComboOption[]>(() => [
+    { value: 'PEER', label: this.isThai() ? 'เพื่อนร่วมงาน / ข้ามแผนก (Peer)' : 'Peer' },
+    { value: 'MANAGER', label: this.isThai() ? 'หัวหน้าประเมินลูกทีม (Manager)' : 'Manager' },
+    { value: 'SELF', label: this.isThai() ? 'ประเมินตนเอง (Self)' : 'Self' },
+  ]);
+
+  protected readonly votedNames = computed(() => {
+    const set = new Set<string>();
+    for (const s of this.mySubmissions()) {
+      if (s.evaluateeName) set.add(s.evaluateeName.trim().toLowerCase());
+    }
+    return set;
+  });
+
+  protected readonly votedCount = computed(() =>
+    this.colleagues().filter((c) => this.isVoted(c)).length,
+  );
+
+  protected readonly pendingCount = computed(() =>
+    Math.max(0, this.colleagues().length - this.votedCount()),
+  );
+
+  protected readonly progressPercent = computed(() => {
+    const total = this.colleagues().length;
+    if (total === 0) return 0;
+    return Math.round((this.votedCount() / total) * 100);
+  });
+
+  protected readonly tabs = computed<UnderlineTabItem[]>(() => [
+    { id: 'all', label: this.isThai() ? 'ทั้งหมด' : 'All', count: this.colleagues().length },
+    { id: 'pending', label: this.isThai() ? 'รอคุณโหวต' : 'Pending', count: this.pendingCount() },
+    { id: 'voted', label: this.isThai() ? 'โหวตแล้ว' : 'Voted', count: this.votedCount() },
+  ]);
+
+  protected readonly filteredColleagues = computed(() => {
+    const q = this.searchQuery().trim().toLowerCase();
+    const tab = this.activeTab();
+    return this.colleagues().filter((c) => {
+      const voted = this.isVoted(c);
+      if (tab === 'pending' && voted) return false;
+      if (tab === 'voted' && !voted) return false;
+      if (!q) return true;
+      return `${c.employeeCode} ${c.fullNameTh} ${c.fullNameEn} ${c.departmentName} ${c.positionTitle}`.toLowerCase().includes(q);
+    });
+  });
+
   ngOnInit(): void {
     this.load();
+  }
+
+  protected onTabSelect(id: string): void {
+    if (id === 'all' || id === 'pending' || id === 'voted') {
+      this.activeTab.set(id);
+    }
   }
 
   protected load(): void {
@@ -293,6 +393,40 @@ export class CoreKpiVotePageComponent implements OnInit {
       });
   }
 
+  protected isVoted(emp: DirectoryEmployeeDto): boolean {
+    const names = this.votedNames();
+    return (
+      names.has((emp.fullNameTh || '').trim().toLowerCase()) ||
+      names.has((emp.fullNameEn || '').trim().toLowerCase())
+    );
+  }
+
+  protected avgScoreGiven(emp: DirectoryEmployeeDto): number {
+    const targetTh = (emp.fullNameTh || '').trim().toLowerCase();
+    const targetEn = (emp.fullNameEn || '').trim().toLowerCase();
+    const mine = this.mySubmissions().filter((s) => {
+      const n = (s.evaluateeName || '').trim().toLowerCase();
+      return n === targetTh || n === targetEn;
+    });
+    if (mine.length === 0) return 0;
+    const sum = mine.reduce((acc, s) => acc + (Number(s.score) || 0), 0);
+    return Math.round((sum / mine.length) * 10) / 10;
+  }
+
+  protected openVoteDrawer(emp: DirectoryEmployeeDto): void {
+    this.successMessage.set(null);
+    this.relationType = 'PEER';
+    this.drafts = {};
+    for (const c of this.criteria()) {
+      this.drafts[c.id] = { score: Math.min(4, c.maxScore), comment: '' };
+    }
+    this.selectedEmployee.set(emp);
+  }
+
+  protected closeDrawer(): void {
+    this.selectedEmployee.set(null);
+  }
+
   protected scoreSteps(maxScore: number): number[] {
     const count = Math.max(1, Math.min(10, Math.round(maxScore || 5)));
     return Array.from({ length: count }, (_, i) => i + 1);
@@ -313,7 +447,7 @@ export class CoreKpiVotePageComponent implements OnInit {
 
   protected submitVotes(): void {
     const cycle = this.cycle();
-    const emp = this.colleagues().find((c) => c.id === this.selectedEmployeeId);
+    const emp = this.selectedEmployee();
     if (!cycle || !emp) return;
 
     this.isSubmitting.set(true);
@@ -336,7 +470,12 @@ export class CoreKpiVotePageComponent implements OnInit {
       .subscribe({
         next: () => {
           this.isSubmitting.set(false);
-          this.successMessage.set(this.isThai() ? 'ส่งผลโหวตเรียบร้อยแล้ว' : 'Evaluation submitted');
+          this.selectedEmployee.set(null);
+          this.successMessage.set(
+            this.isThai()
+              ? `ส่งผลโหวตให้ ${emp.fullNameTh} เรียบร้อยแล้ว`
+              : `Submitted evaluation for ${emp.fullNameEn}`,
+          );
           this.load();
         },
         error: (err) => {

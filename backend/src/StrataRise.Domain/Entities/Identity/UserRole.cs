@@ -8,6 +8,7 @@ public sealed class UserRole : TenantScopedEntity
     public Guid RoleId { get; private set; }
     public Guid? CompanyId { get; private set; }
     public Guid? BranchId { get; private set; }
+    public DateTimeOffset? ExpiresAt { get; private set; }
 
     private UserRole()
     {
@@ -18,7 +19,8 @@ public sealed class UserRole : TenantScopedEntity
         Guid userId,
         Guid roleId,
         Guid? companyId = null,
-        Guid? branchId = null)
+        Guid? branchId = null,
+        DateTimeOffset? expiresAt = null)
     {
         if (tenantId == Guid.Empty || userId == Guid.Empty || roleId == Guid.Empty)
         {
@@ -31,7 +33,14 @@ public sealed class UserRole : TenantScopedEntity
             UserId = userId,
             RoleId = roleId,
             CompanyId = companyId,
-            BranchId = branchId
+            BranchId = branchId,
+            ExpiresAt = expiresAt
         };
+    }
+
+    public void SetExpiration(DateTimeOffset? expiresAt)
+    {
+        ExpiresAt = expiresAt;
+        Touch();
     }
 }

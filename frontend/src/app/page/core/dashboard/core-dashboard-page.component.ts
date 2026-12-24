@@ -10,6 +10,7 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { CoreApi } from '../../../api/core.api';
+import { AvatarComponent } from '../../../component/avatar/avatar.component';
 import { EmptyStateComponent } from '../../../component/empty-state/empty-state.component';
 import { StatusIndicatorComponent } from '../../../component/status-indicator/status-indicator.component';
 import { LanguageService } from '../../../core/i18n/language.service';
@@ -18,7 +19,6 @@ import {
   formatCurrencyThb,
   formatDateShort,
   formatTimeShort,
-  initialsOf,
   statusLabelTh,
   statusToneOf,
 } from '../../../core/utils/core-format';
@@ -54,7 +54,7 @@ interface QuickShortcut {
 
 @Component({
   selector: 'app-core-dashboard-page',
-  imports: [RouterLink, StatusIndicatorComponent, EmptyStateComponent],
+  imports: [RouterLink, StatusIndicatorComponent, EmptyStateComponent, AvatarComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './core-dashboard-page.component.html',
 })
@@ -114,11 +114,6 @@ export class CoreDashboardPageComponent implements OnInit {
       descEn: 'Product guides and FAQs',
     },
   ];
-
-  protected readonly userInitials = computed(() => {
-    const name = this.data()?.displayName;
-    return name ? initialsOf(name) : 'SR';
-  });
 
   protected readonly greetingLabel = computed(() => {
     const hour = this.nowTick().getHours();
@@ -256,7 +251,6 @@ export class CoreDashboardPageComponent implements OnInit {
   protected readonly fmtMoney = formatCurrencyThb;
   protected readonly fmtTime = formatTimeShort;
   protected readonly fmtDate = formatDateShort;
-  protected readonly initials = initialsOf;
   protected readonly toneOf = statusToneOf;
   protected readonly labelOf = statusLabelTh;
 

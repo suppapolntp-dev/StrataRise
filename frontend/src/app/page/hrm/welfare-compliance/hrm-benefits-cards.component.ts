@@ -17,7 +17,6 @@ import { ComboOption, SelectDropdownComponent } from '../../../component/select-
 import { StatusIndicatorComponent } from '../../../component/status-indicator/status-indicator.component';
 import {
   UnderlineTabItem,
-  UnderlineTabsComponent,
 } from '../../../component/underline-tabs/underline-tabs.component';
 import { LanguageService } from '../../../core/i18n/language.service';
 import { HrmBenefitItemDto } from '../../../types/hrm/hrm.types';
@@ -31,37 +30,47 @@ const CATEGORIES = ['ALL', 'HEALTH', 'FINANCIAL', 'ALLOWANCE', 'LEAVE', 'WELLNES
     EmptyStateComponent,
     StatusIndicatorComponent,
     SelectDropdownComponent,
-    UnderlineTabsComponent,
     SlideOverDrawerComponent,
     ConfirmDialogComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div style="display: flex; flex-direction: column; gap: 16px;">
-      <app-underline-tabs
-        [tabs]="categoryTabs()"
-        [activeId]="selectedCategory()"
-        (tabSelect)="selectedCategory.set($event)"
-      />
-
-      <div class="bn-toolbar">
-        <span class="bn-cat-label tabular-nums">
-          {{ filteredItems().length }} {{ isThai() ? 'รายการ' : 'benefits' }}
-        </span>
-        <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
-          <input
-            type="search"
-            class="sr-field-input"
-            style="width: 220px; min-height: 34px; padding: 6px 12px; font-size: 0.8125rem;"
-            [placeholder]="isThai() ? 'ค้นหาชื่อหรือรหัส...' : 'Search benefit...'"
-            [ngModel]="searchQuery()"
-            (ngModelChange)="searchQuery.set($event)"
-          />
-          <button type="button" class="sr-btn sr-btn--primary sr-btn--sm" (click)="openCreate()">
-            + {{ isThai() ? 'เพิ่มสวัสดิการ' : 'Add Benefit' }}
+    <div class="bn-layout">
+      <nav class="bn-sidebar" [attr.aria-label]="isThai() ? 'หมวดหมู่สวัสดิการ' : 'Benefit categories'">
+        @for (tab of categoryTabs(); track tab.id) {
+          <button
+            type="button"
+            class="bn-sidebar-item"
+            [class.is-active]="selectedCategory() === tab.id"
+            (click)="selectedCategory.set(tab.id)"
+          >
+            <span>{{ tab.label }}</span>
+            <span class="bn-sidebar-count">{{ tab.count ?? 0 }}</span>
           </button>
+        }
+      </nav>
+
+      <div class="bn-content">
+        <div class="sr-table-panel">
+          <div class="sr-table-toolbar">
+            <input
+              type="search"
+              class="sr-field-input"
+              style="min-width: 220px; max-width: 340px;"
+              [placeholder]="isThai() ? 'ค้นหาชื่อหรือรหัส...' : 'Search benefit...'"
+              [ngModel]="searchQuery()"
+              (ngModelChange)="searchQuery.set($event)"
+            />
+            <div class="sr-toolbar__right">
+              <span class="bn-cat-label tabular-nums">
+                {{ filteredItems().length }} {{ isThai() ? 'รายการ' : 'benefits' }}
+              </span>
+              <button type="button" class="sr-btn sr-btn--primary sr-btn--sm" (click)="openCreate()">
+                + {{ isThai() ? 'เพิ่มสวัสดิการ' : 'Add Benefit' }}
+              </button>
+            </div>
+          </div>
         </div>
-      </div>
 
       @if (errorMessage()) {
         <div class="sr-error-banner" role="alert">
@@ -134,6 +143,7 @@ const CATEGORIES = ['ALL', 'HEALTH', 'FINANCIAL', 'ALLOWANCE', 'LEAVE', 'WELLNES
           }
         </div>
       }
+      </div>
 
       <app-slide-over-drawer
         [open]="drawerOpen()"

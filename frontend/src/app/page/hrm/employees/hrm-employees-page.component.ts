@@ -12,6 +12,7 @@ import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { HrmApi } from '../../../api/hrm.api';
 import { AttachmentPanelComponent } from '../../../component/attachment-panel/attachment-panel.component';
+import { AvatarComponent } from '../../../component/avatar/avatar.component';
 import { SlideOverDrawerComponent } from '../../../component/drawer/slide-over-drawer.component';
 import { EmptyStateComponent } from '../../../component/empty-state/empty-state.component';
 import { ComboOption, SelectDropdownComponent } from '../../../component/select-dropdown/select-dropdown.component';
@@ -46,6 +47,7 @@ type SortField = 'code' | 'name' | 'department' | 'joined';
     EmptyStateComponent,
     SlideOverDrawerComponent,
     AttachmentPanelComponent,
+    AvatarComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -202,7 +204,7 @@ type SortField = 'code' | 'name' | 'department' | 'joined';
                 <article class="sr-emp-card">
                   <div class="sr-emp-card__head">
                     <div class="sr-emp-cell" style="min-width: 0;">
-                      <span class="sr-emp-avatar">{{ initialsOf(e.fullNameEn || e.fullNameTh) }}</span>
+                      <app-avatar [name]="isThai() ? e.fullNameTh : e.fullNameEn" size="sm" shape="rounded" />
                       <div style="min-width: 0;">
                         <div class="sr-cell-strong">{{ isThai() ? e.fullNameTh : e.fullNameEn }}</div>
                         <div class="sr-mono-id">{{ e.employeeCode }}</div>
@@ -280,7 +282,7 @@ type SortField = 'code' | 'name' | 'department' | 'joined';
                       </td>
                       <td>
                         <div class="sr-emp-cell">
-                          <span class="sr-emp-avatar">{{ initialsOf(e.fullNameEn || e.fullNameTh) }}</span>
+                          <app-avatar [name]="isThai() ? e.fullNameTh : e.fullNameEn" size="sm" shape="rounded" />
                           <div style="min-width: 0;">
                             <div class="sr-cell-strong">{{ isThai() ? e.fullNameTh : e.fullNameEn }}</div>
                             <div class="sr-cell-sub">{{ e.email }}</div>
@@ -1309,13 +1311,6 @@ export class HrmEmployeesPageComponent implements OnInit {
   }
 
   protected readonly empViewMode = signal<'table' | 'cards'>('table');
-
-  protected initialsOf(name: string): string {
-    const parts = (name || '').trim().split(/\s+/).filter(Boolean);
-    if (parts.length === 0) return '?';
-    if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
-    return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
-  }
 
   protected empStatusLabel(status: string): string {
     if (!this.isThai()) return status;

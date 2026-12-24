@@ -11,13 +11,14 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { CoreApi } from '../../../api/core.api';
+import { AvatarComponent } from '../../../component/avatar/avatar.component';
 import { SlideOverDrawerComponent } from '../../../component/drawer/slide-over-drawer.component';
 import { EmptyStateComponent } from '../../../component/empty-state/empty-state.component';
 import { ComboOption, SelectDropdownComponent } from '../../../component/select-dropdown/select-dropdown.component';
 import { StatusIndicatorComponent } from '../../../component/status-indicator/status-indicator.component';
 import { UnderlineTabItem, UnderlineTabsComponent } from '../../../component/underline-tabs/underline-tabs.component';
 import { LanguageService } from '../../../core/i18n/language.service';
-import { formatDateShort, initialsOf, statusLabelTh, statusToneOf } from '../../../core/utils/core-format';
+import { formatDateShort, statusLabelTh, statusToneOf } from '../../../core/utils/core-format';
 import { DirectoryEmployeeDto, MyTeamDto } from '../../../types/core/core.types';
 import { CoreOrgChartComponent } from './core-org-chart.component';
 
@@ -34,6 +35,7 @@ type DirectoryTab = 'my-team' | 'directory' | 'org';
     EmptyStateComponent,
     SlideOverDrawerComponent,
     CoreOrgChartComponent,
+    AvatarComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
@@ -164,7 +166,7 @@ type DirectoryTab = 'my-team' | 'directory' | 'org';
                       <app-status-indicator [tone]="toneOf(head.employmentStatus)" [label]="labelOf(head.employmentStatus)" />
                     </div>
                     <div style="display: flex; align-items: center; gap: 12px; width: 100%; margin-top: 8px;">
-                      <span class="sr-avatar" aria-hidden="true">{{ initials(head.fullNameTh) }}</span>
+                      <app-avatar [name]="head.fullNameTh" size="md" shape="circle" />
                       <div style="min-width: 0; text-align: left;">
                         <div style="font-size: 0.9375rem; font-weight: 600;">
                           {{ isThai() ? head.fullNameTh : head.fullNameEn }}
@@ -191,7 +193,7 @@ type DirectoryTab = 'my-team' | 'directory' | 'org';
                       <app-status-indicator [tone]="toneOf(mgr.employmentStatus)" [label]="labelOf(mgr.employmentStatus)" />
                     </div>
                     <div style="display: flex; align-items: center; gap: 12px; width: 100%; margin-top: 8px;">
-                      <span class="sr-avatar" aria-hidden="true">{{ initials(mgr.fullNameTh) }}</span>
+                      <app-avatar [name]="mgr.fullNameTh" size="md" shape="circle" />
                       <div style="min-width: 0; text-align: left;">
                         <div style="font-size: 0.9375rem; font-weight: 600;">{{ isThai() ? mgr.fullNameTh : mgr.fullNameEn }}</div>
                         <div class="sr-text-muted" style="font-size: 0.8125rem;">{{ mgr.positionTitle }}</div>
@@ -215,7 +217,7 @@ type DirectoryTab = 'my-team' | 'directory' | 'org';
               <div class="sr-card-grid">
                 <button type="button" class="sr-guide-card" (click)="selected.set(team.self!)">
                   <div style="display: flex; align-items: center; justify-content: space-between; width: 100%; gap: 8px;">
-                    <span class="sr-avatar" aria-hidden="true">{{ initials(team.self!.fullNameTh) }}</span>
+                    <app-avatar [name]="team.self!.fullNameTh" size="md" shape="circle" />
                     <app-status-indicator [tone]="toneOf(team.self!.employmentStatus)" [label]="labelOf(team.self!.employmentStatus)" />
                   </div>
                   <div style="margin-top: 4px;">
@@ -235,7 +237,7 @@ type DirectoryTab = 'my-team' | 'directory' | 'org';
                 @for (peer of team.teammates; track peer.id) {
                   <button type="button" class="sr-guide-card" (click)="selected.set(peer)">
                     <div style="display: flex; align-items: center; justify-content: space-between; width: 100%; gap: 8px;">
-                      <span class="sr-avatar" aria-hidden="true">{{ initials(peer.fullNameTh) }}</span>
+                      <app-avatar [name]="peer.fullNameTh" size="md" shape="circle" />
                       <app-status-indicator [tone]="toneOf(peer.employmentStatus)" [label]="labelOf(peer.employmentStatus)" />
                     </div>
                     <div style="margin-top: 4px;">
@@ -262,7 +264,7 @@ type DirectoryTab = 'my-team' | 'directory' | 'org';
                   @for (member of team.directReports; track member.id) {
                     <button type="button" class="sr-guide-card" (click)="selected.set(member)">
                       <div style="display: flex; align-items: center; justify-content: space-between; width: 100%; gap: 8px;">
-                        <span class="sr-avatar" aria-hidden="true">{{ initials(member.fullNameTh) }}</span>
+                        <app-avatar [name]="member.fullNameTh" size="md" shape="circle" />
                         <app-status-indicator [tone]="toneOf(member.employmentStatus)" [label]="labelOf(member.employmentStatus)" />
                       </div>
                       <div style="margin-top: 4px;">
@@ -292,53 +294,46 @@ type DirectoryTab = 'my-team' | 'directory' | 'org';
           </div>
         </div>
       } @else if (activeTab() === 'directory') {
-        <div class="sr-toolbar">
-          <div class="sr-toolbar__left">
+        <div class="sr-table-panel" style="margin-bottom: 12px;">
+          <div class="sr-table-toolbar">
             <input
               type="search"
-              class="sr-field-input sr-toolbar__search"
+              class="sr-field-input"
+              style="min-width: 240px; max-width: 340px;"
               [(ngModel)]="searchTerm"
               (ngModelChange)="loadDirectory()"
               [placeholder]="isThai() ? 'ค้นหาชื่อ รหัสพนักงาน หรือตำแหน่ง...' : 'Search name, code, or role...'"
             />
-            <div style="min-width: 190px;">
-              <app-select-dropdown
-                [options]="departmentOptions()"
-                [value]="deptFilter"
-                [ariaLabel]="isThai() ? 'กรองตามแผนก' : 'Filter by department'"
-                (valueChange)="onDeptChange($event)"
-              />
+            <div class="sr-toolbar__right">
+              <div style="min-width: 190px;">
+                <app-select-dropdown
+                  [options]="departmentOptions()"
+                  [value]="deptFilter"
+                  [ariaLabel]="isThai() ? 'กรองตามแผนก' : 'Filter by department'"
+                  (valueChange)="onDeptChange($event)"
+                />
+              </div>
+              <div class="sr-segmented" role="group" [attr.aria-label]="isThai() ? 'สลับมุมมองรายชื่อ' : 'Switch directory view'">
+                <button
+                  type="button"
+                  class="sr-segmented__btn"
+                  [class.is-active]="viewMode() === 'cards'"
+                  [attr.aria-pressed]="viewMode() === 'cards'"
+                  (click)="viewMode.set('cards')"
+                >
+                  {{ isThai() ? 'การ์ด' : 'Cards' }}
+                </button>
+                <button
+                  type="button"
+                  class="sr-segmented__btn"
+                  [class.is-active]="viewMode() === 'list'"
+                  [attr.aria-pressed]="viewMode() === 'list'"
+                  (click)="viewMode.set('list')"
+                >
+                  {{ isThai() ? 'รายชื่อ' : 'List' }}
+                </button>
+              </div>
             </div>
-          </div>
-
-          <div class="sr-view-toggle" role="group" [attr.aria-label]="isThai() ? 'สลับมุมมองรายชื่อ' : 'Switch directory view'">
-            <button
-              type="button"
-              class="sr-view-toggle-btn"
-              [class.is-active]="viewMode() === 'cards'"
-              [attr.aria-pressed]="viewMode() === 'cards'"
-              (click)="viewMode.set('cards')"
-            >
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
-                <rect x="3" y="3" width="7" height="7" rx="1.5" />
-                <rect x="14" y="3" width="7" height="7" rx="1.5" />
-                <rect x="3" y="14" width="7" height="7" rx="1.5" />
-                <rect x="14" y="14" width="7" height="7" rx="1.5" />
-              </svg>
-              <span>{{ isThai() ? 'การ์ด' : 'Cards' }}</span>
-            </button>
-            <button
-              type="button"
-              class="sr-view-toggle-btn"
-              [class.is-active]="viewMode() === 'list'"
-              [attr.aria-pressed]="viewMode() === 'list'"
-              (click)="viewMode.set('list')"
-            >
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
-                <path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01" stroke-linecap="round" stroke-linejoin="round" />
-              </svg>
-              <span>{{ isThai() ? 'รายชื่อ' : 'List' }}</span>
-            </button>
           </div>
         </div>
 
@@ -356,7 +351,7 @@ type DirectoryTab = 'my-team' | 'directory' | 'org';
             @for (emp of employees(); track emp.id) {
               <button type="button" class="sr-guide-card" (click)="selected.set(emp)">
                 <div style="display: flex; align-items: center; justify-content: space-between; width: 100%; gap: 8px;">
-                  <span class="sr-avatar" aria-hidden="true">{{ initials(emp.fullNameTh) }}</span>
+                  <app-avatar [name]="emp.fullNameTh" size="md" shape="circle" />
                   <app-status-indicator [tone]="toneOf(emp.employmentStatus)" [label]="labelOf(emp.employmentStatus)" />
                 </div>
                 <div style="margin-top: 4px;">
@@ -376,7 +371,7 @@ type DirectoryTab = 'my-team' | 'directory' | 'org';
             <div class="sr-entity-list">
               @for (emp of employees(); track emp.id) {
                 <div class="sr-entity-row">
-                  <span class="sr-avatar" aria-hidden="true">{{ initials(emp.fullNameTh) }}</span>
+                  <app-avatar [name]="emp.fullNameTh" size="md" shape="circle" />
                   <div class="sr-entity-main">
                     <span class="sr-entity-title">{{ isThai() ? emp.fullNameTh : emp.fullNameEn }}</span>
                     <span class="sr-entity-meta">{{ emp.positionTitle }} · {{ emp.departmentName }} · {{ emp.workLocation }}</span>
@@ -492,7 +487,6 @@ export class CoreDirectoryPageComponent implements OnInit {
     { id: 'org', label: this.isThai() ? 'ผังองค์กร' : 'Org Chart' },
   ]);
 
-  protected readonly initials = initialsOf;
   protected readonly fmtDate = formatDateShort;
   protected readonly toneOf = statusToneOf;
   protected readonly labelOf = statusLabelTh;

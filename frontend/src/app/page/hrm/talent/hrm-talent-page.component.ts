@@ -107,20 +107,23 @@ type TalentTab = 'goals' | 'ninebox' | 'courses' | 'surveys';
 
       <app-underline-tabs [tabs]="tabs()" [activeId]="activeTab()" (tabSelect)="selectTab($event)" />
 
-      <div class="sr-toolbar">
-        <input
-          type="search"
-          class="sr-toolbar__search"
-          [ngModel]="searchQuery()"
-          (ngModelChange)="onSearchChange($event)"
-          [placeholder]="isThai() ? 'ค้นหาเป้าหมาย คอร์สอบรม หรือแบบสำรวจ...' : 'Search goals, courses, surveys...'"
-        />
-        <div class="sr-toolbar__actions">
-          @if (searchQuery()) {
-            <button type="button" class="sr-link-btn" (click)="onSearchChange('')">
-              {{ isThai() ? 'ล้างคำค้น' : 'Clear' }}
-            </button>
-          }
+      <div class="sr-table-panel" style="margin-bottom: 12px;">
+        <div class="sr-table-toolbar">
+          <input
+            type="search"
+            class="sr-field-input"
+            style="min-width: 240px; max-width: 340px;"
+            [ngModel]="searchQuery()"
+            (ngModelChange)="onSearchChange($event)"
+            [placeholder]="isThai() ? 'ค้นหาเป้าหมาย คอร์สอบรม หรือแบบสำรวจ...' : 'Search goals, courses, surveys...'"
+          />
+          <div class="sr-toolbar__right">
+            @if (searchQuery()) {
+              <button type="button" class="sr-link-btn" (click)="onSearchChange('')">
+                {{ isThai() ? 'ล้างคำค้น' : 'Clear' }}
+              </button>
+            }
+          </div>
         </div>
       </div>
 

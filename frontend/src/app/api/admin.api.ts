@@ -75,6 +75,7 @@ export class AdminApi {
     roleId?: string | null;
     companyId?: string | null;
     branchId?: string | null;
+    accessExpiresAt?: string | null;
   }): Observable<TenantUserDto> {
     return this.http.post<TenantUserDto>(`${this.config.apiBaseUrl}/rbac/users`, payload);
   }

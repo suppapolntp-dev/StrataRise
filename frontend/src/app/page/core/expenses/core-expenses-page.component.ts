@@ -9,9 +9,10 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
+import { RouterLink, ActivatedRoute, Router } from '@angular/router';
 import { AttachmentsApi } from '../../../api/attachments.api';
 import { CoreApi } from '../../../api/core.api';
+import { CoreBenefitsPageComponent } from '../benefits/core-benefits-page.component';
 import { SlideOverDrawerComponent } from '../../../component/drawer/slide-over-drawer.component';
 import { EmptyStateComponent } from '../../../component/empty-state/empty-state.component';
 import { KpiCardComponent } from '../../../component/kpi-card/kpi-card.component';
@@ -24,7 +25,7 @@ import { ExpensesOverviewDto } from '../../../types/core/core.types';
 
 @Component({
   selector: 'app-core-expenses-page',
-  imports: [FormsModule, RouterLink, KpiCardComponent, UnderlineTabsComponent, StatusIndicatorComponent, EmptyStateComponent, SlideOverDrawerComponent, SelectDropdownComponent],
+  imports: [FormsModule, RouterLink, KpiCardComponent, UnderlineTabsComponent, StatusIndicatorComponent, EmptyStateComponent, SlideOverDrawerComponent, SelectDropdownComponent, CoreBenefitsPageComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="sr-page">
@@ -57,7 +58,12 @@ import { ExpensesOverviewDto } from '../../../types/core/core.types';
         </div>
       } @else {
         @if (overview(); as o) {
-          <div class="sr-kpi-band sr-kpi-band--3">
+          <div class="sr-kpi-band sr-kpi-band--4">
+            <app-kpi-card
+              [label]="isThai() ? 'สวัสดิการที่เปิดใช้งาน' : 'Active benefits'"
+              [value]="benefitsCount() + (isThai() ? ' รายการ' : '')"
+              [meta]="isThai() ? 'ครอบคลุม ' + benefitCategoriesCount() + ' หมวดหมู่' : 'Across ' + benefitCategoriesCount() + ' categories'"
+            />
             <app-kpi-card
               [label]="isThai() ? 'โควตาค่ารักษาคงเหลือ' : 'Medical quota left'"
               [value]="'฿' + fmtMoney(o.medicalRemaining)"
@@ -71,13 +77,16 @@ import { ExpensesOverviewDto } from '../../../types/core/core.types';
             <app-kpi-card
               [label]="isThai() ? 'อนุมัติแล้ว / โอนคืนแล้ว' : 'Approved & reimbursed'"
               [value]="'฿' + fmtMoney(o.approvedTotal)"
-              [meta]="isThai() ? 'ยอดสะสมรอบปัจจุบัน' : 'Current cycle total'"
+              [meta]="isThai() ? 'รวม ' + o.items.length + ' คำขอเบิกจ่าย' : o.items.length + ' total claims'"
             />
           </div>
         }
 
         <app-underline-tabs [tabs]="tabs()" [activeId]="statusFilter()" (tabSelect)="onFilter($event)" />
 
+        @if (statusFilter() === 'BENEFITS') {
+          <app-core-benefits-page [embedded]="true" />
+        } @else {
         <div class="sr-table-panel">
           @if (isLoading() && !overview()) {
             <div style="padding: 16px; display: flex; flex-direction: column; gap: 8px;">
@@ -124,6 +133,7 @@ import { ExpensesOverviewDto } from '../../../types/core/core.types';
             </div>
           }
         </div>
+        }
       }
 
       <app-slide-over-drawer
@@ -187,6 +197,8 @@ import { ExpensesOverviewDto } from '../../../types/core/core.types';
 export class CoreExpensesPageComponent implements OnInit {
   private readonly coreApi = inject(CoreApi);
   private readonly attachmentsApi = inject(AttachmentsApi);
+  private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
   protected readonly languageService = inject(LanguageService);
 
@@ -200,6 +212,8 @@ export class CoreExpensesPageComponent implements OnInit {
     { value: 'EQUIPMENT', label: this.isThai() ? 'อุปกรณ์ทำงาน' : 'Equipment' },
   ]);
   protected readonly overview = signal<ExpensesOverviewDto | null>(null);
+  protected readonly benefitsCount = signal(0);
+  protected readonly benefitCategoriesCount = signal(0);
   protected readonly statusFilter = signal('ALL');
   protected readonly isLoading = signal(false);
   protected readonly isSaving = signal(false);
@@ -220,6 +234,7 @@ export class CoreExpensesPageComponent implements OnInit {
     { id: 'PENDING', label: this.isThai() ? 'รออนุมัติ' : 'Pending' },
     { id: 'APPROVED', label: this.isThai() ? 'อนุมัติแล้ว' : 'Approved' },
     { id: 'REIMBURSED', label: this.isThai() ? 'โอนคืนแล้ว' : 'Reimbursed' },
+    { id: 'BENEFITS', label: this.isThai() ? 'สวัสดิการบริษัท' : 'Company Benefits' },
   ]);
 
   protected readonly fmtMoney = formatCurrencyThb;
@@ -228,12 +243,23 @@ export class CoreExpensesPageComponent implements OnInit {
   protected readonly labelOf = statusLabelTh;
 
   ngOnInit(): void {
+    const tabParam = this.route.snapshot.queryParamMap.get('tab');
+    if (tabParam === 'benefits') {
+      this.statusFilter.set('BENEFITS');
+    }
     this.load();
   }
 
   protected onFilter(tabId: string): void {
     this.statusFilter.set(tabId);
-    this.load();
+    void this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: { tab: tabId === 'BENEFITS' ? 'benefits' : null },
+      queryParamsHandling: 'merge',
+    });
+    if (tabId !== 'BENEFITS') {
+      this.load();
+    }
   }
 
   protected onFilePicked(event: Event): void {
@@ -247,7 +273,18 @@ export class CoreExpensesPageComponent implements OnInit {
   protected load(): void {
     this.isLoading.set(true);
     this.errorMessage.set(null);
-    this.coreApi.getExpenses(this.statusFilter()).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+    const queryStatus = this.statusFilter() === 'BENEFITS' ? 'ALL' : this.statusFilter();
+    this.coreApi.getBenefits().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: (list) => {
+        this.benefitsCount.set(list.length);
+        this.benefitCategoriesCount.set(new Set(list.map((b) => b.category)).size);
+      },
+      error: () => {
+        this.benefitsCount.set(0);
+        this.benefitCategoriesCount.set(0);
+      },
+    });
+    this.coreApi.getExpenses(queryStatus).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (res) => { this.overview.set(res); this.isLoading.set(false); },
       error: (err) => {
         this.errorMessage.set(err?.error?.detail ?? err?.error?.title ?? 'Failed to load expenses');

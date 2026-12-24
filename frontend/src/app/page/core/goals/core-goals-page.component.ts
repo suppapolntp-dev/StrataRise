@@ -198,7 +198,7 @@ type TaskTabId = 'inbox' | 'sent' | 'history';
       <app-slide-over-drawer
         [open]="createOpen()"
         [title]="isThai() ? 'ส่งงาน / ฝากตรวจงานใหม่' : 'New Assignment / Review Request'"
-        (closeDrawer)="createOpen.set(false)"
+        (close)="createOpen.set(false)"
       >
         <form class="sr-form-stack" (ngSubmit)="submitCreate()">
           @if (actionError()) {
@@ -292,7 +292,7 @@ type TaskTabId = 'inbox' | 'sent' | 'history';
       <app-slide-over-drawer
         [open]="!!selectedTask()"
         [title]="selectedTask() ? selectedTask()!.taskCode + ' · ' + selectedTask()!.title : ''"
-        (closeDrawer)="closeDetail()"
+        (close)="closeDetail()"
       >
         @if (selectedTask(); as task) {
           <div class="sr-form-stack">

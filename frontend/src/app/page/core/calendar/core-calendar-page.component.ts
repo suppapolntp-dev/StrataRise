@@ -10,9 +10,9 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { CoreApi } from '../../../api/core.api';
+import { DatePickerModalComponent } from '../../../component/date-picker-modal/date-picker-modal.component';
 import { SlideOverDrawerComponent } from '../../../component/drawer/slide-over-drawer.component';
 import { EmptyStateComponent } from '../../../component/empty-state/empty-state.component';
-import { ModalDialogComponent } from '../../../component/modal-dialog/modal-dialog.component';
 import { ComboOption, SelectDropdownComponent } from '../../../component/select-dropdown/select-dropdown.component';
 import { StatusIndicatorComponent, StatusTone } from '../../../component/status-indicator/status-indicator.component';
 import { LanguageService } from '../../../core/i18n/language.service';
@@ -29,7 +29,7 @@ interface CalendarDayCell {
 
 @Component({
   selector: 'app-core-calendar-page',
-  imports: [FormsModule, SlideOverDrawerComponent, EmptyStateComponent, StatusIndicatorComponent, SelectDropdownComponent, ModalDialogComponent],
+  imports: [FormsModule, SlideOverDrawerComponent, EmptyStateComponent, StatusIndicatorComponent, SelectDropdownComponent, DatePickerModalComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="sr-page">
@@ -144,7 +144,7 @@ interface CalendarDayCell {
       <app-slide-over-drawer
         [open]="drawerOpen()"
         [title]="drawerReadonly() ? (isThai() ? 'รายละเอียดกิจกรรมบริษัท' : 'Event Details') : editingId() ? (isThai() ? 'แก้ไขนัดส่วนตัว' : 'Edit Personal Event') : (isThai() ? 'เพิ่มนัดส่วนตัว' : 'New Personal Event')"
-        (closeDrawer)="drawerOpen.set(false)"
+        (close)="drawerOpen.set(false)"
       >
         <form class="sr-form-stack" (ngSubmit)="save()">
           <div>
@@ -209,36 +209,13 @@ interface CalendarDayCell {
       </app-slide-over-drawer>
 
       <!-- Design System Calendar Picker Modal -->
-      <app-modal-dialog
+      <app-date-picker-modal
         [open]="datePickerOpen()"
         [title]="datePickerTarget() === 'start' ? (isThai() ? 'เลือกวันที่เริ่มต้น' : 'Select Start Date') : (isThai() ? 'เลือกวันที่สิ้นสุด' : 'Select End Date')"
-        width="360px"
+        [value]="pickerSelectedIso()"
+        (dateSelect)="pickDate($event)"
         (close)="datePickerOpen.set(false)"
-      >
-        <div style="display: flex; flex-direction: column; gap: 12px;">
-          <div style="display: flex; align-items: center; justify-content: space-between;">
-            <button type="button" class="sr-btn sr-btn--secondary sr-btn--sm" (click)="shiftPickerMonth(-1)">‹</button>
-            <strong style="font-size: 0.9rem;">{{ pickerMonthLabel() }}</strong>
-            <button type="button" class="sr-btn sr-btn--secondary sr-btn--sm" (click)="shiftPickerMonth(1)">›</button>
-          </div>
-          <div class="cal-picker-grid">
-            @for (wd of weekdays(); track wd) {
-              <div class="cal-weekday" style="padding: 4px 0;">{{ wd }}</div>
-            }
-            @for (cell of pickerDays(); track cell.iso) {
-              <button
-                type="button"
-                class="cal-picker-day"
-                [class.is-other]="!cell.isCurrentMonth"
-                [class.is-selected]="cell.iso === pickerSelectedIso()"
-                (click)="pickDate(cell.iso)"
-              >
-                {{ cell.dayNum }}
-              </button>
-            }
-          </div>
-        </div>
-      </app-modal-dialog>
+      />
     </section>
   `,
 })

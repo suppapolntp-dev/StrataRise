@@ -9,7 +9,7 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { CoreApi } from '../../../api/core.api';
 import { EmptyStateComponent } from '../../../component/empty-state/empty-state.component';
 import { KpiCardComponent } from '../../../component/kpi-card/kpi-card.component';
@@ -47,7 +47,7 @@ import { EmployeePayslipDto, VaultDocumentDto } from '../../../types/core/core.t
         </div>
       </header>
 
-      <app-underline-tabs [tabs]="tabs()" [activeId]="activeTab()" (tabSelect)="activeTab.set($event)" />
+      <app-underline-tabs [tabs]="tabs()" [activeId]="activeTab()" (tabSelect)="selectTab($event)" />
 
       @if (errorMessage()) {
         <div class="sr-error-banner" role="alert">
@@ -240,6 +240,8 @@ import { EmployeePayslipDto, VaultDocumentDto } from '../../../types/core/core.t
 })
 export class CoreVaultPageComponent implements OnInit {
   private readonly coreApi = inject(CoreApi);
+  private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
   protected readonly languageService = inject(LanguageService);
 
@@ -269,7 +271,22 @@ export class CoreVaultPageComponent implements OnInit {
   protected readonly fmtDate = formatDateShort;
 
   ngOnInit(): void {
+    const tabParam = this.route.snapshot.queryParamMap.get('tab');
+    if (tabParam === 'payslips' || tabParam === 'docs') {
+      this.activeTab.set(tabParam);
+    }
     this.load();
+  }
+
+  protected selectTab(tabId: string): void {
+    const next = tabId === 'payslips' ? 'payslips' : 'docs';
+    this.activeTab.set(next);
+    void this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: { tab: next },
+      queryParamsHandling: 'merge',
+      replaceUrl: true,
+    });
   }
 
   protected masked(val: number): string {

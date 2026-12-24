@@ -106,16 +106,20 @@
 | `/accounting/tax-assets` | `Full` | VAT 7% / WHT / Fixed Asset type filter, Full CRUD (`PUT`/`DELETE` + `M3` Delete), Search + Export CSV, 5 UI States |
 | `/accounting/budgets` | `Full` | KPI band, thin monochrome utilization bar + threshold status, Full CRUD (`PUT`/`DELETE` + `M3` Delete), Search + Export CSV, 5 UI States |
 
-### 4.5 HR & Payroll (`hrm` — 7 หน้า, Features `#51–#67` + `/hrm/approvals`)
+### 4.5 HR & Payroll (`hrm` — 11 หน้า, Features `#51–#67` + `/hrm/approvals` + 4 หน้าเพิ่มใหม่)
 | Route | สถานะ | ฟังก์ชันที่ต้องมีครบ |
 | :--- | :--- | :--- |
 | `/hrm/employees` | `Full` | แท็บ `Employees` / `Org & Positions` / `Headcount Plan` / `Contingent`, Full CRUD (Create/Detail/Edit/Soft-Delete `M3`), `<app-attachment-panel>` เอกสารแนบจริง, Search + Filter Modal + Sort + `PG-A`, URL Sync, Export CSV |
 | `/hrm/attendance` | `Full` | แท็บ `Shift Roster` (Matrix Grid + Table toggle, Quick Assign) / `Attendance Logs` / `Overtime`, Full CRUD (`PUT`/`DELETE` + Detail Drawer + `M3` Delete), Search + Filter Modal + Sort + `PG-A`, URL Sync, Export CSV, 5 UI States |
-| `/hrm/payroll` | `Full` | แท็บ `Payroll Runs` / `Employee Loans` / `Bank & e-Filing`, Full CRUD (`PUT`/`DELETE` draft & loans + Detail Summary Drawer + Finalize + `M3` Delete), Export Bank CSV / ภ.ง.ด.1 CSV / สปส.1-10 CSV, Search + Filter Modal + `PG-A`, URL Sync, 5 UI States |
+| `/hrm/payroll` | `Full` | แท็บ `Payroll Runs` / `Employee Loans` / `Bank & e-Filing` (รวมออกใบ 50 ทวิ / หนังสือรับรองเงินเดือนดึงชื่อบริษัทจาก session จริง), Full CRUD (`PUT`/`DELETE` draft & loans + Detail Summary Drawer + Finalize + `M3` Delete), Export Bank CSV / ภ.ง.ด.1 CSV / สปส.1-10 CSV, Search + Filter Modal + `PG-A`, URL Sync, 5 UI States |
 | `/hrm/recruitment` | `Full` | แท็บ `Candidates` (Stage filter strip + `Table | Board` toggle) / `Job Openings` / `Onboarding & Offboarding`, Full CRUD (`PUT`/`DELETE` + Candidate Inspector Drawer + Stage select + Task toggle + `M3` Delete), Search + Filter Modal + `PG-A`, URL Sync, Export CSV, 5 UI States |
 | `/hrm/talent` | `Full` | แท็บ `KPI/OKR Cycles` (monochrome progress bar) / `9-Box Grid` (plot จากข้อมูลจริง) / `LMS Courses` / `Engagement Surveys` (privacy banner), Full CRUD (`PUT`/`DELETE` courses & surveys + `M3` Delete), Search + URL Sync + Export CSV, 5 UI States |
 | `/hrm/welfare-compliance` | `Full` | แท็บ `All` / `Welfare` / `Disciplinary` / `Labor Law`, Full CRUD (`PUT`/`DELETE` + Detail Drawer + `<app-attachment-panel entityType="HRM_COMPLIANCE">` + Close/Reopen + `M3` Delete), Search + Filter Modal + `PG-A`, URL Sync, Export CSV, 5 UI States |
 | `/hrm/approvals` | `Full` | คิวอนุมัติคำขอพนักงาน, กรองตามประเภท/แผนก/สถานะ, Approve/Reject พร้อมหมายเหตุ, Bulk approve, ตั้งค่า Delegation |
+| `/hrm/internships` | `Full` | ทะเบียนนักศึกษาฝึกงาน/สหกิจ (`INTERNSHIP`/`CO_OP`), ผูก Mentor/Team Lead/HR Owner, ตั้งค่าเกณฑ์และน้ำหนักคะแนน + Prefix/Signer ใบรับรอง, กรองสถานะ/`Mine as HR`, Search, HR Review/Override, ออกใบรับรอง A4 ที่ `/hrm/internships/:id/certificate` (พร้อม Background Job กวาด `ACTIVE` → `PENDING_EVALUATION` เมื่อถึง `EndDate`) |
+| `/hrm/kpi` | `Full` | แท็บ `Criteria` / `Scoreboard` / `Submissions`, สร้างรอบประเมิน KPI, กำหนดเกณฑ์และน้ำหนักการโหวต, คำนวณคะแนนรวมจากเวลาเข้างาน งานจริง และผลโหวตอัตโนมัติ, KPI Band, Error + Retry |
+| `/hrm/calendar` | `Partial` | ปฏิทินบริษัทและวันหยุดนักขัตฤกษ์/กิจกรรม, Search, Create/Edit/Delete ผ่าน Drawer, Empty/Error + Retry *(ยังไม่มีมุมมอง Grid รายเดือนและ Filter/Sort/PG-A)* |
+| `/hrm/announcements` | `Partial` | ประกาศบริษัทและข่าวสาร (หมวด `ANNOUNCEMENT` บน `KnowledgeArticle`), Search, Loading skeleton, Create/Edit/Delete ผ่าน Drawer, Empty/Error + Retry *(ยังไม่มี Filter Modal/Sort/PG-A และ URL Sync)* |
 
 ### 4.6 IT Admin (`it` — 3 หน้า, Features `#68–#72`)
 | Route | สถานะ | ฟังก์ชันที่ต้องมีครบ |

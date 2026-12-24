@@ -282,3 +282,64 @@ export interface HrmCalendarEventDto {
   isAllDay: boolean;
   notes: string;
 }
+
+export interface HrmEmployeePayslipDto {
+  id: string;
+  userId: string;
+  employeeCode: string;
+  fullNameTh: string;
+  departmentName: string;
+  positionTitle: string;
+  periodCode: string;
+  payDate: string;
+  baseSalary: number;
+  overtimePay: number;
+  allowancePay: number;
+  grossIncome: number;
+  taxDeduction: number;
+  socialSecurityDeduction: number;
+  providentFundDeduction: number;
+  lateMinutes: number;
+  absentDays: number;
+  lwpDays: number;
+  attendanceDeduction: number;
+  totalDeductions: number;
+  netPay: number;
+  isLocked: boolean;
+}
+
+export interface HrmEmployeeTaxProfileDto {
+  id: string | null;
+  employeeProfileId: string;
+  employeeCode: string;
+  fullNameTh: string;
+  taxYear: number;
+  hasSpouseAllowance: boolean;
+  childCount: number;
+  lifeInsurance: number;
+  rmfSsfAmount: number;
+  homeLoanInterest: number;
+  totalAnnualExtraAllowance: number;
+}
+
+export interface HrmJobOfferDto {
+  id: string;
+  candidateId: string;
+  candidateName: string;
+  jobOpeningId: string;
+  jobTitle: string;
+  offeredSalary: number;
+  startDate: string;
+  expiresAt: string;
+  termsNote: string;
+  status: string;
+  signedByName: string | null;
+  signedAt: string | null;
+  signedIp: string | null;
+}
+
+export interface CreateHrmJobOfferResponseDto {
+  offer: HrmJobOfferDto;
+  publicToken: string;
+  publicOfferPath: string;
+}
