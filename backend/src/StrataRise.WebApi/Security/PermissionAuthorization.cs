@@ -171,10 +171,13 @@ public sealed class PermissionAuthorizationHandler : AuthorizationHandler<Permis
         AuthorizationHandlerContext context,
         PermissionRequirement requirement)
     {
-        if (context.User.Identity?.IsAuthenticated == true
-            && context.User.HasClaim("permission", requirement.PermissionKey))
+        if (context.User.Identity?.IsAuthenticated == true)
         {
-            context.Succeed(requirement);
+            var keys = requirement.PermissionKey.Split('|', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+            if (keys.Any(k => context.User.HasClaim("permission", k)))
+            {
+                context.Succeed(requirement);
+            }
         }
 
         return Task.CompletedTask;

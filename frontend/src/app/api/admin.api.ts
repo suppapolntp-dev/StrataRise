@@ -42,8 +42,12 @@ export class AdminApi {
     return this.http.get<RoleDto[]>(`${this.config.apiBaseUrl}/rbac/roles`);
   }
 
-  createRole(code: string, name: string): Observable<RoleDto> {
-    return this.http.post<RoleDto>(`${this.config.apiBaseUrl}/rbac/roles`, { code, name });
+  createRole(code: string, name: string, parentRoleIds: string[] = []): Observable<RoleDto> {
+    return this.http.post<RoleDto>(`${this.config.apiBaseUrl}/rbac/roles`, { code, name, parentRoleIds });
+  }
+
+  updateRoleParents(roleId: string, parentRoleIds: string[]): Observable<RoleDto> {
+    return this.http.put<RoleDto>(`${this.config.apiBaseUrl}/rbac/roles/${roleId}/parents`, { parentRoleIds });
   }
 
   updateRole(roleId: string, name: string): Observable<RoleDto> {

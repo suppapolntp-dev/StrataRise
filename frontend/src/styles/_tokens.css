@@ -16,9 +16,9 @@
   --text-muted: #64748b;
 
   /* Monochrome Action Tokens */
-  --action-primary-bg: #0f172a;
+  --action-primary-bg: #111113;
   --action-primary-fg: #ffffff;
-  --action-primary-hover: #1e293b;
+  --action-primary-hover: #27272a;
   --action-secondary-bg: #ffffff;
   --action-secondary-fg: #0f172a;
   --action-secondary-border: #cbd5e1;

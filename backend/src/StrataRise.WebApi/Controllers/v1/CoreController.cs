@@ -202,6 +202,13 @@ public sealed class CoreController : Controller, IAsyncActionFilter
         Guid articleId, [FromBody] SaveKnowledgeArticleRequest request, CancellationToken ct)
         => _coreService.UpdateKnowledgeArticleAsync(articleId, request, ct);
 
+    [HttpDelete("knowledge/{articleId:guid}")]
+    public async Task<IActionResult> DeleteKnowledgeArticle(Guid articleId, CancellationToken ct)
+    {
+        await _coreService.DeleteKnowledgeArticleAsync(articleId, ct);
+        return NoContent();
+    }
+
     [HttpGet("settings")]
     public Task<UserSettingsViewModel> GetUserSettings(CancellationToken ct)
         => _coreService.GetUserSettingsAsync(ct);

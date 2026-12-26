@@ -42,6 +42,14 @@ public sealed class RbacService
         return _repository.DeleteRoleAsync(roleId, cancellationToken);
     }
 
+    public Task<RoleViewModel> UpdateRoleParentsAsync(
+        Guid roleId,
+        UpdateRoleParentsRequestViewModel request,
+        CancellationToken cancellationToken = default)
+    {
+        return _repository.UpdateRoleParentsAsync(roleId, request.ParentRoleIds, cancellationToken);
+    }
+
     public Task<RoleViewModel> UpdateRolePermissionsAsync(
         Guid roleId,
         UpdateRolePermissionsRequestViewModel request,

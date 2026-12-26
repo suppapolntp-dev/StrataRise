@@ -246,24 +246,48 @@ type ComplianceTab = 'BENEFITS' | 'ALL' | 'WELFARE' | 'DISCIPLINARY' | 'LABOR_LA
       >
         @if (detailRecord(); as r) {
           <div class="sr-form-stack">
-            <div class="sr-detail-grid">
-              <div><span class="sr-detail-label">{{ isThai() ? 'รหัสอ้างอิง' : 'Ref Code' }}</span><div class="sr-detail-val sr-mono-id">{{ r.referenceCode }}</div></div>
-              <div><span class="sr-detail-label">{{ isThai() ? 'หมวด' : 'Type' }}</span><div class="sr-detail-val">{{ r.recordType }}</div></div>
-              <div><span class="sr-detail-label">{{ isThai() ? 'บุคคล/กลุ่ม' : 'Subject' }}</span><div class="sr-detail-val">{{ r.subjectName }}</div></div>
-              <div><span class="sr-detail-label">{{ isThai() ? 'วันที่มีผล' : 'Effective Date' }}</span><div class="sr-detail-val">{{ fmtDate(r.effectiveDate) }}</div></div>
-              <div><span class="sr-detail-label">{{ isThai() ? 'ระดับความรุนแรง' : 'Severity' }}</span><app-status-indicator [tone]="r.severity === 'HIGH' ? 'danger' : r.severity === 'MEDIUM' ? 'warning' : 'neutral'" [label]="r.severity" /></div>
-              <div><span class="sr-detail-label">{{ isThai() ? 'สถานะ' : 'Status' }}</span><app-status-indicator [tone]="toneOf(r.status)" [label]="r.status" /></div>
+            <div class="sr-panel" style="padding: 16px; display: flex; flex-direction: column; gap: 14px;">
+              <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 12px;">
+                <div style="min-width: 0;">
+                  <div class="sr-mono-id">{{ r.referenceCode }}</div>
+                  <div class="sr-cell-strong" style="font-size: 1rem; margin-top: 2px;">{{ r.title }}</div>
+                </div>
+                <app-status-indicator [tone]="toneOf(r.status)" [label]="r.status" />
+              </div>
+
+              <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 16px; padding-top: 12px; border-top: 1px solid var(--border-subtle);">
+                <div>
+                  <div class="sr-detail-label">{{ isThai() ? 'หมวด' : 'Type' }}</div>
+                  <div class="sr-detail-val">{{ r.recordType }}</div>
+                </div>
+                <div>
+                  <div class="sr-detail-label">{{ isThai() ? 'ระดับความรุนแรง' : 'Severity' }}</div>
+                  <div style="margin-top: 2px;">
+                    <app-status-indicator [tone]="r.severity === 'HIGH' ? 'danger' : r.severity === 'MEDIUM' ? 'warning' : 'neutral'" [label]="r.severity" />
+                  </div>
+                </div>
+                <div>
+                  <div class="sr-detail-label">{{ isThai() ? 'บุคคล / กลุ่ม' : 'Subject' }}</div>
+                  <div class="sr-detail-val">{{ r.subjectName }}</div>
+                </div>
+                <div>
+                  <div class="sr-detail-label">{{ isThai() ? 'วันที่มีผล' : 'Effective Date' }}</div>
+                  <div class="sr-detail-val tabular-nums">{{ fmtDate(r.effectiveDate) }}</div>
+                </div>
+              </div>
+
+              <div style="padding-top: 12px; border-top: 1px solid var(--border-subtle);">
+                <div class="sr-detail-label">{{ isThai() ? 'รายละเอียด / หมายเหตุ' : 'Notes' }}</div>
+                <p style="margin: 4px 0 0; font-size: 0.875rem; color: var(--text-secondary); line-height: 1.55;">{{ r.notes || '—' }}</p>
+              </div>
             </div>
-            <div class="sr-field">
-              <span class="sr-detail-label">{{ isThai() ? 'หัวข้อ' : 'Title' }}</span>
-              <div class="sr-cell-strong">{{ r.title }}</div>
+
+            <div class="sr-panel" style="padding: 16px;">
+              <div class="sr-detail-label" style="margin-bottom: 10px;">{{ isThai() ? 'เอกสารและหลักฐานแนบ' : 'Supporting Documents & Evidence' }}</div>
+              <app-attachment-panel entityType="HRM_COMPLIANCE" [entityId]="r.id" defaultKind="EVIDENCE" />
             </div>
-            <div class="sr-field">
-              <span class="sr-detail-label">{{ isThai() ? 'รายละเอียด / หมายเหตุ' : 'Notes' }}</span>
-              <p class="sr-page-subtitle">{{ r.notes || '—' }}</p>
-            </div>
-            <app-attachment-panel entityType="HRM_COMPLIANCE" [entityId]="r.id" defaultKind="EVIDENCE" />
-            <div class="sr-form-actions">
+
+            <div class="sr-header-actions" style="justify-content: flex-end; padding-top: 4px;">
               <button type="button" class="sr-btn sr-btn--secondary sr-btn--sm" (click)="openEdit(r); detailRecord.set(null)">
                 {{ isThai() ? 'แก้ไขเคส' : 'Edit Case' }}
               </button>

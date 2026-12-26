@@ -333,6 +333,12 @@ public sealed class CoreService
         return _repository.UpdateKnowledgeArticleAsync(tenantId, userId, articleId, request, ct);
     }
 
+    public Task DeleteKnowledgeArticleAsync(Guid articleId, CancellationToken ct)
+    {
+        var (tenantId, _) = RequireContext();
+        return _repository.DeleteKnowledgeArticleAsync(tenantId, articleId, ct);
+    }
+
     public Task<UserSettingsViewModel> GetUserSettingsAsync(CancellationToken ct)
     {
         var (tenantId, userId) = RequireContext();

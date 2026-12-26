@@ -12,8 +12,10 @@ import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { HrmApi } from '../../../api/hrm.api';
 import { InternshipsApi } from '../../../api/internships.api';
+import { AvatarComponent } from '../../../component/avatar/avatar.component';
 import { SlideOverDrawerComponent } from '../../../component/drawer/slide-over-drawer.component';
 import { EmptyStateComponent } from '../../../component/empty-state/empty-state.component';
+import { KpiCardComponent } from '../../../component/kpi-card/kpi-card.component';
 import { ComboOption, SelectDropdownComponent } from '../../../component/select-dropdown/select-dropdown.component';
 import { StatusIndicatorComponent, StatusTone } from '../../../component/status-indicator/status-indicator.component';
 import { LanguageService } from '../../../core/i18n/language.service';
@@ -30,6 +32,8 @@ import {
   imports: [
     FormsModule,
     RouterLink,
+    AvatarComponent,
+    KpiCardComponent,
     EmptyStateComponent,
     StatusIndicatorComponent,
     SlideOverDrawerComponent,
@@ -53,6 +57,29 @@ import {
         </div>
       </header>
 
+      <div class="sr-kpi-band sr-kpi-band--4" style="margin-bottom: 16px;">
+        <app-kpi-card
+          [label]="isThai() ? 'นักศึกษาทั้งหมด' : 'Total interns'"
+          [value]="'' + items().length"
+          [meta]="isThai() ? 'ในทะเบียนปัจจุบัน' : 'Active cohort'"
+        />
+        <app-kpi-card
+          [label]="isThai() ? 'กำลังฝึกงาน' : 'Active'"
+          [value]="'' + activeCount()"
+          [meta]="isThai() ? 'สถานะ ACTIVE' : 'ACTIVE'"
+        />
+        <app-kpi-card
+          [label]="isThai() ? 'รอ HR ตรวจผล' : 'HR review'"
+          [value]="'' + reviewCount()"
+          [meta]="isThai() ? 'สถานะ HR_REVIEW' : 'HR_REVIEW'"
+        />
+        <app-kpi-card
+          [label]="isThai() ? 'ผ่านฝึกงานแล้ว' : 'Passed'"
+          [value]="'' + passedCount()"
+          [meta]="isThai() ? 'ออกใบรับรองได้' : 'Ready for cert'"
+        />
+      </div>
+
       @if (errorMessage()) {
         <div class="sr-alert sr-alert--danger" role="alert">
           <span>{{ errorMessage() }}</span>
@@ -65,18 +92,18 @@ import {
       }
 
       <div class="sr-table-panel">
-        <div class="sr-table-toolbar">
-          <div class="sr-table-toolbar__left">
+        <div class="sr-table-toolbar sr-panel-toolbar-divider" style="display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;">
+          <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap; flex: 1; min-width: 260px;">
             <input
               type="search"
               class="sr-field-input"
-              style="width: 240px; height: 34px;"
+              style="width: 260px; max-width: 100%; height: 36px;"
               [ngModel]="search()"
               (ngModelChange)="search.set($event)"
               (keyup.enter)="load()"
               [placeholder]="isThai() ? 'ค้นหาชื่อ / รหัส / มหาวิทยาลัย...' : 'Search name, code, university...'"
             />
-            <div style="width: 190px;">
+            <div style="width: 190px; flex-shrink: 0;">
               <app-select-dropdown
                 [options]="statusFilterOptions()"
                 [value]="statusFilter()"
@@ -85,7 +112,7 @@ import {
               />
             </div>
           </div>
-          <div class="sr-segmented" role="tablist">
+          <div class="sr-segmented" role="tablist" style="flex-shrink: 0;">
             <button type="button" class="sr-segmented__btn" [class.is-active]="!mineOnly()" (click)="mineOnly.set(false); load()">
               {{ isThai() ? 'ทั้งหมด' : 'All' }}
             </button>
@@ -104,66 +131,66 @@ import {
             (action)="openCreate()"
           />
         } @else {
-          <div class="sr-table-scroll">
-            <table class="sr-table">
-              <thead>
-                <tr>
-                  <th>{{ isThai() ? 'รหัส' : 'Code' }}</th>
-                  <th>{{ isThai() ? 'ชื่อ-นามสกุล / มหาวิทยาลัย' : 'Intern / University' }}</th>
-                  <th>{{ isThai() ? 'แผนก / ตำแหน่ง' : 'Dept / Role' }}</th>
-                  <th>{{ isThai() ? 'พี่เลี้ยง / HR ประจำตัว' : 'Mentor / HR Owner' }}</th>
-                  <th class="col-numeric">{{ isThai() ? 'ระยะเวลา' : 'Period' }}</th>
-                  <th class="col-numeric">{{ isThai() ? 'คะแนน' : 'Score' }}</th>
-                  <th>{{ isThai() ? 'สถานะ' : 'Status' }}</th>
-                  <th class="col-numeric">{{ isThai() ? 'จัดการ' : 'Actions' }}</th>
-                </tr>
-              </thead>
-              <tbody>
-                @for (item of items(); track item.id) {
-                  <tr>
-                    <td class="sr-mono-id">{{ item.internCode }}</td>
-                    <td>
-                      <div class="sr-cell-strong">{{ item.fullNameTh }}</div>
-                      <div class="sr-cell-sub">{{ item.university || '-' }} · {{ item.internshipType }}</div>
-                    </td>
-                    <td>
-                      <div>{{ item.positionTitle || '-' }}</div>
-                      <div class="sr-cell-sub">{{ item.departmentName || '-' }}</div>
-                    </td>
-                    <td>
-                      <div>{{ item.mentorName || '-' }}</div>
-                      <div class="sr-cell-sub">HR: {{ item.hrOwnerName || '-' }}</div>
-                    </td>
-                    <td class="col-numeric tabular-nums">
-                      <div>{{ item.startDate }} - {{ item.endDate }}</div>
-                      <div class="sr-cell-sub">{{ item.totalDays }} {{ isThai() ? 'วัน' : 'days' }}</div>
-                    </td>
-                    <td class="col-numeric tabular-nums">
-                      @if (item.evalWeightedTotal !== null) {
-                        <strong>{{ item.evalWeightedTotal }}</strong>
+          <div class="sr-emp-card-grid" style="grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));">
+            @for (item of items(); track item.id) {
+              <article class="sr-emp-card">
+                <div class="sr-emp-card__head" style="align-items: center;">
+                  <div class="sr-emp-cell" style="min-width: 0; flex: 1;">
+                    <app-avatar [name]="item.fullNameTh || item.fullNameEn || 'I'" size="lg" shape="rounded" />
+                    <div style="min-width: 0; flex: 1;">
+                      <div class="sr-cell-strong sr-vote-truncate">{{ item.fullNameTh }}</div>
+                      <div class="sr-mono-id">{{ item.internCode }} · {{ item.internshipType }}</div>
+                    </div>
+                  </div>
+                  <app-status-indicator [tone]="toneOf(item.status)" [label]="item.status" />
+                </div>
+
+                <div class="sr-emp-card__meta">
+                  <div style="min-width: 0;">
+                    <div class="sr-cell-sub">{{ isThai() ? 'มหาวิทยาลัย' : 'University' }}</div>
+                    <div class="sr-vote-truncate" [title]="item.university || '-'">{{ item.university || '-' }}</div>
+                  </div>
+                  <div style="min-width: 0;">
+                    <div class="sr-cell-sub">{{ isThai() ? 'แผนก / ตำแหน่ง' : 'Dept / Role' }}</div>
+                    <div class="sr-vote-truncate" [title]="(item.positionTitle || '-') + ' · ' + (item.departmentName || '-')">
+                      {{ item.positionTitle || '-' }}
+                    </div>
+                    <div class="sr-cell-sub sr-vote-truncate">{{ item.departmentName || '-' }}</div>
+                  </div>
+                </div>
+
+                <div class="sr-emp-card__meta" style="padding-top: 8px;">
+                  <div style="min-width: 0;">
+                    <div class="sr-cell-sub">{{ isThai() ? 'พี่เลี้ยง / HR ประจำตัว' : 'Mentor / HR Owner' }}</div>
+                    <div class="sr-vote-truncate">{{ item.mentorName || '-' }}</div>
+                    <div class="sr-cell-sub sr-vote-truncate">HR: {{ item.hrOwnerName || '-' }}</div>
+                  </div>
+                  <div style="text-align: right;">
+                    <div class="sr-cell-sub">{{ isThai() ? 'คะแนนรวม' : 'Score' }}</div>
+                    <div class="tabular-nums" style="font-size: 1.0625rem; font-weight: 600;">
+                      {{ item.evalWeightedTotal !== null ? item.evalWeightedTotal : '—' }}
+                    </div>
+                    <div class="sr-cell-sub tabular-nums">{{ item.totalDays }} {{ isThai() ? 'วัน' : 'days' }}</div>
+                  </div>
+                </div>
+
+                <div class="sr-emp-card__foot" style="flex-wrap: wrap; gap: 8px;">
+                  <span class="sr-cell-sub tabular-nums">{{ item.startDate }} – {{ item.endDate }}</span>
+                  <span class="sr-row-inline">
+                    <button type="button" class="sr-link-btn" (click)="openReview(item)">{{ isThai() ? 'ตรวจผล' : 'Review' }}</button>
+                    @if (item.status === 'PASSED') {
+                      @if (item.hasCertificate) {
+                        <a class="sr-link-btn" [routerLink]="['/hrm/internships', item.id, 'certificate']">{{ isThai() ? 'พิมพ์ใบรับรอง' : 'Print Cert' }}</a>
                       } @else {
-                        <span class="sr-cell-sub">-</span>
+                        <button type="button" class="sr-link-btn" (click)="issueCert(item)">{{ isThai() ? 'ออกใบรับรอง' : 'Issue Cert' }}</button>
                       }
-                    </td>
-                    <td><app-status-indicator [tone]="toneOf(item.status)" [label]="item.status" /></td>
-                    <td class="col-numeric">
-                      <span class="sr-row-inline">
-                        <button type="button" class="sr-link-btn" (click)="openReview(item)">{{ isThai() ? 'ตรวจผล' : 'Review' }}</button>
-                        @if (item.status === 'PASSED') {
-                          @if (item.hasCertificate) {
-                            <a class="sr-link-btn" [routerLink]="['/hrm/internships', item.id, 'certificate']">{{ isThai() ? 'พิมพ์ใบรับรอง' : 'Print Cert' }}</a>
-                          } @else {
-                            <button type="button" class="sr-link-btn" (click)="issueCert(item)">{{ isThai() ? 'ออกใบรับรอง' : 'Issue Cert' }}</button>
-                          }
-                        }
-                        <button type="button" class="sr-link-btn" (click)="openEdit(item)">{{ isThai() ? 'แก้ไข' : 'Edit' }}</button>
-                        <button type="button" class="sr-link-btn" (click)="remove(item)">{{ isThai() ? 'ลบ' : 'Delete' }}</button>
-                      </span>
-                    </td>
-                  </tr>
-                }
-              </tbody>
-            </table>
+                    }
+                    <button type="button" class="sr-link-btn" (click)="openEdit(item)">{{ isThai() ? 'แก้ไข' : 'Edit' }}</button>
+                    <button type="button" class="sr-link-btn" (click)="remove(item)">{{ isThai() ? 'ลบ' : 'Delete' }}</button>
+                  </span>
+                </div>
+              </article>
+            }
           </div>
         }
       </div>
@@ -239,12 +266,59 @@ import {
           </div>
           <div class="sr-form-grid-2">
             <div>
-              <label class="sr-field-label">{{ isThai() ? 'พี่เลี้ยงหลัก (Mentor)' : 'Mentor' }}</label>
-              <app-select-dropdown [options]="employeeOptions()" [value]="form.mentorEmployeeId || ''" (valueChange)="onSelectEmployee('mentor', $event)" ariaLabel="Mentor" />
+              <label class="sr-field-label">
+                {{ isThai() ? 'พี่เลี้ยง (Mentor)' : 'Mentors' }}
+                @if (selectedMentorIds().length > 0) {
+                  <span class="sr-cell-sub">({{ selectedMentorIds().length }})</span>
+                }
+              </label>
+              <div style="border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); background: var(--bg-surface); max-height: 168px; overflow-y: auto; padding: 6px 8px; display: flex; flex-direction: column; gap: 4px;">
+                @if (employeeList().length === 0) {
+                  <span class="sr-cell-sub" style="padding: 4px;">{{ isThai() ? 'ไม่มีรายชื่อพนักงาน' : 'No employees' }}</span>
+                } @else {
+                  @for (emp of employeeList(); track emp.id) {
+                    <label style="display: flex; align-items: center; gap: 8px; padding: 4px 6px; border-radius: var(--radius-sm); cursor: pointer; font-size: 0.84rem;">
+                      <input
+                        type="checkbox"
+                        [checked]="selectedMentorIds().includes(emp.id)"
+                        (change)="toggleAssignee('mentor', emp.id)"
+                      />
+                      <span style="min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">{{ emp.fullNameTh }}</span>
+                    </label>
+                  }
+                }
+              </div>
+              @if (form.mentorName) {
+                <div class="sr-cell-sub" style="margin-top: 4px;">{{ form.mentorName }}</div>
+              }
             </div>
+
             <div>
-              <label class="sr-field-label">{{ isThai() ? 'HR ประจำตัว (HR Owner)' : 'HR Owner' }}</label>
-              <app-select-dropdown [options]="employeeOptions()" [value]="form.hrOwnerEmployeeId || ''" (valueChange)="onSelectEmployee('hr', $event)" ariaLabel="HR Owner" />
+              <label class="sr-field-label">
+                {{ isThai() ? 'HR ประจำตัว (HR Owner)' : 'HR Owners' }}
+                @if (selectedHrIds().length > 0) {
+                  <span class="sr-cell-sub">({{ selectedHrIds().length }})</span>
+                }
+              </label>
+              <div style="border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); background: var(--bg-surface); max-height: 168px; overflow-y: auto; padding: 6px 8px; display: flex; flex-direction: column; gap: 4px;">
+                @if (employeeList().length === 0) {
+                  <span class="sr-cell-sub" style="padding: 4px;">{{ isThai() ? 'ไม่มีรายชื่อพนักงาน' : 'No employees' }}</span>
+                } @else {
+                  @for (emp of employeeList(); track emp.id) {
+                    <label style="display: flex; align-items: center; gap: 8px; padding: 4px 6px; border-radius: var(--radius-sm); cursor: pointer; font-size: 0.84rem;">
+                      <input
+                        type="checkbox"
+                        [checked]="selectedHrIds().includes(emp.id)"
+                        (change)="toggleAssignee('hr', emp.id)"
+                      />
+                      <span style="min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">{{ emp.fullNameTh }}</span>
+                    </label>
+                  }
+                }
+              </div>
+              @if (form.hrOwnerName) {
+                <div class="sr-cell-sub" style="margin-top: 4px;">{{ form.hrOwnerName }}</div>
+              }
             </div>
           </div>
           <div class="sr-form-grid-2">
@@ -356,6 +430,15 @@ export class HrmInternshipsPageComponent implements OnInit {
   protected readonly fmtMoney = formatCurrencyThb;
 
   protected readonly items = signal<HrmInternshipDto[]>([]);
+  protected readonly activeCount = computed(() =>
+    this.items().filter((i) => i.status === 'ACTIVE').length,
+  );
+  protected readonly reviewCount = computed(() =>
+    this.items().filter((i) => i.status === 'HR_REVIEW').length,
+  );
+  protected readonly passedCount = computed(() =>
+    this.items().filter((i) => i.status === 'PASSED').length,
+  );
   protected readonly employeeList = signal<{ id: string; fullNameTh: string }[]>([]);
   protected readonly config = signal<HrmInternshipConfigDto>({
     criterion1Label: 'Technical',
@@ -462,9 +545,14 @@ export class HrmInternshipsPageComponent implements OnInit {
       });
   }
 
+  protected readonly selectedMentorIds = signal<string[]>([]);
+  protected readonly selectedHrIds = signal<string[]>([]);
+
   protected openCreate(): void {
     this.editingId.set(null);
     this.form = this.emptyForm();
+    this.selectedMentorIds.set([]);
+    this.selectedHrIds.set([]);
     this.formOpen.set(true);
   }
 
@@ -494,17 +582,42 @@ export class HrmInternshipsPageComponent implements OnInit {
       hrOwnerName: item.hrOwnerName,
       status: item.status,
     };
+    this.selectedMentorIds.set(this.resolveSelectedIds(item.mentorEmployeeId, item.mentorName));
+    this.selectedHrIds.set(this.resolveSelectedIds(item.hrOwnerEmployeeId, item.hrOwnerName));
     this.formOpen.set(true);
   }
 
-  protected onSelectEmployee(role: 'mentor' | 'hr', empId: string): void {
-    const found = this.employeeList().find((e) => e.id === empId);
+  private resolveSelectedIds(primaryId: string | null | undefined, namesCsv: string | null | undefined): string[] {
+    const ids = new Set<string>();
+    if (primaryId) ids.add(primaryId);
+    const names = (namesCsv ?? '')
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean);
+    for (const n of names) {
+      const match = this.employeeList().find((e) => e.fullNameTh.trim() === n);
+      if (match) ids.add(match.id);
+    }
+    return Array.from(ids);
+  }
+
+  protected toggleAssignee(role: 'mentor' | 'hr', empId: string): void {
+    const current = role === 'mentor' ? this.selectedMentorIds() : this.selectedHrIds();
+    const next = current.includes(empId)
+      ? current.filter((id) => id !== empId)
+      : [...current, empId];
+    const names = next
+      .map((id) => this.employeeList().find((e) => e.id === id)?.fullNameTh)
+      .filter((x): x is string => !!x);
+
     if (role === 'mentor') {
-      this.form.mentorEmployeeId = empId || null;
-      this.form.mentorName = found?.fullNameTh ?? '';
+      this.selectedMentorIds.set(next);
+      this.form.mentorEmployeeId = next[0] ?? null;
+      this.form.mentorName = names.join(', ');
     } else {
-      this.form.hrOwnerEmployeeId = empId || null;
-      this.form.hrOwnerName = found?.fullNameTh ?? '';
+      this.selectedHrIds.set(next);
+      this.form.hrOwnerEmployeeId = next[0] ?? null;
+      this.form.hrOwnerName = names.join(', ');
     }
   }
 

@@ -12,6 +12,7 @@ import { FormsModule } from '@angular/forms';
 import { HrmApi } from '../../../api/hrm.api';
 import { SlideOverDrawerComponent } from '../../../component/drawer/slide-over-drawer.component';
 import { EmptyStateComponent } from '../../../component/empty-state/empty-state.component';
+import { KpiCardComponent } from '../../../component/kpi-card/kpi-card.component';
 import { ComboOption, SelectDropdownComponent } from '../../../component/select-dropdown/select-dropdown.component';
 import { StatusIndicatorComponent, StatusTone } from '../../../component/status-indicator/status-indicator.component';
 import { LanguageService } from '../../../core/i18n/language.service';
@@ -20,7 +21,7 @@ import { HrmCalendarEventDto } from '../../../types/hrm/hrm.types';
 
 @Component({
   selector: 'app-hrm-calendar-page',
-  imports: [FormsModule, SlideOverDrawerComponent, EmptyStateComponent, StatusIndicatorComponent, SelectDropdownComponent],
+  imports: [FormsModule, SlideOverDrawerComponent, EmptyStateComponent, KpiCardComponent, StatusIndicatorComponent, SelectDropdownComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="sr-page">
@@ -39,6 +40,29 @@ import { HrmCalendarEventDto } from '../../../types/hrm/hrm.types';
           <button type="button" class="sr-btn sr-btn--primary sr-btn--sm" (click)="openCreate()">{{ isThai() ? 'เพิ่มวันหยุด / กิจกรรม' : 'Add Event' }}</button>
         </div>
       </header>
+
+      <div class="sr-kpi-band sr-kpi-band--4">
+        <app-kpi-card
+          [label]="isThai() ? 'รายการทั้งหมด' : 'Total events'"
+          [value]="'' + events().length"
+          [meta]="isThai() ? 'ปฏิทินบริษัท' : 'Company calendar'"
+        />
+        <app-kpi-card
+          [label]="isThai() ? 'วันหยุดนักขัตฤกษ์' : 'Holidays'"
+          [value]="'' + holidayCount()"
+          [meta]="isThai() ? 'วันหยุดทางการ' : 'Official holidays'"
+        />
+        <app-kpi-card
+          [label]="isThai() ? 'กิจกรรมบริษัท' : 'Events'"
+          [value]="'' + eventCount()"
+          [meta]="isThai() ? 'กำหนดการองค์กร' : 'Company events'"
+        />
+        <app-kpi-card
+          [label]="isThai() ? 'กำลังจะมาถึง' : 'Upcoming'"
+          [value]="'' + upcomingCount()"
+          [meta]="isThai() ? 'นับจากวันนี้' : 'From today'"
+        />
+      </div>
 
       @if (errorMessage()) {
         <div class="sr-error-banner" role="alert">
@@ -164,6 +188,16 @@ export class HrmCalendarPageComponent implements OnInit {
   ]);
 
   protected readonly events = signal<HrmCalendarEventDto[]>([]);
+  protected readonly holidayCount = computed(() =>
+    this.events().filter((e) => (e.eventType || '').toUpperCase() === 'HOLIDAY').length,
+  );
+  protected readonly eventCount = computed(() =>
+    this.events().filter((e) => (e.eventType || '').toUpperCase() !== 'HOLIDAY').length,
+  );
+  protected readonly upcomingCount = computed(() => {
+    const today = new Date().toISOString().slice(0, 10);
+    return this.events().filter((e) => e.startDate >= today).length;
+  });
   protected readonly search = signal('');
   protected readonly errorMessage = signal<string | null>(null);
   protected readonly isSaving = signal(false);

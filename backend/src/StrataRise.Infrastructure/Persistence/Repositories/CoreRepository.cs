@@ -1028,6 +1028,16 @@ public sealed class CoreRepository : ICoreRepository
             article.BodyMarkdown, article.UpdatedByName, article.Version, article.UpdatedAt ?? article.CreatedAt);
     }
 
+    public async Task DeleteKnowledgeArticleAsync(Guid tenantId, Guid articleId, CancellationToken ct)
+    {
+        var article = await _db.KnowledgeArticles
+            .FirstOrDefaultAsync(a => a.TenantId == tenantId && a.Id == articleId, ct)
+            ?? throw new DomainException("Knowledge article not found.");
+
+        article.SoftDelete();
+        await _db.SaveChangesAsync(ct);
+    }
+
     public async Task<UserSettingsViewModel> GetUserSettingsAsync(Guid tenantId, Guid userId, CancellationToken ct)
     {
         var user = await _db.Users.AsNoTracking().FirstOrDefaultAsync(u => u.Id == userId, ct);
@@ -1170,7 +1180,7 @@ public sealed class CoreRepository : ICoreRepository
         Guid tenantId, Guid userId, CancellationToken ct)
     {
         var rows = await _db.EmployeePayslips.AsNoTracking()
-            .Where(p => p.TenantId == tenantId && p.UserId == userId)
+            .Where(p => p.TenantId == tenantId && p.UserId == userId && p.IsLocked)
             .OrderByDescending(p => p.PayDate)
             .ToListAsync(ct);
 

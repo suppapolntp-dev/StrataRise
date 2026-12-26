@@ -13,6 +13,7 @@ import { CoreApi } from '../../../api/core.api';
 import { DatePickerModalComponent } from '../../../component/date-picker-modal/date-picker-modal.component';
 import { SlideOverDrawerComponent } from '../../../component/drawer/slide-over-drawer.component';
 import { EmptyStateComponent } from '../../../component/empty-state/empty-state.component';
+import { KpiCardComponent } from '../../../component/kpi-card/kpi-card.component';
 import { ComboOption, SelectDropdownComponent } from '../../../component/select-dropdown/select-dropdown.component';
 import { StatusIndicatorComponent, StatusTone } from '../../../component/status-indicator/status-indicator.component';
 import { LanguageService } from '../../../core/i18n/language.service';
@@ -29,7 +30,7 @@ interface CalendarDayCell {
 
 @Component({
   selector: 'app-core-calendar-page',
-  imports: [FormsModule, SlideOverDrawerComponent, EmptyStateComponent, StatusIndicatorComponent, SelectDropdownComponent, DatePickerModalComponent],
+  imports: [FormsModule, SlideOverDrawerComponent, EmptyStateComponent, KpiCardComponent, StatusIndicatorComponent, SelectDropdownComponent, DatePickerModalComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="sr-page">
@@ -57,6 +58,29 @@ interface CalendarDayCell {
           </button>
         </div>
       </header>
+
+      <div class="sr-kpi-band sr-kpi-band--4">
+        <app-kpi-card
+          [label]="isThai() ? 'รายการทั้งหมด' : 'Total events'"
+          [value]="'' + events().length"
+          [meta]="monthLabel()"
+        />
+        <app-kpi-card
+          [label]="isThai() ? 'วันหยุดบริษัท' : 'Holidays'"
+          [value]="'' + holidayCount()"
+          [meta]="isThai() ? 'วันหยุดทางการ' : 'Official holidays'"
+        />
+        <app-kpi-card
+          [label]="isThai() ? 'กิจกรรมองค์กร' : 'Company events'"
+          [value]="'' + companyEventCount()"
+          [meta]="isThai() ? 'ประกาศโดยบริษัท' : 'Org schedule'"
+        />
+        <app-kpi-card
+          [label]="isThai() ? 'นัดส่วนตัว' : 'Personal'"
+          [value]="'' + personalCount()"
+          [meta]="isThai() ? 'ตารางของคุณ' : 'Your notes'"
+        />
+      </div>
 
       @if (errorMessage()) {
         <div class="sr-error-banner" role="alert">
@@ -228,6 +252,15 @@ export class CoreCalendarPageComponent implements OnInit {
   protected readonly viewYear = signal(new Date().getFullYear());
   protected readonly viewMonth = signal(new Date().getMonth());
   protected readonly events = signal<CoreCalendarEventDto[]>([]);
+  protected readonly holidayCount = computed(() =>
+    this.events().filter((e) => (e.eventType || '').toUpperCase() === 'HOLIDAY').length,
+  );
+  protected readonly companyEventCount = computed(() =>
+    this.events().filter((e) => (e.eventType || '').toUpperCase() !== 'HOLIDAY' && e.scope !== 'PERSONAL').length,
+  );
+  protected readonly personalCount = computed(() =>
+    this.events().filter((e) => e.scope === 'PERSONAL').length,
+  );
   protected readonly errorMessage = signal<string | null>(null);
   protected readonly isSaving = signal(false);
 

@@ -19,6 +19,7 @@ import { UnderlineTabItem, UnderlineTabsComponent } from '../../../component/und
 import { LanguageService } from '../../../core/i18n/language.service';
 import { formatDateShort } from '../../../core/utils/core-format';
 import { HrmInternshipConfigDto, HrmInternshipDto, InternshipStatus } from '../../../types/hrm/internship.types';
+import { CoreProbationPanelComponent } from './core-probation-panel.component';
 
 type InternTabId = 'ALL' | 'PENDING' | 'REVIEW' | 'PASSED';
 
@@ -32,6 +33,7 @@ type InternTabId = 'ALL' | 'PENDING' | 'REVIEW' | 'PASSED';
     EmptyStateComponent,
     StatusIndicatorComponent,
     SlideOverDrawerComponent,
+    CoreProbationPanelComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -51,13 +53,19 @@ type InternTabId = 'ALL' | 'PENDING' | 'REVIEW' | 'PASSED';
           </p>
         </div>
         <div class="sr-header-actions">
-          <button type="button" class="sr-btn sr-btn--secondary sr-btn--sm" (click)="load()">
-            {{ isThai() ? 'รีเฟรช' : 'Refresh' }}
-          </button>
+          @if (sectionMode() === 'interns') {
+            <button type="button" class="sr-btn sr-btn--secondary sr-btn--sm" (click)="load()">
+              {{ isThai() ? 'รีเฟรช' : 'Refresh' }}
+            </button>
+          }
         </div>
       </header>
 
-      @if (errorMessage()) {
+      <app-underline-tabs [tabs]="sectionTabs()" [activeId]="sectionMode()" (tabSelect)="onSectionChange($event)" />
+
+      @if (sectionMode() === 'probation') {
+        <app-core-probation-panel />
+      } @else if (errorMessage()) {
         <div class="sr-error-banner" role="alert">
           <app-status-indicator tone="danger" [label]="errorMessage()!" />
           <button type="button" class="sr-btn sr-btn--secondary sr-btn--sm" (click)="load()">
@@ -300,6 +308,14 @@ export class CoreInternsPageComponent implements OnInit {
     defaultSignerTitle: '',
     companyDisplayName: '',
   });
+  protected readonly sectionMode = signal<'interns' | 'probation'>('interns');
+  protected readonly sectionTabs = computed<UnderlineTabItem[]>(() => [
+    { id: 'interns', label: this.isThai() ? 'นักศึกษาฝึกงาน' : 'Interns', count: this.items().length },
+    { id: 'probation', label: this.isThai() ? 'พนักงานทดลองงาน (30/60/90)' : 'Probation (30/60/90)' },
+  ]);
+  protected onSectionChange(id: string): void {
+    this.sectionMode.set(id === 'probation' ? 'probation' : 'interns');
+  }
   protected readonly activeTab = signal<InternTabId>('ALL');
   protected readonly search = signal('');
   protected readonly loading = signal(false);

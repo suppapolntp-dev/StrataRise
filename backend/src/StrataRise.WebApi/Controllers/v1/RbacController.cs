@@ -63,6 +63,17 @@ public sealed class RbacController : ControllerBase
         return Ok(permissions);
     }
 
+    [HttpPut("roles/{roleId:guid}/parents")]
+    [RequirePermission("it.rbac.manage")]
+    public async Task<ActionResult<RoleViewModel>> UpdateRoleParents(
+        Guid roleId,
+        [FromBody] UpdateRoleParentsRequestViewModel request,
+        CancellationToken cancellationToken)
+    {
+        var updated = await _rbacService.UpdateRoleParentsAsync(roleId, request, cancellationToken);
+        return Ok(updated);
+    }
+
     [HttpPut("roles/{roleId:guid}/permissions")]
     [RequirePermission("it.rbac.manage")]
     public async Task<ActionResult<RoleViewModel>> UpdateRolePermissions(

@@ -25,22 +25,39 @@ public sealed class ErpService
         return "OK";
     }
 
-    public Task<IReadOnlyList<ErpBusinessPartnerViewModel>> GetPartnersAsync(CancellationToken ct) => _repository.GetPartnersAsync(ct);
+    public Task<IReadOnlyList<ErpBusinessPartnerViewModel>> GetPartnersAsync(bool? isCustomer, bool? isVendor, CancellationToken ct) => _repository.GetPartnersAsync(isCustomer, isVendor, ct);
+    public Task<ErpBusinessPartnerViewModel> GetPartnerByIdAsync(Guid id, CancellationToken ct) => _repository.GetPartnerByIdAsync(id, ct);
     public Task<ErpBusinessPartnerViewModel> CreatePartnerAsync(CreateErpBusinessPartnerRequest req, CancellationToken ct) => _repository.CreatePartnerAsync(req, ct);
     public Task<ErpBusinessPartnerViewModel> UpdatePartnerAsync(Guid id, UpdateErpBusinessPartnerRequest req, CancellationToken ct) => _repository.UpdatePartnerAsync(id, req, ct);
     public Task DeletePartnerAsync(Guid id, CancellationToken ct) => _repository.DeletePartnerAsync(id, ct);
 
+    public Task<IReadOnlyList<CrmPartnerContactViewModel>> GetPartnerContactsAsync(Guid partnerId, CancellationToken ct) => _repository.GetPartnerContactsAsync(partnerId, ct);
+    public Task<CrmPartnerContactViewModel> CreatePartnerContactAsync(Guid partnerId, CreateCrmPartnerContactRequest req, CancellationToken ct) => _repository.CreatePartnerContactAsync(partnerId, req, ct);
+    public Task<CrmPartnerContactViewModel> UpdatePartnerContactAsync(Guid partnerId, Guid contactId, UpdateCrmPartnerContactRequest req, CancellationToken ct) => _repository.UpdatePartnerContactAsync(partnerId, contactId, req, ct);
+    public Task DeletePartnerContactAsync(Guid partnerId, Guid contactId, CancellationToken ct) => _repository.DeletePartnerContactAsync(partnerId, contactId, ct);
+
+    public Task<IReadOnlyList<CrmActivityViewModel>> GetActivitiesAsync(Guid? partnerId, Guid? dealId, Guid? ticketId, string? activityType, string? status, CancellationToken ct) => _repository.GetActivitiesAsync(partnerId, dealId, ticketId, activityType, status, ct);
+    public Task<CrmActivityViewModel> CreateActivityAsync(CreateCrmActivityRequest req, CancellationToken ct) => _repository.CreateActivityAsync(req, ct);
+    public Task<CrmActivityViewModel> UpdateActivityAsync(Guid id, UpdateCrmActivityRequest req, CancellationToken ct) => _repository.UpdateActivityAsync(id, req, ct);
+    public Task<CrmActivityViewModel> CompleteActivityAsync(Guid id, string outcome, CancellationToken ct) => _repository.CompleteActivityAsync(id, outcome, ct);
+    public Task DeleteActivityAsync(Guid id, CancellationToken ct) => _repository.DeleteActivityAsync(id, ct);
+
     public Task<IReadOnlyList<ErpDealLeadViewModel>> GetDealsAsync(CancellationToken ct) => _repository.GetDealsAsync(ct);
+    public Task<ErpDealLeadViewModel> GetDealByIdAsync(Guid id, CancellationToken ct) => _repository.GetDealByIdAsync(id, ct);
     public Task<ErpDealLeadViewModel> CreateDealAsync(CreateErpDealLeadRequest req, CancellationToken ct) => _repository.CreateDealAsync(req, ct);
-    public Task<ErpDealLeadViewModel> UpdateDealStageAsync(Guid id, string stage, CancellationToken ct) => _repository.UpdateDealStageAsync(id, stage, ct);
+    public Task<ErpDealLeadViewModel> UpdateDealStageAsync(Guid id, string stage, string? lossReason, string? lossNote, CancellationToken ct) => _repository.UpdateDealStageAsync(id, stage, lossReason, lossNote, ct);
     public Task<ErpDealLeadViewModel> UpdateDealAsync(Guid id, UpdateErpDealLeadRequest req, CancellationToken ct) => _repository.UpdateDealAsync(id, req, ct);
     public Task DeleteDealAsync(Guid id, CancellationToken ct) => _repository.DeleteDealAsync(id, ct);
+    public Task<ErpSalesDocumentViewModel> ConvertDealToQuoteAsync(Guid dealId, CancellationToken ct) => _repository.ConvertDealToQuoteAsync(dealId, ct);
 
     public Task<IReadOnlyList<ErpSalesDocumentViewModel>> GetSalesDocsAsync(string? docType, CancellationToken ct) => _repository.GetSalesDocsAsync(docType, ct);
+    public Task<ErpSalesDocDetailViewModel> GetSalesDocDetailAsync(Guid id, CancellationToken ct) => _repository.GetSalesDocDetailAsync(id, ct);
     public Task<ErpSalesDocumentViewModel> CreateSalesDocAsync(CreateErpSalesDocumentRequest req, CancellationToken ct) => _repository.CreateSalesDocAsync(req, ct);
     public Task<ErpSalesDocumentViewModel> UpdateSalesDocStatusAsync(Guid id, string status, CancellationToken ct) => _repository.UpdateSalesDocStatusAsync(id, status, ct);
     public Task<ErpSalesDocumentViewModel> UpdateSalesDocAsync(Guid id, UpdateErpSalesDocumentRequest req, CancellationToken ct) => _repository.UpdateSalesDocAsync(id, req, ct);
     public Task DeleteSalesDocAsync(Guid id, CancellationToken ct) => _repository.DeleteSalesDocAsync(id, ct);
+    public Task<ErpSalesDocDetailViewModel> ReplaceSalesDocItemsAsync(Guid salesDocId, ReplaceSalesDocItemsRequest req, CancellationToken ct) => _repository.ReplaceSalesDocItemsAsync(salesDocId, req, ct);
+    public Task<ConvertSalesDocResultViewModel> ConvertSalesDocAsync(Guid salesDocId, string targetDocType, CancellationToken ct) => _repository.ConvertSalesDocAsync(salesDocId, targetDocType, ct);
 
     public Task<IReadOnlyList<ErpSalesTargetViewModel>> GetSalesTargetsAsync(CancellationToken ct) => _repository.GetSalesTargetsAsync(ct);
     public Task<ErpSalesTargetViewModel> CreateSalesTargetAsync(CreateErpSalesTargetRequest req, CancellationToken ct) => _repository.CreateSalesTargetAsync(req, ct);

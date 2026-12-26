@@ -76,7 +76,7 @@ import { StatusIndicatorComponent } from '../../../component/status-indicator/st
       <app-slide-over-drawer
         [open]="!!selectedJob()"
         [title]="selectedJob() ? 'สมัครงาน: ' + selectedJob()!.title : ''"
-        (closeDrawer)="selectedJob.set(null)"
+        (close)="selectedJob.set(null)"
       >
         @if (selectedJob(); as job) {
           <form class="sr-form-stack" (ngSubmit)="submitApply()">

@@ -9,7 +9,7 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { ErpApi } from '../../../api/erp.api';
 import { SlideOverDrawerComponent } from '../../../component/drawer/slide-over-drawer.component';
 import { EmptyStateComponent } from '../../../component/empty-state/empty-state.component';
@@ -18,11 +18,11 @@ import { ComboOption, SelectDropdownComponent } from '../../../component/select-
 import { StatusIndicatorComponent } from '../../../component/status-indicator/status-indicator.component';
 import { LanguageService } from '../../../core/i18n/language.service';
 import { formatCurrencyThb, formatDateShort, statusToneOf } from '../../../core/utils/core-format';
-import { ErpSalesDocumentDto } from '../../../types/erp/erp.types';
+import { ErpBusinessPartnerDto, ErpSalesDocumentDto } from '../../../types/erp/erp.types';
 
 @Component({
   selector: 'app-sales-quotations-page',
-  imports: [FormsModule, StatusIndicatorComponent, EmptyStateComponent, SlideOverDrawerComponent, ModalDialogComponent, SelectDropdownComponent],
+  imports: [FormsModule, RouterLink, StatusIndicatorComponent, EmptyStateComponent, SlideOverDrawerComponent, ModalDialogComponent, SelectDropdownComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="sr-page">
@@ -66,7 +66,7 @@ import { ErpSalesDocumentDto } from '../../../types/erp/erp.types';
               <tbody>
                 @for (q of paged(); track q.id) {
                   <tr>
-                    <td class="sr-mono-id"><button type="button" class="sr-link-btn" (click)="detailItem.set(q)">{{ q.docNumber }}</button></td>
+                    <td class="sr-mono-id"><a class="sr-link-btn" [routerLink]="['/crm/quotations', q.id]">{{ q.docNumber }}</a></td>
                     <td class="sr-cell-strong">{{ q.customerName }}</td>
                     <td class="col-numeric">{{ fmtDate(q.issueDate) }}</td>
                     <td class="col-numeric">฿{{ fmtMoney(q.totalAmount) }}</td>
@@ -74,9 +74,14 @@ import { ErpSalesDocumentDto } from '../../../types/erp/erp.types';
                     <td><app-status-indicator [tone]="toneOf(q.status)" [label]="q.status" /></td>
                     <td class="col-numeric">
                       <div class="sr-row-actions">
+                        <a class="sr-link-btn" [routerLink]="['/crm/quotations', q.id]">{{ isThai() ? 'รายการสินค้า' : 'Line Items' }}</a>
+                        <a class="sr-link-btn" [href]="printUrl(q.id)" target="_blank" rel="noopener">PDF</a>
                         <button type="button" class="sr-link-btn" (click)="openEdit(q)">{{ isThai() ? 'แก้ไข' : 'Edit' }}</button>
                         @if (q.status === 'DRAFT' || q.status === 'SENT') {
                           <button type="button" class="sr-link-btn" (click)="updateStatus(q, 'APPROVED')">{{ isThai() ? 'อนุมัติ' : 'Approve' }}</button>
+                        }
+                        @if (q.status === 'APPROVED') {
+                          <button type="button" class="sr-link-btn" (click)="convertToSo(q)">{{ isThai() ? 'แปลงเป็น SO' : 'To SO' }}</button>
                         }
                         <button type="button" class="sr-link-btn sr-link-btn--danger" (click)="promptDelete(q)">{{ isThai() ? 'ลบ' : 'Delete' }}</button>
                       </div>
@@ -120,7 +125,10 @@ import { ErpSalesDocumentDto } from '../../../types/erp/erp.types';
       <app-slide-over-drawer [open]="drawerOpen()" [title]="editingItem() ? (isThai() ? 'แก้ไขใบเสนอราคา' : 'Edit Quotation') : (isThai() ? 'สร้างใบเสนอราคาใหม่' : 'New Quotation')" (close)="drawerOpen.set(false)">
         <form class="sr-form-stack" (ngSubmit)="save()">
           @if (!editingItem()) { <div class="sr-field"><label class="sr-field-label">{{ isThai() ? 'เลขที่เอกสาร' : 'Doc Number' }}</label><input class="sr-field-input" [(ngModel)]="form.docNumber" name="docNumber" required placeholder="QT-2026-003" /></div> }
-          <div class="sr-field"><label class="sr-field-label">{{ isThai() ? 'ลูกค้า' : 'Customer' }}</label><input class="sr-field-input" [(ngModel)]="form.customerName" name="customerName" required /></div>
+          <div class="sr-form-grid-2">
+            <div class="sr-field"><label class="sr-field-label">{{ isThai() ? 'เลือกลูกค้าจากทะเบียน' : 'Customer Account' }}</label><app-select-dropdown [options]="customerOptions()" [value]="form.partnerId || 'CUSTOM'" (valueChange)="onCustomerPick($event)" ariaLabel="Customer" /></div>
+            <div class="sr-field"><label class="sr-field-label">{{ isThai() ? 'ชื่อลูกค้า' : 'Customer Name' }}</label><input class="sr-field-input" [(ngModel)]="form.customerName" name="customerName" required /></div>
+          </div>
           <div class="sr-form-grid-2">
             <div class="sr-field"><label class="sr-field-label">{{ isThai() ? 'วันที่ออก' : 'Issue Date' }}</label><input class="sr-field-input" type="date" [(ngModel)]="form.issueDate" name="issueDate" required /></div>
             <div class="sr-field"><label class="sr-field-label">{{ isThai() ? 'สถานะ' : 'Status' }}</label><app-select-dropdown [options]="quotationStatusOptions" [value]="form.status" (valueChange)="form.status = $event" ariaLabel="Status" /></div>
@@ -178,6 +186,11 @@ export class SalesQuotationsPageComponent implements OnInit {
   protected readonly errorMessage = signal<string | null>(null);
   protected readonly toastMessage = signal<string | null>(null);
   protected readonly docs = signal<ErpSalesDocumentDto[]>([]);
+  protected readonly customers = signal<ErpBusinessPartnerDto[]>([]);
+  protected readonly customerOptions = computed<ComboOption[]>(() => [
+    { value: 'CUSTOM', label: this.isThai() ? '— ระบุชื่อเอง —' : '— Manual Name —' },
+    ...this.customers().map((c) => ({ value: c.id, label: `${c.partnerCode} · ${c.name}` })),
+  ]);
   protected readonly searchQuery = signal('');
   protected readonly filterStatus = signal('ALL');
   protected readonly page = signal(1);
@@ -188,7 +201,7 @@ export class SalesQuotationsPageComponent implements OnInit {
   protected readonly deleteTarget = signal<ErpSalesDocumentDto | null>(null);
   protected deleteConfirmText = '';
 
-  protected form = { docNumber: '', customerName: '', issueDate: new Date().toISOString().slice(0, 10), totalAmount: 0, depositAmount: 0, status: 'DRAFT', notes: '' };
+  protected form = { docNumber: '', partnerId: null as string | null, customerName: '', issueDate: new Date().toISOString().slice(0, 10), totalAmount: 0, depositAmount: 0, status: 'DRAFT', notes: '' };
 
   protected readonly totalAmount = computed(() => this.docs().reduce((s, q) => s + q.totalAmount, 0));
   protected readonly totalDeposit = computed(() => this.docs().reduce((s, q) => s + q.depositAmount, 0));
@@ -220,20 +233,46 @@ export class SalesQuotationsPageComponent implements OnInit {
       next: (r) => { this.docs.set(r); this.loading.set(false); },
       error: () => { this.errorMessage.set(this.isThai() ? 'โหลดข้อมูลใบเสนอราคาไม่สำเร็จ' : 'Unable to load quotations.'); this.loading.set(false); },
     });
+    this.erp.getPartners({ isCustomer: true }).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: (c) => this.customers.set(c),
+      error: () => {},
+    });
   }
   protected onSearch(v: string): void { this.searchQuery.set(v); this.page.set(1); this.syncUrl(); }
   protected setStatus(v: string): void { this.filterStatus.set(v); this.page.set(1); this.syncUrl(); }
   protected setPage(p: number): void { this.page.set(Math.max(1, Math.min(this.totalPages(), p))); this.syncUrl(); }
-  protected openCreate(): void { this.editingItem.set(null); this.form = { docNumber: '', customerName: '', issueDate: new Date().toISOString().slice(0, 10), totalAmount: 0, depositAmount: 0, status: 'DRAFT', notes: '' }; this.drawerOpen.set(true); }
-  protected openEdit(q: ErpSalesDocumentDto): void { this.editingItem.set(q); this.form = { docNumber: q.docNumber, customerName: q.customerName, issueDate: q.issueDate, totalAmount: q.totalAmount, depositAmount: q.depositAmount, status: q.status, notes: q.notes }; this.drawerOpen.set(true); }
+  protected openCreate(): void { this.editingItem.set(null); this.form = { docNumber: '', partnerId: null, customerName: '', issueDate: new Date().toISOString().slice(0, 10), totalAmount: 0, depositAmount: 0, status: 'DRAFT', notes: '' }; this.drawerOpen.set(true); }
+  protected openEdit(q: ErpSalesDocumentDto): void { this.editingItem.set(q); this.form = { docNumber: q.docNumber, partnerId: q.partnerId ?? null, customerName: q.customerName, issueDate: q.issueDate, totalAmount: q.totalAmount, depositAmount: q.depositAmount, status: q.status, notes: q.notes }; this.drawerOpen.set(true); }
+  protected onCustomerPick(val: string): void {
+    if (val === 'CUSTOM') { this.form.partnerId = null; return; }
+    const found = this.customers().find((c) => c.id === val);
+    this.form.partnerId = found?.id ?? null;
+    if (found) this.form.customerName = found.name;
+  }
+  protected printUrl(id: string): string { return this.erp.getSalesDocPrintUrl(id); }
+  protected convertToSo(q: ErpSalesDocumentDto): void {
+    this.erp.convertSalesDoc(q.id, 'SO').pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: () => { this.showToast(this.isThai() ? 'แปลงเป็นใบสั่งขายแล้ว' : 'Converted to SO.'); this.load(); },
+      error: () => this.errorMessage.set(this.isThai() ? 'แปลงเอกสารไม่สำเร็จ' : 'Failed to convert to SO.'),
+    });
+  }
   protected save(): void {
     this.saving.set(true);
     const e = this.editingItem();
     const req = e
-      ? this.erp.updateSalesDoc(e.id, { docType: 'QUOTATION', customerName: this.form.customerName, issueDate: this.form.issueDate, totalAmount: Number(this.form.totalAmount), depositAmount: Number(this.form.depositAmount), status: this.form.status, notes: this.form.notes })
-      : this.erp.createSalesDoc({ docType: 'QUOTATION', docNumber: this.form.docNumber, customerName: this.form.customerName, issueDate: this.form.issueDate, totalAmount: Number(this.form.totalAmount), depositAmount: Number(this.form.depositAmount), notes: this.form.notes });
+      ? this.erp.updateSalesDoc(e.id, { docType: 'QUOTATION', partnerId: this.form.partnerId, customerName: this.form.customerName, issueDate: this.form.issueDate, totalAmount: Number(this.form.totalAmount), depositAmount: Number(this.form.depositAmount), status: this.form.status, notes: this.form.notes })
+      : this.erp.createSalesDoc({ docType: 'QUOTATION', docNumber: this.form.docNumber, partnerId: this.form.partnerId, customerName: this.form.customerName, issueDate: this.form.issueDate, totalAmount: Number(this.form.totalAmount), depositAmount: Number(this.form.depositAmount), notes: this.form.notes });
     req.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: () => { this.saving.set(false); this.drawerOpen.set(false); this.showToast(this.isThai() ? 'บันทึกใบเสนอราคาแล้ว' : 'Quotation saved.'); this.load(); },
+      next: (saved) => {
+        this.saving.set(false);
+        this.drawerOpen.set(false);
+        if (!e && saved?.id) {
+          void this.router.navigate(['/crm/quotations', saved.id]);
+          return;
+        }
+        this.showToast(this.isThai() ? 'บันทึกใบเสนอราคาแล้ว' : 'Quotation saved.');
+        this.load();
+      },
       error: () => { this.saving.set(false); this.errorMessage.set(this.isThai() ? 'บันทึกไม่สำเร็จ' : 'Failed to save.'); },
     });
   }

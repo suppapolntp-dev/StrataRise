@@ -42,6 +42,11 @@ public sealed class RbacRepository : IRbacRepository
             select new { rp.RoleId, p.PermissionKey })
             .ToListAsync(cancellationToken);
 
+        var parentRows = await _dbContext.RoleParents
+            .AsNoTracking()
+            .Where(rp => rp.TenantId == tenantId && roleIds.Contains(rp.RoleId))
+            .ToListAsync(cancellationToken);
+
         var result = new List<RoleViewModel>();
         foreach (var role in roles)
         {
@@ -51,7 +56,12 @@ public sealed class RbacRepository : IRbacRepository
                 .OrderBy(k => k)
                 .ToList();
 
-            result.Add(new RoleViewModel(role.Id, role.Code, role.Name, role.IsSystem, keys));
+            var parentIds = parentRows
+                .Where(x => x.RoleId == role.Id)
+                .Select(x => x.ParentRoleId)
+                .ToList();
+
+            result.Add(new RoleViewModel(role.Id, role.Code, role.Name, role.IsSystem, keys, parentIds));
         }
 
         return result;
@@ -85,9 +95,34 @@ public sealed class RbacRepository : IRbacRepository
 
         var role = Role.Create(tenantId, normalizedCode, request.Name, isSystem: false);
         _dbContext.Roles.Add(role);
+
+        var distinctParentIds = (request.ParentRoleIds ?? [])
+            .Where(id => id != Guid.Empty)
+            .Distinct()
+            .ToList();
+
+        if (distinctParentIds.Count > 0)
+        {
+            var validParents = await _dbContext.Roles
+                .AsNoTracking()
+                .Where(r => r.TenantId == tenantId && distinctParentIds.Contains(r.Id))
+                .Select(r => r.Id)
+                .ToListAsync(cancellationToken);
+
+            if (validParents.Count != distinctParentIds.Count)
+            {
+                throw new DomainException("One or more parent roles were not found in the active tenant.");
+            }
+
+            foreach (var parentId in distinctParentIds)
+            {
+                _dbContext.RoleParents.Add(RoleParent.Create(tenantId, role.Id, parentId));
+            }
+        }
+
         await _dbContext.SaveChangesAsync(cancellationToken);
 
-        return new RoleViewModel(role.Id, role.Code, role.Name, role.IsSystem, []);
+        return new RoleViewModel(role.Id, role.Code, role.Name, role.IsSystem, [], distinctParentIds);
     }
 
     public async Task<RoleViewModel> UpdateRoleAsync(
@@ -116,7 +151,186 @@ public sealed class RbacRepository : IRbacRepository
             .OrderBy(k => k)
             .ToListAsync(cancellationToken);
 
-        return new RoleViewModel(role.Id, role.Code, role.Name, role.IsSystem, keys);
+        var parentIds = await _dbContext.RoleParents
+            .AsNoTracking()
+            .Where(rp => rp.TenantId == tenantId && rp.RoleId == role.Id)
+            .Select(rp => rp.ParentRoleId)
+            .ToListAsync(cancellationToken);
+
+        return new RoleViewModel(role.Id, role.Code, role.Name, role.IsSystem, keys, parentIds);
+    }
+
+    public async Task<RoleViewModel> UpdateRoleParentsAsync(
+        Guid roleId,
+        IReadOnlyList<Guid> parentRoleIds,
+        CancellationToken cancellationToken = default)
+    {
+        var tenantId = RequireTenantId();
+
+        var role = await _dbContext.Roles
+            .AsNoTracking()
+            .FirstOrDefaultAsync(r => r.Id == roleId && r.TenantId == tenantId, cancellationToken)
+            ?? throw new KeyNotFoundException("Role not found in the active tenant.");
+
+        var distinctParentIds = parentRoleIds
+            .Where(id => id != Guid.Empty)
+            .Distinct()
+            .ToList();
+
+        if (distinctParentIds.Contains(roleId))
+        {
+            throw new DomainException("A role cannot inherit from itself.");
+        }
+
+        if (distinctParentIds.Count > 0)
+        {
+            var validCount = await _dbContext.Roles
+                .AsNoTracking()
+                .CountAsync(r => r.TenantId == tenantId && distinctParentIds.Contains(r.Id), cancellationToken);
+            if (validCount != distinctParentIds.Count)
+            {
+                throw new DomainException("One or more parent roles were not found in the active tenant.");
+            }
+        }
+
+        // Cycle check: no proposed parent can be a descendant of roleId
+        var allEdges = await _dbContext.RoleParents
+            .AsNoTracking()
+            .Where(rp => rp.TenantId == tenantId)
+            .ToListAsync(cancellationToken);
+
+        var childrenByParent = allEdges
+            .GroupBy(e => e.ParentRoleId)
+            .ToDictionary(g => g.Key, g => g.Select(x => x.RoleId).ToList());
+
+        var descendants = new HashSet<Guid>();
+        var queue = new Queue<Guid>();
+        queue.Enqueue(roleId);
+        while (queue.Count > 0)
+        {
+            var curr = queue.Dequeue();
+            if (!childrenByParent.TryGetValue(curr, out var kids)) continue;
+            foreach (var kid in kids)
+            {
+                if (descendants.Add(kid)) queue.Enqueue(kid);
+            }
+        }
+
+        if (distinctParentIds.Any(descendants.Contains))
+        {
+            throw new DomainException("Circular role inheritance is not allowed.");
+        }
+
+        await using var transaction = await _dbContext.Database.BeginTransactionAsync(cancellationToken);
+
+        var existingLinks = await _dbContext.RoleParents
+            .Where(rp => rp.TenantId == tenantId && rp.RoleId == roleId)
+            .ToListAsync(cancellationToken);
+        _dbContext.RoleParents.RemoveRange(existingLinks);
+
+        foreach (var parentId in distinctParentIds)
+        {
+            _dbContext.RoleParents.Add(RoleParent.Create(tenantId, roleId, parentId));
+        }
+
+        await _dbContext.SaveChangesAsync(cancellationToken);
+
+        // Cascade prune this role and all descendants to stay within new parent ceiling
+        await CascadePrunePermissionsAsync(tenantId, [roleId], cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+
+        var keys = await (
+            from rp in _dbContext.RolePermissions.AsNoTracking()
+            join p in _dbContext.Permissions.AsNoTracking() on rp.PermissionId equals p.Id
+            where rp.RoleId == role.Id
+            select p.PermissionKey)
+            .OrderBy(k => k)
+            .ToListAsync(cancellationToken);
+
+        return new RoleViewModel(role.Id, role.Code, role.Name, role.IsSystem, keys, distinctParentIds);
+    }
+
+    private async Task CascadePrunePermissionsAsync(
+        Guid tenantId,
+        IEnumerable<Guid> startRoleIds,
+        CancellationToken cancellationToken)
+    {
+        var allEdges = await _dbContext.RoleParents
+            .AsNoTracking()
+            .Where(rp => rp.TenantId == tenantId)
+            .ToListAsync(cancellationToken);
+
+        var parentsByRole = allEdges
+            .GroupBy(e => e.RoleId)
+            .ToDictionary(g => g.Key, g => g.Select(x => x.ParentRoleId).ToList());
+
+        var childrenByParent = allEdges
+            .GroupBy(e => e.ParentRoleId)
+            .ToDictionary(g => g.Key, g => g.Select(x => x.RoleId).ToList());
+
+        var tenantRoleIds = await _dbContext.Roles
+            .AsNoTracking()
+            .Where(r => r.TenantId == tenantId)
+            .Select(r => r.Id)
+            .ToListAsync(cancellationToken);
+
+        var allRolePerms = await _dbContext.RolePermissions
+            .Where(rp => tenantRoleIds.Contains(rp.RoleId))
+            .ToListAsync(cancellationToken);
+
+        var permsByRole = allRolePerms
+            .GroupBy(rp => rp.RoleId)
+            .ToDictionary(g => g.Key, g => g.Select(x => x.PermissionId).ToHashSet());
+
+        var queue = new Queue<Guid>(startRoleIds);
+        var visited = new HashSet<Guid>();
+        var toRemove = new List<RolePermission>();
+
+        while (queue.Count > 0)
+        {
+            var curr = queue.Dequeue();
+            if (!visited.Add(curr)) continue;
+
+            if (parentsByRole.TryGetValue(curr, out var parentIds) && parentIds.Count > 0)
+            {
+                var ceiling = new HashSet<Guid>();
+                foreach (var pid in parentIds)
+                {
+                    if (permsByRole.TryGetValue(pid, out var pset))
+                    {
+                        ceiling.UnionWith(pset);
+                    }
+                }
+
+                if (permsByRole.TryGetValue(curr, out var currentSet))
+                {
+                    var revoked = currentSet.Where(id => !ceiling.Contains(id)).ToList();
+                    if (revoked.Count > 0)
+                    {
+                        foreach (var rid in revoked)
+                        {
+                            currentSet.Remove(rid);
+                            var row = allRolePerms.FirstOrDefault(x => x.RoleId == curr && x.PermissionId == rid);
+                            if (row is not null) toRemove.Add(row);
+                        }
+                    }
+                }
+            }
+
+            if (childrenByParent.TryGetValue(curr, out var kids))
+            {
+                foreach (var kid in kids)
+                {
+                    queue.Enqueue(kid);
+                }
+            }
+        }
+
+        if (toRemove.Count > 0)
+        {
+            _dbContext.RolePermissions.RemoveRange(toRemove);
+            await _dbContext.SaveChangesAsync(cancellationToken);
+        }
     }
 
     public async Task DeleteRoleAsync(Guid roleId, CancellationToken cancellationToken = default)
@@ -184,6 +398,31 @@ public sealed class RbacRepository : IRbacRepository
             throw new DomainException($"Platform permissions cannot be assigned to tenant roles: {string.Join(", ", forbiddenPlatformKeys)}");
         }
 
+        // Enforce parent permission ceiling: a child role can only hold permissions present in at least one parent.
+        var directParentIds = await _dbContext.RoleParents
+            .AsNoTracking()
+            .Where(rp => rp.TenantId == tenantId && rp.RoleId == roleId)
+            .Select(rp => rp.ParentRoleId)
+            .ToListAsync(cancellationToken);
+
+        if (directParentIds.Count > 0)
+        {
+            var parentAllowedKeys = await (
+                from rp in _dbContext.RolePermissions.AsNoTracking()
+                join p in _dbContext.Permissions.AsNoTracking() on rp.PermissionId equals p.Id
+                where directParentIds.Contains(rp.RoleId)
+                select p.PermissionKey)
+                .Distinct()
+                .ToListAsync(cancellationToken);
+
+            var allowedSet = parentAllowedKeys.ToHashSet(StringComparer.OrdinalIgnoreCase);
+            var disallowed = normalizedKeys.Where(k => !allowedSet.Contains(k)).ToList();
+            if (disallowed.Count > 0)
+            {
+                throw new DomainException($"Permission(s) exceed parent role ceiling: {string.Join(", ", disallowed)}");
+            }
+        }
+
         await using var transaction = await _dbContext.Database.BeginTransactionAsync(cancellationToken);
 
         var existing = await _dbContext.RolePermissions
@@ -198,10 +437,14 @@ public sealed class RbacRepository : IRbacRepository
         }
 
         await _dbContext.SaveChangesAsync(cancellationToken);
+
+        // Cascade shrink: remove revoked permissions from descendants if no other parent still grants them.
+        await CascadePrunePermissionsAsync(tenantId, [roleId], cancellationToken);
+
         await transaction.CommitAsync(cancellationToken);
 
         var assignedKeys = permissions.Select(p => p.PermissionKey).OrderBy(k => k).ToList();
-        return new RoleViewModel(role.Id, role.Code, role.Name, role.IsSystem, assignedKeys);
+        return new RoleViewModel(role.Id, role.Code, role.Name, role.IsSystem, assignedKeys, directParentIds);
     }
 
     public async Task<PagedResult<TenantUserViewModel>> GetUsersAsync(

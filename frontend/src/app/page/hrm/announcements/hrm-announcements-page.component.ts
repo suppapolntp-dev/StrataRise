@@ -108,6 +108,9 @@ const ANNOUNCEMENT_CATEGORY = 'ANNOUNCEMENT';
                           <button type="button" class="sr-link-btn" (click)="openEdit(item)">
                             {{ isThai() ? 'แก้ไข' : 'Edit' }}
                           </button>
+                          <button type="button" class="sr-link-btn" (click)="remove(item)">
+                            {{ isThai() ? 'ลบ' : 'Delete' }}
+                          </button>
                         </div>
                       </td>
                     </tr>
@@ -265,5 +268,24 @@ export class HrmAnnouncementsPageComponent implements OnInit {
         this.isSaving.set(false);
       },
     });
+  }
+
+  protected remove(item: KnowledgeArticleDto): void {
+    const ok = window.confirm(
+      this.isThai()
+        ? `ยืนยันลบประกาศ "${item.title}" ?`
+        : `Delete announcement "${item.title}"?`,
+    );
+    if (!ok) return;
+    this.errorMessage.set(null);
+    this.coreApi
+      .deleteKnowledgeArticle(item.id)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: () => this.load(),
+        error: (err) => {
+          this.errorMessage.set(err?.error?.detail ?? err?.message ?? 'Delete failed');
+        },
+      });
   }
 }

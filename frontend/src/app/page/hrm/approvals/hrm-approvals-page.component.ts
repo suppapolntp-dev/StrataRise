@@ -12,6 +12,7 @@ import { FormsModule } from '@angular/forms';
 import { CoreApi } from '../../../api/core.api';
 import { SlideOverDrawerComponent } from '../../../component/drawer/slide-over-drawer.component';
 import { EmptyStateComponent } from '../../../component/empty-state/empty-state.component';
+import { KpiCardComponent } from '../../../component/kpi-card/kpi-card.component';
 import { ComboOption, SelectDropdownComponent } from '../../../component/select-dropdown/select-dropdown.component';
 import { StatusIndicatorComponent } from '../../../component/status-indicator/status-indicator.component';
 import { UnderlineTabItem, UnderlineTabsComponent } from '../../../component/underline-tabs/underline-tabs.component';
@@ -21,7 +22,7 @@ import { ApprovalInboxItemDto, ColleagueOptionDto, DelegationDto } from '../../.
 
 @Component({
   selector: 'app-hrm-approvals-page',
-  imports: [FormsModule, UnderlineTabsComponent, StatusIndicatorComponent, EmptyStateComponent, SlideOverDrawerComponent, SelectDropdownComponent],
+  imports: [FormsModule, KpiCardComponent, UnderlineTabsComponent, StatusIndicatorComponent, EmptyStateComponent, SlideOverDrawerComponent, SelectDropdownComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="sr-page">
@@ -49,6 +50,29 @@ import { ApprovalInboxItemDto, ColleagueOptionDto, DelegationDto } from '../../.
           </button>
         </div>
       </header>
+
+      <div class="sr-kpi-band sr-kpi-band--4">
+        <app-kpi-card
+          [label]="isThai() ? 'คำขอทั้งหมด' : 'Total requests'"
+          [value]="'' + items().length"
+          [meta]="statusFilterLabel()"
+        />
+        <app-kpi-card
+          [label]="isThai() ? 'ใบลา & OT' : 'Leave & OT'"
+          [value]="'' + leaveOtCount()"
+          [meta]="isThai() ? 'คำขอด้านเวลาทำงาน' : 'Time & attendance'"
+        />
+        <app-kpi-card
+          [label]="isThai() ? 'เบิกค่าใช้จ่าย' : 'Expenses'"
+          [value]="'' + expenseCount()"
+          [meta]="'฿' + fmtMoney(expenseTotal())"
+        />
+        <app-kpi-card
+          [label]="isThai() ? 'คำร้อง & แก้ข้อมูล' : 'Requests & Profile'"
+          [value]="'' + otherRequestCount()"
+          [meta]="isThai() ? 'โอนสิทธิ์ใช้งาน ' + delegations().length : 'Delegations: ' + delegations().length"
+        />
+      </div>
 
       <app-underline-tabs [tabs]="tabs()" [activeId]="activeTab()" (tabSelect)="onTab($event)" />
 
@@ -292,6 +316,24 @@ export class HrmApprovalsPageComponent implements OnInit {
   protected readonly activeTab = signal('ALL');
   protected readonly statusFilter = signal('PENDING');
   protected readonly items = signal<ApprovalInboxItemDto[]>([]);
+  protected readonly leaveOtCount = computed(() =>
+    this.items().filter((i) => i.itemType === 'LEAVE' || i.itemType === 'OVERTIME').length,
+  );
+  protected readonly expenseCount = computed(() =>
+    this.items().filter((i) => i.itemType === 'EXPENSE').length,
+  );
+  protected readonly expenseTotal = computed(() =>
+    this.items()
+      .filter((i) => i.itemType === 'EXPENSE')
+      .reduce((acc, i) => acc + (i.amount ?? 0), 0),
+  );
+  protected readonly otherRequestCount = computed(() =>
+    this.items().filter((i) => i.itemType === 'REQUEST' || i.itemType === 'PERSONAL_CHANGE').length,
+  );
+  protected readonly statusFilterLabel = computed(() => {
+    const found = this.statusFilterOptions().find((o) => o.value === this.statusFilter());
+    return found?.label ?? this.statusFilter();
+  });
   protected readonly delegations = signal<DelegationDto[]>([]);
   protected readonly colleagues = signal<ColleagueOptionDto[]>([]);
   protected readonly selected = signal<ApprovalInboxItemDto | null>(null);

@@ -67,6 +67,8 @@ public static class DependencyInjection
         services.AddScoped<IHrmOvertimeReviewRepository, HrmOvertimeReviewRepository>();
         services.AddScoped<IHrmPayslipRepository, HrmPayslipRepository>();
         services.AddScoped<IHrmInternshipService, HrmInternshipService>();
+        services.AddScoped<IHrmMentoringService, HrmMentoringService>();
+        services.AddScoped<IEmailSender, StrataRise.Infrastructure.Email.SmtpEmailSender>();
         services.AddScoped<IErpRepository, ErpRepository>();
         services.AddScoped<IOpsRepository, OpsRepository>();
         services.AddHostedService<HrmInternshipExpiryHostedService>();

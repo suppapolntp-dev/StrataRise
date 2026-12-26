@@ -21,6 +21,9 @@ export interface ErpDealLeadDto {
   expectedValue: number;
   healthScore: number;
   expectedCloseDate: string;
+  partnerId?: string | null;
+  lossReason?: string | null;
+  lossNote?: string | null;
 }
 
 export interface ErpSalesDocumentDto {
@@ -33,6 +36,75 @@ export interface ErpSalesDocumentDto {
   depositAmount: number;
   status: string;
   notes: string;
+  partnerId?: string | null;
+  sourceDealId?: string | null;
+  sourceDocId?: string | null;
+  subtotalAmount?: number;
+  discountAmount?: number;
+  vatAmount?: number;
+}
+
+export interface CrmPartnerContactDto {
+  id: string;
+  partnerId: string;
+  fullName: string;
+  title: string;
+  department: string;
+  email: string;
+  phone: string;
+  decisionRole: string;
+  isPrimary: boolean;
+  notes: string;
+  createdAt: string;
+}
+
+export interface CrmActivityDto {
+  id: string;
+  activityType: string;
+  subject: string;
+  description: string;
+  partnerId: string | null;
+  dealId: string | null;
+  ticketId: string | null;
+  ownerName: string;
+  status: string;
+  dueAt: string | null;
+  completedAt: string | null;
+  outcome: string;
+  createdAt: string;
+}
+
+export interface ErpSalesDocItemDto {
+  id: string;
+  salesDocumentId: string;
+  inventoryItemId: string | null;
+  skuCode: string;
+  description: string;
+  quantity: number;
+  unitPrice: number;
+  discountPercent: number;
+  lineTotal: number;
+  sortOrder: number;
+}
+
+export interface SalesDocItemInput {
+  inventoryItemId: string | null;
+  skuCode: string;
+  description: string;
+  quantity: number;
+  unitPrice: number;
+  discountPercent: number;
+}
+
+export interface ErpSalesDocDetailDto {
+  document: ErpSalesDocumentDto;
+  items: ErpSalesDocItemDto[];
+}
+
+export interface ConvertSalesDocResultDto {
+  targetDocType: string;
+  salesDocument: ErpSalesDocumentDto | null;
+  ledgerInvoice: ErpLedgerInvoiceDto | null;
 }
 
 export interface ErpSalesTargetDto {

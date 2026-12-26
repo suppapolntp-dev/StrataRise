@@ -19,6 +19,7 @@ export interface RoleDto {
   name: string;
   isSystem: boolean;
   permissionKeys: string[];
+  parentRoleIds?: string[];
 }
 
 export interface PermissionDto {

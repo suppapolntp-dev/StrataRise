@@ -131,6 +131,37 @@ public sealed class RolePermissionConfiguration : IEntityTypeConfiguration<RoleP
     }
 }
 
+public sealed class RoleParentConfiguration : IEntityTypeConfiguration<RoleParent>
+{
+    public void Configure(EntityTypeBuilder<RoleParent> builder)
+    {
+        builder.ToTable("role_parents");
+        builder.HasKey(x => new { x.RoleId, x.ParentRoleId });
+
+        builder.Property(x => x.TenantId).HasColumnName("tenant_id").IsRequired();
+        builder.Property(x => x.RoleId).HasColumnName("role_id").IsRequired();
+        builder.Property(x => x.ParentRoleId).HasColumnName("parent_role_id").IsRequired();
+
+        builder.HasIndex(x => new { x.TenantId, x.ParentRoleId })
+            .HasDatabaseName("ix_role_parents_parent");
+
+        builder.HasOne<Tenant>()
+            .WithMany()
+            .HasForeignKey(x => x.TenantId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        builder.HasOne<Role>()
+            .WithMany()
+            .HasForeignKey(x => x.RoleId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        builder.HasOne<Role>()
+            .WithMany()
+            .HasForeignKey(x => x.ParentRoleId)
+            .OnDelete(DeleteBehavior.Cascade);
+    }
+}
+
 public sealed class UserRoleConfiguration : IEntityTypeConfiguration<UserRole>
 {
     public void Configure(EntityTypeBuilder<UserRole> builder)

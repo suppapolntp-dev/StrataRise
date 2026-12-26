@@ -5,7 +5,8 @@ public sealed record RoleViewModel(
     string Code,
     string Name,
     bool IsSystem,
-    IReadOnlyList<string> PermissionKeys);
+    IReadOnlyList<string> PermissionKeys,
+    IReadOnlyList<Guid>? ParentRoleIds = null);
 
 public sealed record PermissionViewModel(
     Guid Id,
@@ -15,10 +16,14 @@ public sealed record PermissionViewModel(
 
 public sealed record CreateRoleRequestViewModel(
     string Code,
-    string Name);
+    string Name,
+    IReadOnlyList<Guid>? ParentRoleIds = null);
 
 public sealed record UpdateRoleRequestViewModel(
     string Name);
+
+public sealed record UpdateRoleParentsRequestViewModel(
+    IReadOnlyList<Guid> ParentRoleIds);
 
 public sealed record UpdateRolePermissionsRequestViewModel(
     IReadOnlyList<string> PermissionKeys);

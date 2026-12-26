@@ -13,6 +13,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { HrmApi } from '../../../api/hrm.api';
 import { AttachmentPanelComponent } from '../../../component/attachment-panel/attachment-panel.component';
 import { AvatarComponent } from '../../../component/avatar/avatar.component';
+import { EmployeeBuddyPanelComponent } from './employee-buddy-panel.component';
 import { SlideOverDrawerComponent } from '../../../component/drawer/slide-over-drawer.component';
 import { EmptyStateComponent } from '../../../component/empty-state/empty-state.component';
 import { ComboOption, SelectDropdownComponent } from '../../../component/select-dropdown/select-dropdown.component';
@@ -47,6 +48,7 @@ type SortField = 'code' | 'name' | 'department' | 'joined';
     EmptyStateComponent,
     SlideOverDrawerComponent,
     AttachmentPanelComponent,
+    EmployeeBuddyPanelComponent,
     AvatarComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -201,7 +203,15 @@ type SortField = 'code' | 'name' | 'department' | 'joined';
           } @else if (empViewMode() === 'cards') {
             <div class="sr-emp-card-grid">
               @for (e of pagedEmployees(); track e.id) {
-                <article class="sr-emp-card">
+                <article
+                  class="sr-emp-card"
+                  style="cursor: pointer;"
+                  role="button"
+                  tabindex="0"
+                  (click)="openEmpDetail(e)"
+                  (keydown.enter)="openEmpDetail(e)"
+                  (keydown.space)="$event.preventDefault(); openEmpDetail(e)"
+                >
                   <div class="sr-emp-card__head">
                     <div class="sr-emp-cell" style="min-width: 0;">
                       <app-avatar [name]="isThai() ? e.fullNameTh : e.fullNameEn" size="sm" shape="rounded" />
@@ -233,9 +243,8 @@ type SortField = 'code' | 'name' | 'department' | 'joined';
                   <div class="sr-emp-card__foot">
                     <span class="sr-cell-sub tabular-nums">{{ isThai() ? 'ลาพักร้อน:' : 'Annual:' }} {{ e.leaveAnnualBalance }}</span>
                     <span class="sr-row-inline">
-                      <button type="button" class="sr-link-btn" (click)="openEmpDetail(e)">{{ isThai() ? 'ดู' : 'View' }}</button>
-                      <button type="button" class="sr-link-btn" (click)="openEditEmp(e)">{{ isThai() ? 'แก้ไข' : 'Edit' }}</button>
-                      <button type="button" class="sr-link-btn" (click)="promptDelete({ kind: 'employee', id: e.id, code: e.employeeCode, name: e.fullNameEn })">{{ isThai() ? 'ลบ' : 'Delete' }}</button>
+                      <button type="button" class="sr-link-btn" (click)="$event.stopPropagation(); openEditEmp(e)">{{ isThai() ? 'แก้ไข' : 'Edit' }}</button>
+                      <button type="button" class="sr-link-btn" (click)="$event.stopPropagation(); promptDelete({ kind: 'employee', id: e.id, code: e.employeeCode, name: e.fullNameEn })">{{ isThai() ? 'ลบ' : 'Delete' }}</button>
                     </span>
                   </div>
                 </article>
@@ -496,6 +505,12 @@ type SortField = 'code' | 'name' | 'department' | 'joined';
                 <div class="sr-progress-track">
                   <div class="sr-progress-fill" [style.width.%]="welfarePercent(emp)"></div>
                 </div>
+              </div>
+            </div>
+            <div class="sr-panel">
+              <div class="sr-panel__header"><h3 class="sr-panel__title">{{ isThai() ? 'พี่เลี้ยง & การประเมินทดลองงาน' : 'Buddy / Mentor & Probation' }}</h3></div>
+              <div class="sr-panel__body">
+                <app-employee-buddy-panel [employeeId]="emp.id" [employees]="employees()" />
               </div>
             </div>
             <div class="sr-panel">
@@ -1310,7 +1325,7 @@ export class HrmEmployeesPageComponent implements OnInit {
     });
   }
 
-  protected readonly empViewMode = signal<'table' | 'cards'>('table');
+  protected readonly empViewMode = signal<'table' | 'cards'>('cards');
 
   protected empStatusLabel(status: string): string {
     if (!this.isThai()) return status;

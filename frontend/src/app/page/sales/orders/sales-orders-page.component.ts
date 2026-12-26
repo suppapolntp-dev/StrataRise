@@ -70,6 +70,7 @@ import { ErpSalesDocumentDto } from '../../../types/erp/erp.types';
                         <button type="button" class="sr-link-btn" (click)="openEdit(o)">{{ isThai() ? 'แก้ไข' : 'Edit' }}</button>
                         @if (o.status === 'DRAFT') { <button type="button" class="sr-link-btn" (click)="setDocStatus(o, 'CONFIRMED')">{{ isThai() ? 'ยืนยัน' : 'Confirm' }}</button> }
                         @if (o.status === 'CONFIRMED') { <button type="button" class="sr-link-btn" (click)="setDocStatus(o, 'FULFILLED')">{{ isThai() ? 'ส่งมอบแล้ว' : 'Fulfill' }}</button> }
+                        @if (o.status === 'CONFIRMED' || o.status === 'FULFILLED') { <button type="button" class="sr-link-btn" (click)="convertToAr(o)">{{ isThai() ? 'สร้าง AR' : 'To AR' }}</button> }
                         <button type="button" class="sr-link-btn sr-link-btn--danger" (click)="promptDelete(o)">{{ isThai() ? 'ลบ' : 'Delete' }}</button>
                       </div>
                     </td>
@@ -152,6 +153,7 @@ export class SalesOrdersPageComponent implements OnInit {
     { value: 'DRAFT', label: 'DRAFT' },
     { value: 'CONFIRMED', label: 'CONFIRMED' },
     { value: 'FULFILLED', label: 'FULFILLED' },
+    { value: 'INVOICED', label: 'INVOICED' },
     { value: 'CANCELLED', label: 'CANCELLED' },
   ];
 
@@ -193,9 +195,21 @@ export class SalesOrdersPageComponent implements OnInit {
   }
   protected load(): void {
     this.loading.set(true); this.errorMessage.set(null);
-    this.erp.getSalesDocs('SALES_ORDER').pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: (r) => { this.docs.set(r); this.loading.set(false); },
+    this.erp.getSalesDocs().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: (r) => {
+        this.docs.set(r.filter((d) => d.docType === 'SALES_ORDER' || d.docType === 'SO'));
+        this.loading.set(false);
+      },
       error: () => { this.errorMessage.set(this.isThai() ? 'โหลดข้อมูลใบสั่งขายไม่สำเร็จ' : 'Unable to load sales orders.'); this.loading.set(false); },
+    });
+  }
+  protected convertToAr(o: ErpSalesDocumentDto): void {
+    this.erp.convertSalesDoc(o.id, 'AR_INVOICE').pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: (res) => {
+        this.showToast(this.isThai() ? `สร้างใบแจ้งหนี้ AR (${res.ledgerInvoice?.invoiceNumber ?? ''}) แล้ว` : `Created AR Invoice ${res.ledgerInvoice?.invoiceNumber ?? ''}`);
+        this.load();
+      },
+      error: () => this.errorMessage.set(this.isThai() ? 'สร้าง AR Invoice ไม่สำเร็จ' : 'Failed to convert to AR Invoice.'),
     });
   }
   protected onSearch(v: string): void { this.searchQuery.set(v); this.page.set(1); this.syncUrl(); }

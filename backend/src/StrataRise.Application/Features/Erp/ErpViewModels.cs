@@ -13,24 +13,29 @@ public sealed record CreateErpBusinessPartnerRequest(
 public sealed record ErpDealLeadViewModel(
     Guid Id, string DealCode, string Title, string CustomerName,
     string OwnerName, string Stage, decimal ExpectedValue,
-    int HealthScore, DateOnly ExpectedCloseDate);
+    int HealthScore, DateOnly ExpectedCloseDate,
+    Guid? PartnerId = null, string? LossReason = null, string? LossNote = null);
 
 public sealed record CreateErpDealLeadRequest(
     string DealCode, string Title, string CustomerName,
     string OwnerName, string Stage, decimal ExpectedValue,
-    int HealthScore, DateOnly ExpectedCloseDate);
+    int HealthScore, DateOnly ExpectedCloseDate,
+    Guid? PartnerId = null, string? LossReason = null, string? LossNote = null);
 
-public sealed record UpdateStageRequest(string Stage);
+public sealed record UpdateStageRequest(string Stage, string? LossReason = null, string? LossNote = null);
 public sealed record UpdateDocStatusRequest(string Status, string? ThreeWayMatchStatus = null);
 
 public sealed record ErpSalesDocumentViewModel(
     Guid Id, string DocType, string DocNumber, string CustomerName,
     DateOnly IssueDate, decimal TotalAmount, decimal DepositAmount,
-    string Status, string Notes);
+    string Status, string Notes,
+    Guid? PartnerId = null, Guid? SourceDealId = null, Guid? SourceDocId = null,
+    decimal SubtotalAmount = 0m, decimal DiscountAmount = 0m, decimal VatAmount = 0m);
 
 public sealed record CreateErpSalesDocumentRequest(
     string DocType, string DocNumber, string CustomerName,
-    DateOnly IssueDate, decimal TotalAmount, decimal DepositAmount, string Notes);
+    DateOnly IssueDate, decimal TotalAmount, decimal DepositAmount, string Notes,
+    Guid? PartnerId = null, Guid? SourceDealId = null);
 
 public sealed record ErpSalesTargetViewModel(
     Guid Id, string PeriodCode, string RepName, string TeamName,
@@ -123,11 +128,67 @@ public sealed record UpdateErpBusinessPartnerRequest(
 
 public sealed record UpdateErpDealLeadRequest(
     string Title, string CustomerName, string OwnerName, string Stage,
-    decimal ExpectedValue, int HealthScore, DateOnly ExpectedCloseDate);
+    decimal ExpectedValue, int HealthScore, DateOnly ExpectedCloseDate,
+    Guid? PartnerId = null, string? LossReason = null, string? LossNote = null);
 
 public sealed record UpdateErpSalesDocumentRequest(
     string DocType, string CustomerName, DateOnly IssueDate,
-    decimal TotalAmount, decimal DepositAmount, string Status, string Notes);
+    decimal TotalAmount, decimal DepositAmount, string Status, string Notes,
+    Guid? PartnerId = null);
+
+public sealed record CrmPartnerContactViewModel(
+    Guid Id, Guid PartnerId, string FullName, string Title,
+    string Department, string Email, string Phone, string DecisionRole,
+    bool IsPrimary, string Notes, DateTimeOffset CreatedAt);
+
+public sealed record CreateCrmPartnerContactRequest(
+    string FullName, string Title, string Department, string Email,
+    string Phone, string DecisionRole, bool IsPrimary, string Notes = "");
+
+public sealed record UpdateCrmPartnerContactRequest(
+    string FullName, string Title, string Department, string Email,
+    string Phone, string DecisionRole, bool IsPrimary, string Notes = "");
+
+public sealed record CrmActivityViewModel(
+    Guid Id, string ActivityType, string Subject, string Description,
+    Guid? PartnerId, Guid? DealId, Guid? TicketId, string OwnerName,
+    string Status, DateTimeOffset? DueAt, DateTimeOffset? CompletedAt,
+    string Outcome, DateTimeOffset CreatedAt);
+
+public sealed record CreateCrmActivityRequest(
+    string ActivityType, string Subject, string Description,
+    Guid? PartnerId, Guid? DealId, Guid? TicketId, string OwnerName,
+    DateTimeOffset? DueAt, string Status = "OPEN", string Outcome = "");
+
+public sealed record UpdateCrmActivityRequest(
+    string ActivityType, string Subject, string Description,
+    Guid? PartnerId, Guid? DealId, Guid? TicketId, string OwnerName,
+    DateTimeOffset? DueAt, string Status, string Outcome);
+
+public sealed record CompleteCrmActivityRequest(string Outcome = "");
+
+public sealed record ErpSalesDocItemViewModel(
+    Guid Id, Guid SalesDocumentId, Guid? InventoryItemId, string SkuCode,
+    string Description, decimal Quantity, decimal UnitPrice,
+    decimal DiscountPercent, decimal LineTotal, int SortOrder);
+
+public sealed record SalesDocItemInput(
+    Guid? InventoryItemId, string SkuCode, string Description,
+    decimal Quantity, decimal UnitPrice, decimal DiscountPercent);
+
+public sealed record ReplaceSalesDocItemsRequest(
+    IReadOnlyList<SalesDocItemInput> Items, decimal HeaderDiscountAmount = 0m, bool ApplyVat = true);
+
+public sealed record ConvertSalesDocRequest(string TargetDocType);
+
+public sealed record ErpSalesDocDetailViewModel(
+    ErpSalesDocumentViewModel Document,
+    IReadOnlyList<ErpSalesDocItemViewModel> Items);
+
+public sealed record ConvertSalesDocResultViewModel(
+    string TargetDocType,
+    ErpSalesDocumentViewModel? SalesDocument,
+    ErpLedgerInvoiceViewModel? LedgerInvoice);
 
 public sealed record UpdateErpSalesTargetRequest(
     string PeriodCode, string RepName, string TeamName,

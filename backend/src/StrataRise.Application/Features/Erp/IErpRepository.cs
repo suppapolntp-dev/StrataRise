@@ -2,22 +2,39 @@ namespace StrataRise.Application.Features.Erp;
 
 public interface IErpRepository
 {
-    Task<IReadOnlyList<ErpBusinessPartnerViewModel>> GetPartnersAsync(CancellationToken ct);
+    Task<IReadOnlyList<ErpBusinessPartnerViewModel>> GetPartnersAsync(bool? isCustomer, bool? isVendor, CancellationToken ct);
+    Task<ErpBusinessPartnerViewModel> GetPartnerByIdAsync(Guid id, CancellationToken ct);
     Task<ErpBusinessPartnerViewModel> CreatePartnerAsync(CreateErpBusinessPartnerRequest req, CancellationToken ct);
     Task<ErpBusinessPartnerViewModel> UpdatePartnerAsync(Guid id, UpdateErpBusinessPartnerRequest req, CancellationToken ct);
     Task DeletePartnerAsync(Guid id, CancellationToken ct);
 
+    Task<IReadOnlyList<CrmPartnerContactViewModel>> GetPartnerContactsAsync(Guid partnerId, CancellationToken ct);
+    Task<CrmPartnerContactViewModel> CreatePartnerContactAsync(Guid partnerId, CreateCrmPartnerContactRequest req, CancellationToken ct);
+    Task<CrmPartnerContactViewModel> UpdatePartnerContactAsync(Guid partnerId, Guid contactId, UpdateCrmPartnerContactRequest req, CancellationToken ct);
+    Task DeletePartnerContactAsync(Guid partnerId, Guid contactId, CancellationToken ct);
+
+    Task<IReadOnlyList<CrmActivityViewModel>> GetActivitiesAsync(Guid? partnerId, Guid? dealId, Guid? ticketId, string? activityType, string? status, CancellationToken ct);
+    Task<CrmActivityViewModel> CreateActivityAsync(CreateCrmActivityRequest req, CancellationToken ct);
+    Task<CrmActivityViewModel> UpdateActivityAsync(Guid id, UpdateCrmActivityRequest req, CancellationToken ct);
+    Task<CrmActivityViewModel> CompleteActivityAsync(Guid id, string outcome, CancellationToken ct);
+    Task DeleteActivityAsync(Guid id, CancellationToken ct);
+
     Task<IReadOnlyList<ErpDealLeadViewModel>> GetDealsAsync(CancellationToken ct);
+    Task<ErpDealLeadViewModel> GetDealByIdAsync(Guid id, CancellationToken ct);
     Task<ErpDealLeadViewModel> CreateDealAsync(CreateErpDealLeadRequest req, CancellationToken ct);
-    Task<ErpDealLeadViewModel> UpdateDealStageAsync(Guid id, string stage, CancellationToken ct);
+    Task<ErpDealLeadViewModel> UpdateDealStageAsync(Guid id, string stage, string? lossReason, string? lossNote, CancellationToken ct);
     Task<ErpDealLeadViewModel> UpdateDealAsync(Guid id, UpdateErpDealLeadRequest req, CancellationToken ct);
     Task DeleteDealAsync(Guid id, CancellationToken ct);
+    Task<ErpSalesDocumentViewModel> ConvertDealToQuoteAsync(Guid dealId, CancellationToken ct);
 
     Task<IReadOnlyList<ErpSalesDocumentViewModel>> GetSalesDocsAsync(string? docType, CancellationToken ct);
+    Task<ErpSalesDocDetailViewModel> GetSalesDocDetailAsync(Guid id, CancellationToken ct);
     Task<ErpSalesDocumentViewModel> CreateSalesDocAsync(CreateErpSalesDocumentRequest req, CancellationToken ct);
     Task<ErpSalesDocumentViewModel> UpdateSalesDocStatusAsync(Guid id, string status, CancellationToken ct);
     Task<ErpSalesDocumentViewModel> UpdateSalesDocAsync(Guid id, UpdateErpSalesDocumentRequest req, CancellationToken ct);
     Task DeleteSalesDocAsync(Guid id, CancellationToken ct);
+    Task<ErpSalesDocDetailViewModel> ReplaceSalesDocItemsAsync(Guid salesDocId, ReplaceSalesDocItemsRequest req, CancellationToken ct);
+    Task<ConvertSalesDocResultViewModel> ConvertSalesDocAsync(Guid salesDocId, string targetDocType, CancellationToken ct);
 
     Task<IReadOnlyList<ErpSalesTargetViewModel>> GetSalesTargetsAsync(CancellationToken ct);
     Task<ErpSalesTargetViewModel> CreateSalesTargetAsync(CreateErpSalesTargetRequest req, CancellationToken ct);

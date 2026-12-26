@@ -56,6 +56,9 @@ public sealed record ChangePasswordRequestViewModel(
     string CurrentPassword,
     string NewPassword);
 
+public sealed record VerifyPasswordRequestViewModel(
+    string Password);
+
 public sealed record ActiveSessionViewModel(
     Guid Id,
     Guid? ActiveCompanyId,

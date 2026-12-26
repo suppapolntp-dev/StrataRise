@@ -47,17 +47,24 @@ type VoteFilterTab = 'all' | 'pending' | 'voted';
       <header class="sr-page-header">
         <div class="sr-page-heading">
           <div class="sr-title-row">
-            <h1 class="sr-page-title">{{ isThai() ? 'โหวตประเมิน KPI (360°)' : 'KPI Evaluation & Voting' }}</h1>
+            <h1 class="sr-page-title">
+              {{ cycle()?.title || (isThai() ? 'โหวตประเมิน KPI' : 'KPI Evaluation & Voting') }}
+            </h1>
             @if (cycle()) {
               <span class="sr-mono-id">{{ cycle()!.cycleCode }}</span>
             }
           </div>
           <p class="sr-page-subtitle">
-            {{
-              isThai()
-                ? 'เลือกการ์ดพนักงานเพื่อเปิดหน้าต่างให้คะแนนตามเกณฑ์ที่ฝ่ายบุคคลกำหนด'
-                : 'Select a colleague card to open the scoring drawer across HR-defined criteria'
-            }}
+            @if (cycle(); as c) {
+              {{ c.description || (isThai() ? 'เลือกการ์ดพนักงานเพื่อเปิดหน้าต่างให้คะแนนตามเกณฑ์ที่ฝ่ายบุคคลกำหนด' : 'Select a colleague card to open the scoring drawer across HR-defined criteria') }}
+              · {{ c.evaluationMode }}
+            } @else {
+              {{
+                isThai()
+                  ? 'เลือกการ์ดพนักงานเพื่อเปิดหน้าต่างให้คะแนนตามเกณฑ์ที่ฝ่ายบุคคลกำหนด'
+                  : 'Select a colleague card to open the scoring drawer across HR-defined criteria'
+              }}
+            }
           </p>
         </div>
         <div class="sr-header-actions">
@@ -177,7 +184,7 @@ type VoteFilterTab = 'all' | 'pending' | 'voted';
       <app-slide-over-drawer
         [open]="!!selectedEmployee()"
         [title]="selectedEmployee() ? (isThai() ? 'โหวตประเมิน: ' : 'Evaluate: ') + selectedEmployee()!.fullNameTh : ''"
-        (closeDrawer)="closeDrawer()"
+        (close)="closeDrawer()"
       >
         @if (selectedEmployee(); as emp) {
           <form class="sr-form-stack" (ngSubmit)="submitVotes()">

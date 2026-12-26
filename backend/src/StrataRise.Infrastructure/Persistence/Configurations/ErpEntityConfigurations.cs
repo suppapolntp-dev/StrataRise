@@ -33,14 +33,19 @@ internal sealed class ErpDealLeadConfiguration : IEntityTypeConfiguration<ErpDea
         b.ConfigureTenantScopedColumns();
         b.Property(x => x.DealCode).HasColumnName("deal_code").HasMaxLength(40).IsRequired();
         b.Property(x => x.Title).HasColumnName("title").HasMaxLength(180).IsRequired();
+        b.Property(x => x.PartnerId).HasColumnName("partner_id");
         b.Property(x => x.CustomerName).HasColumnName("customer_name").HasMaxLength(160).IsRequired();
         b.Property(x => x.OwnerName).HasColumnName("owner_name").HasMaxLength(120).IsRequired();
         b.Property(x => x.Stage).HasColumnName("stage").HasMaxLength(30).IsRequired();
         b.Property(x => x.ExpectedValue).HasColumnName("expected_value").HasPrecision(16, 2).IsRequired();
         b.Property(x => x.HealthScore).HasColumnName("health_score").IsRequired();
         b.Property(x => x.ExpectedCloseDate).HasColumnName("expected_close_date").IsRequired();
+        b.Property(x => x.LossReason).HasColumnName("loss_reason").HasMaxLength(60);
+        b.Property(x => x.LossNote).HasColumnName("loss_note").HasMaxLength(500);
         b.HasOne<Tenant>().WithMany().HasForeignKey(x => x.TenantId).OnDelete(DeleteBehavior.Cascade);
+        b.HasOne<ErpBusinessPartner>().WithMany().HasForeignKey(x => x.PartnerId).OnDelete(DeleteBehavior.SetNull);
         b.HasIndex(x => new { x.TenantId, x.DealCode }).HasDatabaseName("uq_erp_deals_code").IsUnique();
+        b.HasIndex(x => new { x.TenantId, x.PartnerId }).HasDatabaseName("ix_erp_deals_partner");
     }
 }
 
@@ -52,14 +57,91 @@ internal sealed class ErpSalesDocumentConfiguration : IEntityTypeConfiguration<E
         b.ConfigureTenantScopedColumns();
         b.Property(x => x.DocType).HasColumnName("doc_type").HasMaxLength(30).IsRequired();
         b.Property(x => x.DocNumber).HasColumnName("doc_number").HasMaxLength(40).IsRequired();
+        b.Property(x => x.PartnerId).HasColumnName("partner_id");
+        b.Property(x => x.SourceDealId).HasColumnName("source_deal_id");
+        b.Property(x => x.SourceDocId).HasColumnName("source_doc_id");
         b.Property(x => x.CustomerName).HasColumnName("customer_name").HasMaxLength(160).IsRequired();
         b.Property(x => x.IssueDate).HasColumnName("issue_date").IsRequired();
+        b.Property(x => x.SubtotalAmount).HasColumnName("subtotal_amount").HasPrecision(16, 2).HasDefaultValue(0m).IsRequired();
+        b.Property(x => x.DiscountAmount).HasColumnName("discount_amount").HasPrecision(16, 2).HasDefaultValue(0m).IsRequired();
+        b.Property(x => x.VatAmount).HasColumnName("vat_amount").HasPrecision(16, 2).HasDefaultValue(0m).IsRequired();
         b.Property(x => x.TotalAmount).HasColumnName("total_amount").HasPrecision(16, 2).IsRequired();
         b.Property(x => x.DepositAmount).HasColumnName("deposit_amount").HasPrecision(16, 2).IsRequired();
         b.Property(x => x.Status).HasColumnName("status").HasMaxLength(30).IsRequired();
         b.Property(x => x.Notes).HasColumnName("notes").HasMaxLength(500).IsRequired();
         b.HasOne<Tenant>().WithMany().HasForeignKey(x => x.TenantId).OnDelete(DeleteBehavior.Cascade);
+        b.HasOne<ErpBusinessPartner>().WithMany().HasForeignKey(x => x.PartnerId).OnDelete(DeleteBehavior.SetNull);
         b.HasIndex(x => new { x.TenantId, x.DocNumber }).HasDatabaseName("uq_erp_sales_doc_no").IsUnique();
+        b.HasIndex(x => new { x.TenantId, x.PartnerId }).HasDatabaseName("ix_erp_sales_docs_partner");
+    }
+}
+
+internal sealed class CrmPartnerContactConfiguration : IEntityTypeConfiguration<CrmPartnerContact>
+{
+    public void Configure(EntityTypeBuilder<CrmPartnerContact> b)
+    {
+        b.ToTable("crm_partner_contacts");
+        b.ConfigureTenantScopedColumns();
+        b.Property(x => x.PartnerId).HasColumnName("partner_id").IsRequired();
+        b.Property(x => x.FullName).HasColumnName("full_name").HasMaxLength(160).IsRequired();
+        b.Property(x => x.Title).HasColumnName("title").HasMaxLength(120).IsRequired();
+        b.Property(x => x.Department).HasColumnName("department").HasMaxLength(120).IsRequired();
+        b.Property(x => x.Email).HasColumnName("email").HasMaxLength(180).IsRequired();
+        b.Property(x => x.Phone).HasColumnName("phone").HasMaxLength(60).IsRequired();
+        b.Property(x => x.DecisionRole).HasColumnName("decision_role").HasMaxLength(40).IsRequired();
+        b.Property(x => x.IsPrimary).HasColumnName("is_primary").HasDefaultValue(false).IsRequired();
+        b.Property(x => x.Notes).HasColumnName("notes").HasMaxLength(500).IsRequired();
+        b.HasOne<Tenant>().WithMany().HasForeignKey(x => x.TenantId).OnDelete(DeleteBehavior.Cascade);
+        b.HasOne<ErpBusinessPartner>().WithMany().HasForeignKey(x => x.PartnerId).OnDelete(DeleteBehavior.Cascade);
+        b.HasIndex(x => new { x.TenantId, x.PartnerId }).HasDatabaseName("ix_crm_partner_contacts_partner");
+    }
+}
+
+internal sealed class CrmActivityConfiguration : IEntityTypeConfiguration<CrmActivity>
+{
+    public void Configure(EntityTypeBuilder<CrmActivity> b)
+    {
+        b.ToTable("crm_activities");
+        b.ConfigureTenantScopedColumns();
+        b.Property(x => x.ActivityType).HasColumnName("activity_type").HasMaxLength(30).IsRequired();
+        b.Property(x => x.Subject).HasColumnName("subject").HasMaxLength(200).IsRequired();
+        b.Property(x => x.Description).HasColumnName("description").HasMaxLength(1000).IsRequired();
+        b.Property(x => x.PartnerId).HasColumnName("partner_id");
+        b.Property(x => x.DealId).HasColumnName("deal_id");
+        b.Property(x => x.TicketId).HasColumnName("ticket_id");
+        b.Property(x => x.OwnerName).HasColumnName("owner_name").HasMaxLength(120).IsRequired();
+        b.Property(x => x.Status).HasColumnName("status").HasMaxLength(30).IsRequired();
+        b.Property(x => x.DueAt).HasColumnName("due_at");
+        b.Property(x => x.CompletedAt).HasColumnName("completed_at");
+        b.Property(x => x.Outcome).HasColumnName("outcome").HasMaxLength(500).IsRequired();
+        b.HasOne<Tenant>().WithMany().HasForeignKey(x => x.TenantId).OnDelete(DeleteBehavior.Cascade);
+        b.HasOne<ErpBusinessPartner>().WithMany().HasForeignKey(x => x.PartnerId).OnDelete(DeleteBehavior.SetNull);
+        b.HasOne<ErpDealLead>().WithMany().HasForeignKey(x => x.DealId).OnDelete(DeleteBehavior.SetNull);
+        b.HasIndex(x => new { x.TenantId, x.PartnerId, x.CreatedAt }).HasDatabaseName("ix_crm_activities_partner");
+        b.HasIndex(x => new { x.TenantId, x.DealId, x.CreatedAt }).HasDatabaseName("ix_crm_activities_deal");
+        b.HasIndex(x => new { x.TenantId, x.Status, x.DueAt }).HasDatabaseName("ix_crm_activities_status_due");
+    }
+}
+
+internal sealed class ErpSalesDocItemConfiguration : IEntityTypeConfiguration<ErpSalesDocItem>
+{
+    public void Configure(EntityTypeBuilder<ErpSalesDocItem> b)
+    {
+        b.ToTable("erp_sales_doc_items");
+        b.ConfigureTenantScopedColumns();
+        b.Property(x => x.SalesDocumentId).HasColumnName("sales_document_id").IsRequired();
+        b.Property(x => x.InventoryItemId).HasColumnName("inventory_item_id");
+        b.Property(x => x.SkuCode).HasColumnName("sku_code").HasMaxLength(40).IsRequired();
+        b.Property(x => x.Description).HasColumnName("description").HasMaxLength(240).IsRequired();
+        b.Property(x => x.Quantity).HasColumnName("quantity").HasPrecision(14, 2).IsRequired();
+        b.Property(x => x.UnitPrice).HasColumnName("unit_price").HasPrecision(16, 2).IsRequired();
+        b.Property(x => x.DiscountPercent).HasColumnName("discount_percent").HasPrecision(6, 2).IsRequired();
+        b.Property(x => x.LineTotal).HasColumnName("line_total").HasPrecision(16, 2).IsRequired();
+        b.Property(x => x.SortOrder).HasColumnName("sort_order").IsRequired();
+        b.HasOne<Tenant>().WithMany().HasForeignKey(x => x.TenantId).OnDelete(DeleteBehavior.Cascade);
+        b.HasOne<ErpSalesDocument>().WithMany().HasForeignKey(x => x.SalesDocumentId).OnDelete(DeleteBehavior.Cascade);
+        b.HasOne<ErpInventoryItem>().WithMany().HasForeignKey(x => x.InventoryItemId).OnDelete(DeleteBehavior.SetNull);
+        b.HasIndex(x => new { x.TenantId, x.SalesDocumentId, x.SortOrder }).HasDatabaseName("ix_erp_sales_doc_items_doc");
     }
 }
 

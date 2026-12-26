@@ -111,4 +111,17 @@ public sealed class AuthService
             request.NewPassword,
             cancellationToken);
     }
+
+    public Task<bool> VerifyPasswordAsync(
+        Guid userId,
+        VerifyPasswordRequestViewModel request,
+        CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrWhiteSpace(request.Password))
+        {
+            return Task.FromResult(false);
+        }
+
+        return _authRepository.VerifyPasswordAsync(userId, request.Password, cancellationToken);
+    }
 }

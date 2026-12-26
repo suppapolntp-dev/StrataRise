@@ -281,6 +281,103 @@
 - [x] **กลุ่มเป้าหมายและ Tech Stack:**
   - **Multi-Tenant SaaS** ด้วย Stack จาก `HrmSaas`: **ASP.NET Core (.NET 8/9+ Clean Architecture) + PostgreSQL 16+ (FORCE RLS) + Angular Standalone & Signals**
   - โครงสร้าง Monorepo (`frontend/`, `backend/`, `infra/`) และรายละเอียดโครงสร้างโฟลเดอร์ Frontend แยกเก็บไว้ใน [`01-frontend-architecture.md`](./01-frontend-architecture.md)
+- [x] **CRM Scope & Anti-Bloat Requirements (เทียบเกณฑ์ Venio CRM B2B):**
+
+#### ก. สิ่งที่มีอยู่แล้วใน StrataRise (Existing Baseline)
+
+| ฟีเจอร์ / โมดูล | ตำแหน่งจริงใน StrataRise | สถานะปัจจุบัน |
+| :--- | :--- | :--- |
+| Leads & Deals Pipeline | `/sales/pipeline` (`ErpDealLead`) | มี Table + Board view, Health Score, Expected Value, Stage filter |
+| ตั้งเป้าการขาย (Sales Targets) | `/sales/targets` (`ErpSalesTarget`) | เทียบ Quota vs Actual รายคน/ทีม และคำนวณ % ความสำเร็จ |
+| เคสลูกค้า / Support / RMA | `/service/tickets`, `/service/rma-warranty`, `/service/dispatch` | มี Ticket, SLA Hours, Priority, Assignee, Serial Number ครบ |
+| เบิกค่าใช้จ่าย | `/core/expenses` | ระบบเบิกจ่ายกลางใช้งานได้แล้ว |
+| รายงานและวิเคราะห์ผล | `/executive/bi-dashboard` + KPI Band รายหน้า | มีโครง BI และสรุปยอดรวมหน้าโมดูล |
+| แคมเปญและราคา | `/marketing/campaigns`, `/marketing/pricing` | เก็บ Budget, Revenue, คำนวณ ROI % และกฎราคา |
+| Customer / Vendor Master (Backend) | `ErpBusinessPartner` | มี Entity แล้ว (`IsCustomer`, `CreditLimit`, `PaymentTermsDays`) |
+| Cloud, Security & Integration | `/it/security`, `/platform/billing-api`, `IntegrationsController` | Multi-tenant, `FORCE RLS`, RBAC, AuditLog, API Keys และ Webhooks |
+
+#### ข. สิ่งที่ขาดและต้องเติม (Missing Gaps)
+
+| สิ่งที่ขาด | อาการจริงในโค้ดปัจจุบัน | ผลกระทบ |
+| :--- | :--- | :--- |
+| หน้าจัดการลูกค้า `/sales/customers` | มี Entity `ErpBusinessPartner` แต่ไม่มีหน้า UI ฝั่ง Sales | เซลส์ดูประวัติลูกค้า วงเงินเครดิต และผู้ติดต่อรวมที่เดียวไม่ได้ |
+| Contact Persons (ผู้ติดต่อฝั่งลูกค้า) | ยังไม่มีตารางเก็บรายชื่อผู้ติดต่อภายใต้บริษัทลูกค้า | B2B มีหลายผู้มีอำนาจตัดสินใจต่อบริษัท เก็บข้อมูลไม่ครบ |
+| การผูก FK ลูกค้าข้ามตาราง | `ErpDealLead` และ `ErpSalesDocument` เก็บ `CustomerName` เป็น string ลอยๆ | ชื่อสะกดต่างกันนิดเดียว รายงานยอดขายและประวัติลูกค้าแตก |
+| Activity Timeline กลาง | ยังไม่มีตารางเก็บ Call / Meeting / Visit / Note / Task | ตามไม่ได้ว่าคุยอะไรล่าสุด และเสียประวัติเมื่อเซลส์ลาออก |
+| Quotation Line Items & PDF | `ErpSalesDocument` เก็บแค่ยอดรวม (`TotalAmount`, `DepositAmount`) | ออกใบเสนอราคาจริงแบบมีรายการสินค้า ส่วนลด VAT และส่ง PDF ยังไม่ได้ |
+| Conversion Flow อัตโนมัติ | ยังไม่เชื่อม `Deal -> Quotation -> Sales Order -> AR Invoice` | พนักงานต้องกรอกข้อมูลซ้ำหลายรอบ |
+| Board Drag-and-Drop & Loss Reason | `/sales/pipeline` สลับสเตจผ่าน Edit Drawer และยังไม่มีเหตุผลที่แพ้ดีล | UX ช้าลง และวิเคราะห์สาเหตุการแพ้ดีลไม่ได้ |
+| Visit Plan / บันทึกเข้าพบลูกค้า | มีแค่ `/core/calendar` ทั่วไป ยังไม่มี Event ประเภทเข้าพบลูกค้า | ทีมเซลส์ออกหน้างานบันทึกนัดหมายและสรุปผลหลังพบไม่สะดวก |
+
+#### ค. สิ่งที่ไม่นำเข้า / Out of Scope (Anti-Bloat Guardrails)
+
+| ฟีเจอร์จาก Venio | เหตุผลที่ไม่ทำเองใน StrataRise | ทางออกที่สะอาดกว่า |
+| :--- | :--- | :--- |
+| จัดการ Chat ไว้ที่เดียว (Omnichannel Chat) | คนละโดเมนกับ ERP ต้องแบก WebSocket, Meta/LINE webhook, rate limit, ไฟล์รูปมหาศาล พา Core DB และเสถียรภาพระบบร่วง | ต่อ Webhook กับ LINE OA / Chatwoot / Respond.io แทน |
+| Sales Page / Landing Page Builder | กลายเป็นโปรเจกต์ CMS เต็มตัว เพิ่มงานดูแล SEO, CDN และช่องโหว่ XSS โดยไม่ช่วยแกน ERP | เปิด API / Webhook เดียวให้ฟอร์มเว็บภายนอกยิง Lead เข้ามา |
+| Marketing Suite เต็มรูปแบบ (Broadcast / Drip) | กิน Queue/Worker, เสี่ยงโดเมนอีเมลติด Blacklist และเปลืองค่า infra | เก็บแค่ `Campaign Code -> Attributed Revenue -> ROI` |
+| AI Sales Assistant (ระยะนี้) | หากข้อมูลยังเป็น string ลอยๆ และไม่มี Timeline ยัด LLM ไปจะได้คำตอบมั่วและเปลืองค่า API | ทำ Data Model ให้สะอาดและมี Timeline ก่อนค่อยพิจารณา |
+
+#### ง. ลำดับแผนเสริมสำหรับ StrataRise (Prioritized Enhancements)
+
+| ลำดับ | สิ่งที่ควรเสริม | รายละเอียดการทำ | ทำไมคุ้มกว่า CRM เดี่ยว |
+| :--- | :--- | :--- | :--- |
+| 1 | `/crm/customers` + Contact Persons + FK | เพิ่มหน้า CRM ลูกค้า ผูก `partnerId` เข้ากับ `ErpDealLead` และ `ErpSalesDocument` | ทำให้ข้อมูลลูกค้าเป็น Single Source of Truth ทั้ง Sales และ Accounting |
+| 2 | Activity Timeline (`crm_activities`) | ตารางกลางเก็บ Call / Meeting / Visit / Note / Task ผูกได้กับ `partnerId`, `dealId`, `ticketId` | ใช้ร่วมกันได้ทั้งทีมเซลส์และทีม Support |
+| 3 | Quotation Line Items + PDF + Auto Convert | ดึงสินค้าจาก `/inventory/sku`, คำนวณส่วนลด/VAT, Export PDF และกด Convert จาก `WON Deal -> Quotation -> SO -> AR` | ปิด Flow ขายจนถึงบัญชีและตัดสต็อกในระบบเดียว |
+| 4 | ผูก Expense Claim กับ `dealId` / `partnerId` | เพิ่มฟิลด์อ้างอิงดีล/ลูกค้าใน `/core/expenses` เดิม | เห็นกำไรจริงหลังหักค่าเดินทางและค่าเลี้ยงรับรองลูกค้า จุดนี้ ERP ชนะ CRM เดี่ยว |
+| 5 | Visit Plan เบาๆ บน `/core/calendar` | เพิ่ม Event ประเภท `CUSTOMER_VISIT` พร้อมบันทึกผลเข้าพบและแนบรูป/โลเคชัน | ไม่ต้องสร้างแอปแยก ตอบโจทย์ทีมเซลส์ภาคสนามได้ทันที |
+
+#### จ. มาตรฐาน Frontend Routes (`crm/*`) & Redirect Compatibility
+
+- **Frontend Routes (เปลี่ยนจาก `sales/*` เป็น `crm/*`):**
+  - `/crm/customers` — ทะเบียนลูกค้า B2B (`ErpBusinessPartner`)
+  - `/crm/customers/:id` — รายละเอียดลูกค้า + Contact Persons + Activity Timeline
+  - `/crm/pipeline` — Deals & Leads (Table / Board)
+  - `/crm/pipeline/:id` — รายละเอียดดีล + Activity Timeline + Convert Quote
+  - `/crm/quotations` — ใบเสนอราคา
+  - `/crm/quotations/:id` — รายละเอียดใบเสนอราคา + Line Items + PDF
+  - `/crm/orders` — ใบสั่งขาย (SO)
+  - `/crm/targets` — เป้าหมายการขาย & Quota
+- **Backward-Compatible Redirects:** คง route เดิม `sales/pipeline`, `sales/quotations`, `sales/orders`, `sales/targets` แบบ `redirectTo` ไปยัง `/crm/*` เพื่อกันลิงก์เก่าเสีย
+- **Backend API & Permission:** คง REST API ใต้ `/api/v1/erp/*` (`partners`, `deals`, `sales-docs`, `sales-targets`, และเพิ่ม `partners/{id}/contacts`, `activities`, `sales-docs/{id}/items`, `sales-docs/{id}/convert`, `sales-docs/{id}/pdf`, `deals/{id}/convert-to-quote`) และใช้ permission `sales.manage` เดิมไม่ต้องรื้อ Backend
+
+### 4.4 ข้อกำหนดเพิ่มแผนก & Role: Marketing และ Business Analyst (BA)
+
+> **ที่มา:** อ้างอิงโครงสร้างทีมจริงจาก **Khaojai IT (บริษัท เข้าใจ ไอที จำกัด)** เพื่อเติมแผนก/Role ที่ยังขาดใน StrataRise โดยยึดหลัก **Zero-Bloat** (ต่อยอดจากโมดูลที่มีอยู่แล้ว ไม่สร้าง Workspace ใหม่ถ้ายังไม่จำเป็น)
+
+#### ก. โครงสร้างแผนก, Role และสิทธิ์ (RBAC Mapping)
+
+| แผนก (Department) | Role Code / Name | Permission ที่ได้รับ (Least Privilege) | Workspace ที่เข้าใช้งานได้ |
+| :--- | :--- | :--- | :--- |
+| **`Marketing`** (การตลาด) | `MARKETING` (`Marketing`) | `core.*` (พื้นฐานพนักงาน), `marketing.manage`, `creative.manage`, `sales.manage` *(เชื่อมแคมเปญกับ Leads/Pipeline)* | `/core/*`, `/marketing/*` (`campaigns`, `pricing`), `/creative/*` (`board`, `dam`), `/crm/*` |
+| **`Business Analysis`** (วิเคราะห์ธุรกิจ) | `BA` (`Business Analyst`) | `core.*` (พื้นฐานพนักงาน), `pmo.manage`, `executive.view`, `sales.manage` *(เก็บ Requirement และวิเคราะห์เป้าธุรกิจ)* | `/core/*`, `/pmo/*` (`projects`, `resources`), `/executive/bi-dashboard`, `/crm/*` |
+
+*(หมายเหตุ: ไม่แจกสิทธิ์ `admin`, `platform.*`, หรือ `it.rbac.manage` ให้ทั้ง 2 Role)*
+
+#### ข. ขอบเขตข้อมูล Demo Seed (Idempotent)
+
+| รหัสพนักงาน | อีเมล | ตำแหน่ง | แผนก | สายบังคับบัญชา | Role |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| `EMP-0012` | `marketing.lead@stratarise.local` | Marketing Manager | `Marketing` | ขึ้นตรง `EMP-0001` (CEO) | `MARKETING` |
+| `EMP-0013` | `marketing@stratarise.local` | Content & Campaign Specialist | `Marketing` | ขึ้นตรง `EMP-0012` | `MARKETING` |
+| `EMP-0014` | `ba.lead@stratarise.local` | Lead Business Analyst | `Business Analysis` | ขึ้นตรง `EMP-0001` (CEO) | `BA` |
+| `EMP-0015` | `ba@stratarise.local` | Business Analyst | `Business Analysis` | ขึ้นตรง `EMP-0014` | `BA` |
+
+#### ค. ขอบเขตงาน (Scope) & Out-of-Scope รอบแรก
+
+- **In Scope (เฟส 1 — เติมทีมและสิทธิ์จริง):**
+  - เพิ่ม Role `MARKETING` และ `BA` พร้อมผูก `RolePermission` ใน `Slice0DatabaseSeeder.cs`
+  - เพิ่ม `EmployeeProfiles`, `Users`, `UserRoles`, `UserPreferences` 4 คน และตัวอย่าง `CoreWorkTasks` ข้ามแผนก 2 รายการใน `Slice1CoreSeeder.cs`
+  - ตรวจสอบการแสดงผลบน `/core/directory` (My Team / Org Chart) และการกรองเมนู Sidebar ตามสิทธิ์จริง
+  - Rebuild & Restart `stratarise-api` และทดสอบ Login จริงทั้ง 2 Role
+- **Out of Scope (ตัดไว้เฟสถัดไป):**
+  - ยังไม่สร้าง Workspace แยกเฉพาะ `BA` (ใช้ `/pmo/*` และ `/executive/bi-dashboard` ร่วมกันก่อน หากจำเป็นค่อยเพิ่มแท็บ `Requirements / Spec` ใน `/pmo/projects`)
+  - ยังไม่ทำ Marketing Automation Drip / Broadcast Email เต็มรูปแบบ (คงขอบเขตตามข้อ 4.3 ค.)
+
+#### ง. คำถามเปิด (Open Decision)
+
+- [ ] **Role `SALES`:** จะเพิ่ม Role `SALES` และบัญชีพนักงานขายพร้อมกันในรอบเดียวกับ `MARKETING` และ `BA` หรือแยกทำทีหลัง?
 
 ## 5. คำถามที่เหลือสำหรับ Plan 01 (Next Step)
 

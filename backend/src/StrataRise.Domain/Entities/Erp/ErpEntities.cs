@@ -60,17 +60,21 @@ public sealed class ErpDealLead : TenantScopedEntity
 
     public string DealCode { get; private set; } = string.Empty;
     public string Title { get; private set; } = string.Empty;
+    public Guid? PartnerId { get; private set; }
     public string CustomerName { get; private set; } = string.Empty;
     public string OwnerName { get; private set; } = string.Empty;
     public string Stage { get; private set; } = "LEAD";
     public decimal ExpectedValue { get; private set; }
     public int HealthScore { get; private set; }
     public DateOnly ExpectedCloseDate { get; private set; }
+    public string? LossReason { get; private set; }
+    public string? LossNote { get; private set; }
 
     public static ErpDealLead Create(
         Guid tenantId, string dealCode, string title, string customerName,
         string ownerName, string stage, decimal expectedValue,
-        int healthScore, DateOnly expectedCloseDate)
+        int healthScore, DateOnly expectedCloseDate,
+        Guid? partnerId = null, string? lossReason = null, string? lossNote = null)
     {
         return new ErpDealLead
         {
@@ -78,33 +82,58 @@ public sealed class ErpDealLead : TenantScopedEntity
             TenantId = tenantId,
             DealCode = dealCode.Trim().ToUpperInvariant(),
             Title = title.Trim(),
+            PartnerId = partnerId,
             CustomerName = customerName.Trim(),
             OwnerName = ownerName.Trim(),
             Stage = stage.Trim().ToUpperInvariant(),
             ExpectedValue = Math.Max(0, expectedValue),
             HealthScore = Math.Clamp(healthScore, 0, 100),
             ExpectedCloseDate = expectedCloseDate,
+            LossReason = string.IsNullOrWhiteSpace(lossReason) ? null : lossReason.Trim().ToUpperInvariant(),
+            LossNote = string.IsNullOrWhiteSpace(lossNote) ? null : lossNote.Trim(),
             CreatedAt = DateTimeOffset.UtcNow
         };
     }
 
-    public void UpdateStage(string stage)
+    public void UpdateStage(string stage, string? lossReason = null, string? lossNote = null)
     {
         Stage = stage.Trim().ToUpperInvariant();
+        if (Stage == "LOST")
+        {
+            LossReason = string.IsNullOrWhiteSpace(lossReason) ? LossReason : lossReason.Trim().ToUpperInvariant();
+            LossNote = string.IsNullOrWhiteSpace(lossNote) ? LossNote : lossNote.Trim();
+        }
+        else
+        {
+            LossReason = null;
+            LossNote = null;
+        }
         UpdatedAt = DateTimeOffset.UtcNow;
     }
 
     public void Update(
         string title, string customerName, string ownerName, string stage,
-        decimal expectedValue, int healthScore, DateOnly expectedCloseDate)
+        decimal expectedValue, int healthScore, DateOnly expectedCloseDate,
+        Guid? partnerId = null, string? lossReason = null, string? lossNote = null)
     {
         Title = title.Trim();
+        PartnerId = partnerId;
         CustomerName = customerName.Trim();
         OwnerName = ownerName.Trim();
         Stage = stage.Trim().ToUpperInvariant();
         ExpectedValue = Math.Max(0m, expectedValue);
         HealthScore = Math.Clamp(healthScore, 0, 100);
         ExpectedCloseDate = expectedCloseDate;
+        if (Stage == "LOST")
+        {
+            LossReason = string.IsNullOrWhiteSpace(lossReason) ? null : lossReason.Trim().ToUpperInvariant();
+            LossNote = string.IsNullOrWhiteSpace(lossNote) ? null : lossNote.Trim();
+        }
+        else
+        {
+            LossReason = null;
+            LossNote = null;
+        }
         UpdatedAt = DateTimeOffset.UtcNow;
     }
 }
@@ -115,8 +144,14 @@ public sealed class ErpSalesDocument : TenantScopedEntity
 
     public string DocType { get; private set; } = "QUOTATION";
     public string DocNumber { get; private set; } = string.Empty;
+    public Guid? PartnerId { get; private set; }
+    public Guid? SourceDealId { get; private set; }
+    public Guid? SourceDocId { get; private set; }
     public string CustomerName { get; private set; } = string.Empty;
     public DateOnly IssueDate { get; private set; }
+    public decimal SubtotalAmount { get; private set; }
+    public decimal DiscountAmount { get; private set; }
+    public decimal VatAmount { get; private set; }
     public decimal TotalAmount { get; private set; }
     public decimal DepositAmount { get; private set; }
     public string Status { get; private set; } = "DRAFT";
@@ -125,17 +160,27 @@ public sealed class ErpSalesDocument : TenantScopedEntity
     public static ErpSalesDocument Create(
         Guid tenantId, string docType, string docNumber, string customerName,
         DateOnly issueDate, decimal totalAmount, decimal depositAmount,
-        string status = "DRAFT", string notes = "")
+        string status = "DRAFT", string notes = "",
+        Guid? partnerId = null, Guid? sourceDealId = null, Guid? sourceDocId = null,
+        decimal subtotalAmount = 0m, decimal discountAmount = 0m, decimal vatAmount = 0m)
     {
+        var safeTotal = Math.Max(0, totalAmount);
+        var safeSub = subtotalAmount > 0 ? subtotalAmount : safeTotal;
         return new ErpSalesDocument
         {
             Id = Guid.NewGuid(),
             TenantId = tenantId,
             DocType = docType.Trim().ToUpperInvariant(),
             DocNumber = docNumber.Trim().ToUpperInvariant(),
+            PartnerId = partnerId,
+            SourceDealId = sourceDealId,
+            SourceDocId = sourceDocId,
             CustomerName = customerName.Trim(),
             IssueDate = issueDate,
-            TotalAmount = Math.Max(0, totalAmount),
+            SubtotalAmount = Math.Max(0m, safeSub),
+            DiscountAmount = Math.Max(0m, discountAmount),
+            VatAmount = Math.Max(0m, vatAmount),
+            TotalAmount = safeTotal,
             DepositAmount = Math.Max(0, depositAmount),
             Status = status.Trim().ToUpperInvariant(),
             Notes = notes.Trim(),
@@ -149,11 +194,22 @@ public sealed class ErpSalesDocument : TenantScopedEntity
         UpdatedAt = DateTimeOffset.UtcNow;
     }
 
+    public void UpdateTotals(decimal subtotalAmount, decimal discountAmount, decimal vatAmount, decimal totalAmount)
+    {
+        SubtotalAmount = Math.Max(0m, subtotalAmount);
+        DiscountAmount = Math.Max(0m, discountAmount);
+        VatAmount = Math.Max(0m, vatAmount);
+        TotalAmount = Math.Max(0m, totalAmount);
+        UpdatedAt = DateTimeOffset.UtcNow;
+    }
+
     public void Update(
         string docType, string customerName, DateOnly issueDate,
-        decimal totalAmount, decimal depositAmount, string status, string notes)
+        decimal totalAmount, decimal depositAmount, string status, string notes,
+        Guid? partnerId = null)
     {
         DocType = docType.Trim().ToUpperInvariant();
+        if (partnerId.HasValue) PartnerId = partnerId;
         CustomerName = customerName.Trim();
         IssueDate = issueDate;
         TotalAmount = Math.Max(0m, totalAmount);
@@ -161,6 +217,177 @@ public sealed class ErpSalesDocument : TenantScopedEntity
         Status = status.Trim().ToUpperInvariant();
         Notes = notes.Trim();
         UpdatedAt = DateTimeOffset.UtcNow;
+    }
+}
+
+public sealed class CrmPartnerContact : TenantScopedEntity
+{
+    private CrmPartnerContact() { }
+
+    public Guid PartnerId { get; private set; }
+    public string FullName { get; private set; } = string.Empty;
+    public string Title { get; private set; } = string.Empty;
+    public string Department { get; private set; } = string.Empty;
+    public string Email { get; private set; } = string.Empty;
+    public string Phone { get; private set; } = string.Empty;
+    public string DecisionRole { get; private set; } = "OTHER";
+    public bool IsPrimary { get; private set; }
+    public string Notes { get; private set; } = string.Empty;
+
+    public static CrmPartnerContact Create(
+        Guid tenantId, Guid partnerId, string fullName, string title,
+        string department, string email, string phone, string decisionRole,
+        bool isPrimary, string notes = "")
+    {
+        return new CrmPartnerContact
+        {
+            Id = Guid.NewGuid(),
+            TenantId = tenantId,
+            PartnerId = partnerId,
+            FullName = fullName.Trim(),
+            Title = title.Trim(),
+            Department = department.Trim(),
+            Email = email.Trim(),
+            Phone = phone.Trim(),
+            DecisionRole = string.IsNullOrWhiteSpace(decisionRole) ? "OTHER" : decisionRole.Trim().ToUpperInvariant(),
+            IsPrimary = isPrimary,
+            Notes = notes.Trim(),
+            CreatedAt = DateTimeOffset.UtcNow
+        };
+    }
+
+    public void Update(
+        string fullName, string title, string department, string email,
+        string phone, string decisionRole, bool isPrimary, string notes)
+    {
+        FullName = fullName.Trim();
+        Title = title.Trim();
+        Department = department.Trim();
+        Email = email.Trim();
+        Phone = phone.Trim();
+        DecisionRole = string.IsNullOrWhiteSpace(decisionRole) ? "OTHER" : decisionRole.Trim().ToUpperInvariant();
+        IsPrimary = isPrimary;
+        Notes = notes.Trim();
+        UpdatedAt = DateTimeOffset.UtcNow;
+    }
+
+    public void SetPrimary(bool isPrimary)
+    {
+        IsPrimary = isPrimary;
+        UpdatedAt = DateTimeOffset.UtcNow;
+    }
+}
+
+public sealed class CrmActivity : TenantScopedEntity
+{
+    private CrmActivity() { }
+
+    public string ActivityType { get; private set; } = "NOTE";
+    public string Subject { get; private set; } = string.Empty;
+    public string Description { get; private set; } = string.Empty;
+    public Guid? PartnerId { get; private set; }
+    public Guid? DealId { get; private set; }
+    public Guid? TicketId { get; private set; }
+    public string OwnerName { get; private set; } = string.Empty;
+    public string Status { get; private set; } = "OPEN";
+    public DateTimeOffset? DueAt { get; private set; }
+    public DateTimeOffset? CompletedAt { get; private set; }
+    public string Outcome { get; private set; } = string.Empty;
+
+    public static CrmActivity Create(
+        Guid tenantId, string activityType, string subject, string description,
+        Guid? partnerId, Guid? dealId, Guid? ticketId, string ownerName,
+        DateTimeOffset? dueAt, string status = "OPEN", string outcome = "")
+    {
+        var normStatus = string.IsNullOrWhiteSpace(status) ? "OPEN" : status.Trim().ToUpperInvariant();
+        return new CrmActivity
+        {
+            Id = Guid.NewGuid(),
+            TenantId = tenantId,
+            ActivityType = string.IsNullOrWhiteSpace(activityType) ? "NOTE" : activityType.Trim().ToUpperInvariant(),
+            Subject = subject.Trim(),
+            Description = description.Trim(),
+            PartnerId = partnerId,
+            DealId = dealId,
+            TicketId = ticketId,
+            OwnerName = ownerName.Trim(),
+            Status = normStatus,
+            DueAt = dueAt,
+            CompletedAt = normStatus == "COMPLETED" ? DateTimeOffset.UtcNow : null,
+            Outcome = outcome.Trim(),
+            CreatedAt = DateTimeOffset.UtcNow
+        };
+    }
+
+    public void Update(
+        string activityType, string subject, string description,
+        Guid? partnerId, Guid? dealId, Guid? ticketId, string ownerName,
+        DateTimeOffset? dueAt, string status, string outcome)
+    {
+        ActivityType = string.IsNullOrWhiteSpace(activityType) ? "NOTE" : activityType.Trim().ToUpperInvariant();
+        Subject = subject.Trim();
+        Description = description.Trim();
+        PartnerId = partnerId;
+        DealId = dealId;
+        TicketId = ticketId;
+        OwnerName = ownerName.Trim();
+        DueAt = dueAt;
+        Status = string.IsNullOrWhiteSpace(status) ? "OPEN" : status.Trim().ToUpperInvariant();
+        if (Status == "COMPLETED" && CompletedAt is null) CompletedAt = DateTimeOffset.UtcNow;
+        else if (Status != "COMPLETED") CompletedAt = null;
+        Outcome = outcome.Trim();
+        UpdatedAt = DateTimeOffset.UtcNow;
+    }
+
+    public void MarkCompleted(string outcome)
+    {
+        Status = "COMPLETED";
+        CompletedAt = DateTimeOffset.UtcNow;
+        if (!string.IsNullOrWhiteSpace(outcome)) Outcome = outcome.Trim();
+        UpdatedAt = DateTimeOffset.UtcNow;
+    }
+}
+
+public sealed class ErpSalesDocItem : TenantScopedEntity
+{
+    private ErpSalesDocItem() { }
+
+    public Guid SalesDocumentId { get; private set; }
+    public Guid? InventoryItemId { get; private set; }
+    public string SkuCode { get; private set; } = string.Empty;
+    public string Description { get; private set; } = string.Empty;
+    public decimal Quantity { get; private set; }
+    public decimal UnitPrice { get; private set; }
+    public decimal DiscountPercent { get; private set; }
+    public decimal LineTotal { get; private set; }
+    public int SortOrder { get; private set; }
+
+    public static ErpSalesDocItem Create(
+        Guid tenantId, Guid salesDocumentId, Guid? inventoryItemId,
+        string skuCode, string description, decimal quantity,
+        decimal unitPrice, decimal discountPercent, int sortOrder)
+    {
+        var qty = Math.Max(0m, quantity);
+        var price = Math.Max(0m, unitPrice);
+        var discPct = Math.Clamp(discountPercent, 0m, 100m);
+        var gross = qty * price;
+        var net = Math.Round(gross * (1m - (discPct / 100m)), 2);
+
+        return new ErpSalesDocItem
+        {
+            Id = Guid.NewGuid(),
+            TenantId = tenantId,
+            SalesDocumentId = salesDocumentId,
+            InventoryItemId = inventoryItemId,
+            SkuCode = skuCode.Trim().ToUpperInvariant(),
+            Description = description.Trim(),
+            Quantity = qty,
+            UnitPrice = price,
+            DiscountPercent = discPct,
+            LineTotal = net,
+            SortOrder = sortOrder,
+            CreatedAt = DateTimeOffset.UtcNow
+        };
     }
 }
 

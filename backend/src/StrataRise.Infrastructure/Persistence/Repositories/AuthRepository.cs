@@ -653,6 +653,18 @@ public sealed class AuthRepository : IAuthRepository
         await _dbContext.SaveChangesAsync(cancellationToken);
     }
 
+    public async Task<bool> VerifyPasswordAsync(
+        Guid userId,
+        string password,
+        CancellationToken cancellationToken = default)
+    {
+        var user = await _dbContext.Users
+            .AsNoTracking()
+            .FirstOrDefaultAsync(u => u.Id == userId && u.Status == UserStatus.Active, cancellationToken);
+
+        return user is not null && _passwordHasher.Verify(password, user.PasswordHash);
+    }
+
     public async Task<bool> IsModuleEnabledAsync(
         Guid tenantId,
         string moduleKey,

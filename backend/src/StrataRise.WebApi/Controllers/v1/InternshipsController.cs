@@ -98,6 +98,7 @@ public sealed class HrmInternshipsController : ControllerBase
 [ApiController]
 [Route("api/v1/core/interns")]
 [Authorize]
+[AllowPlatformAdminTenantScope]
 public sealed class CoreInternsController : ControllerBase
 {
     private readonly IHrmInternshipService _service;

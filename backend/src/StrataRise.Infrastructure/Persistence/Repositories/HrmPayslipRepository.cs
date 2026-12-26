@@ -1,4 +1,6 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Logging;
 using StrataRise.Application.Common.Interfaces;
 using StrataRise.Application.Features.Hrm;
 using StrataRise.Domain.Common;
@@ -11,11 +13,22 @@ public sealed class HrmPayslipRepository : IHrmPayslipRepository
 {
     private readonly AppDbContext _db;
     private readonly ITenantContext _tenantContext;
+    private readonly IEmailSender _emailSender;
+    private readonly IConfiguration _configuration;
+    private readonly ILogger<HrmPayslipRepository> _logger;
 
-    public HrmPayslipRepository(AppDbContext db, ITenantContext tenantContext)
+    public HrmPayslipRepository(
+        AppDbContext db,
+        ITenantContext tenantContext,
+        IEmailSender emailSender,
+        IConfiguration configuration,
+        ILogger<HrmPayslipRepository> logger)
     {
         _db = db;
         _tenantContext = tenantContext;
+        _emailSender = emailSender;
+        _configuration = configuration;
+        _logger = logger;
     }
 
     public async Task<IReadOnlyList<HrmEmployeePayslipViewModel>> GetPayslipsByPeriodAsync(string periodCode, CancellationToken ct = default)
@@ -226,12 +239,54 @@ public sealed class HrmPayslipRepository : IHrmPayslipRepository
             .Where(p => p.PeriodCode == normalized && !p.IsLocked)
             .ToListAsync(ct);
 
+        if (items.Count == 0)
+        {
+            return 0;
+        }
+
         foreach (var item in items)
         {
             item.SetLocked(true);
+            _db.UserNotifications.Add(UserNotification.Create(
+                item.TenantId,
+                item.UserId,
+                $"สลิปเงินเดือนงวด {normalized} ออกแล้ว",
+                $"ฝ่ายทรัพยากรบุคคลได้ยืนยันและล็อกงวดเงินเดือน {normalized} เรียบร้อยแล้ว คุณสามารถตรวจสอบสลิปเงินเดือนได้ที่เมนูเอกสารของฉัน",
+                "PAYSLIP",
+                "/core/vault?tab=payslips"));
         }
 
         await _db.SaveChangesAsync(ct);
+
+        var appBaseUrl = (_configuration["Smtp:AppBaseUrl"] ?? "http://localhost:4200").TrimEnd('/');
+        var vaultUrl = $"{appBaseUrl}/core/vault?tab=payslips";
+        var userIds = items.Select(i => i.UserId).Distinct().ToList();
+        var emailsByUser = await _db.Users.AsNoTracking()
+            .Where(u => userIds.Contains(u.Id))
+            .Select(u => new { u.Id, u.Email })
+            .ToDictionaryAsync(u => u.Id, u => u.Email, ct);
+
+        foreach (var uid in userIds)
+        {
+            if (!emailsByUser.TryGetValue(uid, out var email) || string.IsNullOrWhiteSpace(email))
+            {
+                continue;
+            }
+
+            try
+            {
+                await _emailSender.SendAsync(new EmailMessage(
+                    email,
+                    $"[StrataRise] สลิปเงินเดือนงวด {normalized} ออกแล้ว",
+                    $"ฝ่ายทรัพยากรบุคคลได้ยืนยันและเผยแพร่สลิปเงินเดือนงวด {normalized} แล้ว\nกรุณาเข้าสู่ระบบเพื่อตรวจสอบสลิปเงินเดือน (ไม่มีการแนบตัวเลขเงินเดือนในอีเมลนี้เพื่อความปลอดภัย):\n{vaultUrl}"),
+                    ct);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, "Failed to send payslip email notification to user {UserId} for period {Period}", uid, normalized);
+            }
+        }
+
         return items.Count;
     }
 

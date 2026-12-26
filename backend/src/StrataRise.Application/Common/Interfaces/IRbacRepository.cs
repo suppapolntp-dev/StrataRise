@@ -10,6 +10,10 @@ public interface IRbacRepository
     Task<RoleViewModel> CreateRoleAsync(CreateRoleRequestViewModel request, CancellationToken cancellationToken = default);
     Task<RoleViewModel> UpdateRoleAsync(Guid roleId, UpdateRoleRequestViewModel request, CancellationToken cancellationToken = default);
     Task DeleteRoleAsync(Guid roleId, CancellationToken cancellationToken = default);
+    Task<RoleViewModel> UpdateRoleParentsAsync(
+        Guid roleId,
+        IReadOnlyList<Guid> parentRoleIds,
+        CancellationToken cancellationToken = default);
     Task<RoleViewModel> UpdateRolePermissionsAsync(
         Guid roleId,
         IReadOnlyList<string> permissionKeys,

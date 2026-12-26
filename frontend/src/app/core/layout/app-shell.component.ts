@@ -12,6 +12,7 @@ import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } fro
 import { filter } from 'rxjs';
 import { AuthApi } from '../../api/auth.api';
 import { AvatarComponent } from '../../component/avatar/avatar.component';
+import { NotificationBellComponent } from '../../component/notification-bell/notification-bell.component';
 import { StatusIndicatorComponent } from '../../component/status-indicator/status-indicator.component';
 import { AuthSessionStore } from '../auth/auth-session.store';
 import { ApiToggleService } from '../http/api-toggle.service';
@@ -25,7 +26,7 @@ import { ThemeService } from '../theme/theme.service';
 
 @Component({
   selector: 'app-shell',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, StatusIndicatorComponent, AvatarComponent],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, StatusIndicatorComponent, AvatarComponent, NotificationBellComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './app-shell.component.css',
   templateUrl: './app-shell.component.html',
@@ -39,7 +40,13 @@ export class AppShellComponent {
   protected readonly languageService = inject(LanguageService);
   protected readonly themeService = inject(ThemeService);
 
-  protected readonly currentUrl = signal(this.router.url);
+  protected readonly currentUrl = signal(
+    this.router.url && this.router.url !== '/'
+      ? this.router.url
+      : typeof window !== 'undefined'
+        ? window.location.pathname
+        : '/',
+  );
   protected readonly isSidebarCollapsed = signal(false);
   protected readonly isMobileMenuOpen = signal(false);
   protected readonly isAppSwitcherOpen = signal(false);

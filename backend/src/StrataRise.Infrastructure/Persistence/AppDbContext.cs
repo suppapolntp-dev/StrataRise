@@ -35,6 +35,7 @@ public sealed class AppDbContext : DbContext, IAppDbContext
     public DbSet<Role> Roles => Set<Role>();
     public DbSet<Permission> Permissions => Set<Permission>();
     public DbSet<RolePermission> RolePermissions => Set<RolePermission>();
+    public DbSet<RoleParent> RoleParents => Set<RoleParent>();
     public DbSet<UserRole> UserRoles => Set<UserRole>();
 
     public DbSet<SystemConfig> SystemConfigs => Set<SystemConfig>();
@@ -85,6 +86,9 @@ public sealed class AppDbContext : DbContext, IAppDbContext
     public DbSet<HrmInternshipConfig> HrmInternshipConfigs => Set<HrmInternshipConfig>();
     public DbSet<HrmInternship> HrmInternships => Set<HrmInternship>();
     public DbSet<HrmInternshipCertificate> HrmInternshipCertificates => Set<HrmInternshipCertificate>();
+    public DbSet<HrmMentorAssignment> HrmMentorAssignments => Set<HrmMentorAssignment>();
+    public DbSet<HrmProbationEvaluation> HrmProbationEvaluations => Set<HrmProbationEvaluation>();
+    public DbSet<UserNotification> UserNotifications => Set<UserNotification>();
     public DbSet<HrmEmployeeTaxProfile> HrmEmployeeTaxProfiles => Set<HrmEmployeeTaxProfile>();
     public DbSet<HrmJobOffer> HrmJobOffers => Set<HrmJobOffer>();
 
@@ -92,7 +96,10 @@ public sealed class AppDbContext : DbContext, IAppDbContext
     public DbSet<ErpBusinessPartner> ErpBusinessPartners => Set<ErpBusinessPartner>();
     public DbSet<ErpDealLead> ErpDealLeads => Set<ErpDealLead>();
     public DbSet<ErpSalesDocument> ErpSalesDocuments => Set<ErpSalesDocument>();
+    public DbSet<ErpSalesDocItem> ErpSalesDocItems => Set<ErpSalesDocItem>();
     public DbSet<ErpSalesTarget> ErpSalesTargets => Set<ErpSalesTarget>();
+    public DbSet<CrmPartnerContact> CrmPartnerContacts => Set<CrmPartnerContact>();
+    public DbSet<CrmActivity> CrmActivities => Set<CrmActivity>();
     public DbSet<ErpPurchaseDocument> ErpPurchaseDocuments => Set<ErpPurchaseDocument>();
     public DbSet<ErpInventoryItem> ErpInventoryItems => Set<ErpInventoryItem>();
     public DbSet<ErpStockMovement> ErpStockMovements => Set<ErpStockMovement>();
@@ -139,6 +146,8 @@ public sealed class AppDbContext : DbContext, IAppDbContext
             !e.IsDeleted && (!_tenantContext.CurrentTenantId.HasValue || e.TenantId == _tenantContext.CurrentTenantId.GetValueOrDefault()));
         modelBuilder.Entity<Role>().HasQueryFilter(e =>
             !e.IsDeleted && (!_tenantContext.CurrentTenantId.HasValue || e.TenantId == _tenantContext.CurrentTenantId.GetValueOrDefault()));
+        modelBuilder.Entity<RoleParent>().HasQueryFilter(e =>
+            !_tenantContext.CurrentTenantId.HasValue || e.TenantId == _tenantContext.CurrentTenantId.GetValueOrDefault());
         modelBuilder.Entity<UserRole>().HasQueryFilter(e =>
             !e.IsDeleted && (!_tenantContext.CurrentTenantId.HasValue || e.TenantId == _tenantContext.CurrentTenantId.GetValueOrDefault()));
         modelBuilder.Entity<SystemConfig>().HasQueryFilter(e =>
@@ -229,6 +238,12 @@ public sealed class AppDbContext : DbContext, IAppDbContext
             !e.IsDeleted && (!_tenantContext.CurrentTenantId.HasValue || e.TenantId == _tenantContext.CurrentTenantId.GetValueOrDefault()));
         modelBuilder.Entity<HrmInternshipCertificate>().HasQueryFilter(e =>
             !e.IsDeleted && (!_tenantContext.CurrentTenantId.HasValue || e.TenantId == _tenantContext.CurrentTenantId.GetValueOrDefault()));
+        modelBuilder.Entity<HrmMentorAssignment>().HasQueryFilter(e =>
+            !e.IsDeleted && (!_tenantContext.CurrentTenantId.HasValue || e.TenantId == _tenantContext.CurrentTenantId.GetValueOrDefault()));
+        modelBuilder.Entity<HrmProbationEvaluation>().HasQueryFilter(e =>
+            !e.IsDeleted && (!_tenantContext.CurrentTenantId.HasValue || e.TenantId == _tenantContext.CurrentTenantId.GetValueOrDefault()));
+        modelBuilder.Entity<UserNotification>().HasQueryFilter(e =>
+            !e.IsDeleted && (!_tenantContext.CurrentTenantId.HasValue || e.TenantId == _tenantContext.CurrentTenantId.GetValueOrDefault()));
         modelBuilder.Entity<HrmEmployeeTaxProfile>().HasQueryFilter(e =>
             !e.IsDeleted && (!_tenantContext.CurrentTenantId.HasValue || e.TenantId == _tenantContext.CurrentTenantId.GetValueOrDefault()));
         modelBuilder.Entity<HrmEmployeeTaxProfile>()
@@ -246,6 +261,12 @@ public sealed class AppDbContext : DbContext, IAppDbContext
         modelBuilder.Entity<ErpDealLead>().HasQueryFilter(e =>
             !e.IsDeleted && (!_tenantContext.CurrentTenantId.HasValue || e.TenantId == _tenantContext.CurrentTenantId.GetValueOrDefault()));
         modelBuilder.Entity<ErpSalesDocument>().HasQueryFilter(e =>
+            !e.IsDeleted && (!_tenantContext.CurrentTenantId.HasValue || e.TenantId == _tenantContext.CurrentTenantId.GetValueOrDefault()));
+        modelBuilder.Entity<ErpSalesDocItem>().HasQueryFilter(e =>
+            !e.IsDeleted && (!_tenantContext.CurrentTenantId.HasValue || e.TenantId == _tenantContext.CurrentTenantId.GetValueOrDefault()));
+        modelBuilder.Entity<CrmPartnerContact>().HasQueryFilter(e =>
+            !e.IsDeleted && (!_tenantContext.CurrentTenantId.HasValue || e.TenantId == _tenantContext.CurrentTenantId.GetValueOrDefault()));
+        modelBuilder.Entity<CrmActivity>().HasQueryFilter(e =>
             !e.IsDeleted && (!_tenantContext.CurrentTenantId.HasValue || e.TenantId == _tenantContext.CurrentTenantId.GetValueOrDefault()));
         modelBuilder.Entity<ErpSalesTarget>().HasQueryFilter(e =>
             !e.IsDeleted && (!_tenantContext.CurrentTenantId.HasValue || e.TenantId == _tenantContext.CurrentTenantId.GetValueOrDefault()));

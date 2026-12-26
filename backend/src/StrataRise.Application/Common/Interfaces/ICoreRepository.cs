@@ -47,6 +47,7 @@ public interface ICoreRepository
     Task<IReadOnlyList<KnowledgeArticleViewModel>> GetKnowledgeArticlesAsync(Guid tenantId, string? category, string? search, CancellationToken cancellationToken);
     Task<KnowledgeArticleViewModel> CreateKnowledgeArticleAsync(Guid tenantId, Guid userId, SaveKnowledgeArticleRequest request, CancellationToken cancellationToken);
     Task<KnowledgeArticleViewModel> UpdateKnowledgeArticleAsync(Guid tenantId, Guid userId, Guid articleId, SaveKnowledgeArticleRequest request, CancellationToken cancellationToken);
+    Task DeleteKnowledgeArticleAsync(Guid tenantId, Guid articleId, CancellationToken cancellationToken);
 
     Task<UserSettingsViewModel> GetUserSettingsAsync(Guid tenantId, Guid userId, CancellationToken cancellationToken);
     Task<UserSettingsViewModel> UpdateUserPreferencesAsync(Guid tenantId, Guid userId, UpdateUserPreferencesRequest request, CancellationToken cancellationToken);

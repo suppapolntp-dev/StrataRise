@@ -155,6 +155,29 @@ public sealed class AuthController : ControllerBase
         return NoContent();
     }
 
+    [HttpPost("verify-password")]
+    [Authorize]
+    [EnableRateLimiting("AuthLogin")]
+    public async Task<IActionResult> VerifyPassword(
+        [FromBody] VerifyPasswordRequestViewModel request,
+        CancellationToken cancellationToken)
+    {
+        var userId = GetGuidClaim("sub");
+        var verified = await _authService.VerifyPasswordAsync(userId, request, cancellationToken);
+        if (!verified)
+        {
+            return Unauthorized(new ProblemDetails
+            {
+                Status = StatusCodes.Status401Unauthorized,
+                Title = "Verification Failed",
+                Detail = "รหัสผ่านไม่ถูกต้อง",
+                Instance = HttpContext.Request.Path
+            });
+        }
+
+        return Ok(new { verified = true });
+    }
+
     [HttpPost("logout")]
     [Authorize]
     public async Task<IActionResult> Logout(CancellationToken cancellationToken)

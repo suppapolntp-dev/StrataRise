@@ -55,6 +55,11 @@ public interface IAuthRepository
         string newPassword,
         CancellationToken cancellationToken = default);
 
+    Task<bool> VerifyPasswordAsync(
+        Guid userId,
+        string password,
+        CancellationToken cancellationToken = default);
+
     Task<bool> IsModuleEnabledAsync(
         Guid tenantId,
         string moduleKey,

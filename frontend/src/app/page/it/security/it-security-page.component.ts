@@ -62,24 +62,6 @@ import {
         </div>
         <div class="sr-header-actions">
           @if (activeTab() === 'rbac') {
-            <div class="sr-mode-chips" role="group">
-              <button
-                type="button"
-                class="sr-mode-chip"
-                [class.is-active]="rbacView() === 'MATRIX'"
-                (click)="rbacView.set('MATRIX')"
-              >
-                {{ isThai() ? 'ตารางรวม' : 'Matrix' }}
-              </button>
-              <button
-                type="button"
-                class="sr-mode-chip"
-                [class.is-active]="rbacView() === 'SPLIT'"
-                (click)="rbacView.set('SPLIT')"
-              >
-                {{ isThai() ? 'รายบทบาท' : 'By Role' }}
-              </button>
-            </div>
             <button
               type="button"
               class="sr-btn sr-btn--primary sr-btn--sm"
@@ -143,106 +125,36 @@ import {
               (action)="roleDrawerOpen.set(true)"
             />
           </div>
-        } @else if (rbacView() === 'MATRIX') {
-          <!-- Geist / Clerk Permission Matrix View -->
-          <div class="sr-matrix-wrap">
-            <table class="sr-matrix-table">
-              <thead>
-                <tr>
-                  <th>{{ isThai() ? 'สิทธิ์การใช้งาน (Permission)' : 'Permission' }}</th>
-                  @for (role of roles(); track role.id) {
-                    <th>
-                      <span>{{ role.name }}</span>
-                      <span class="sr-matrix-role-sub">
-                        {{ role.code }}@if (role.isSystem) { · SYS}
-                      </span>
-                    </th>
-                  }
-                </tr>
-              </thead>
-              <tbody>
-                @for (group of groupedPermissions(); track group.moduleKey) {
-                  <tr class="sr-matrix-group">
-                    <td [attr.colspan]="roles().length + 1">
-                      {{ group.moduleKey }} · {{ group.items.length }}
-                      {{ isThai() ? 'สิทธิ์' : 'permissions' }}
-                    </td>
-                  </tr>
-                  @for (perm of group.items; track perm.id) {
-                    <tr>
-                      <td>
-                        <span class="sr-matrix-perm-key">{{ perm.permissionKey }}</span>
-                        <span class="sr-matrix-perm-desc">{{ perm.description }}</span>
-                      </td>
-                      @for (role of roles(); track role.id) {
-                        <td>
-                          <input
-                            type="checkbox"
-                            class="sr-matrix-checkbox"
-                            [checked]="isMatrixChecked(role.id, perm.permissionKey)"
-                            [disabled]="isSaving()"
-                            [attr.aria-label]="role.name + ' - ' + perm.permissionKey"
-                            (change)="toggleMatrixCell(role.id, perm.permissionKey)"
-                          />
-                        </td>
-                      }
-                    </tr>
-                  }
-                }
-              </tbody>
-            </table>
-          </div>
-
-          @if (dirtyRoleIds().length > 0) {
-            <div class="sr-dirty-bar" role="status">
-              <span class="sr-dirty-bar__text">
-                {{
-                  isThai()
-                    ? 'มีการแก้ไขสิทธิ์ที่ยังไม่บันทึก ' + dirtyRoleIds().length + ' บทบาท'
-                    : dirtyRoleIds().length + ' role(s) have unsaved permission changes'
-                }}
-              </span>
-              <div class="sr-row-inline">
-                <button
-                  type="button"
-                  class="sr-btn sr-btn--secondary sr-btn--sm"
-                  (click)="discardMatrixDraft()"
-                >
-                  {{ isThai() ? 'ยกเลิกการแก้' : 'Discard' }}
-                </button>
-                <button
-                  type="button"
-                  class="sr-btn sr-btn--primary sr-btn--sm"
-                  [disabled]="isSaving()"
-                  (click)="saveAllMatrixChanges()"
-                >
-                  {{ isSaving() ? (isThai() ? 'กำลังบันทึก...' : 'Saving...') : (isThai() ? 'บันทึกทั้งหมด' : 'Save Changes') }}
-                </button>
-              </div>
-            </div>
-          }
         } @else {
-          <!-- Split-Pane By-Role View -->
+          <!-- Secondary Sidebar Role Tree + Scoped Permission Grid -->
           <div class="sr-split-pane sr-split-pane--wiki">
             <div class="sr-split-list">
               <div class="sr-panel__header">
                 <span class="sr-kpi-card__label">
-                  {{ isThai() ? 'บทบาททั้งหมด (' + roles().length + ')' : 'Roles (' + roles().length + ')' }}
+                  {{ isThai() ? 'ผังบทบาท (' + roles().length + ')' : 'Role Tree (' + roles().length + ')' }}
                 </span>
               </div>
               <div class="sr-entity-list">
-                @for (role of roles(); track role.id) {
+                @for (node of roleTreeRows(); track node.trackKey) {
                   <button
                     type="button"
                     class="sr-entity-row is-clickable"
-                    [class.is-selected]="selectedRole()?.id === role.id"
-                    (click)="selectRole(role)"
+                    [class.is-selected]="selectedRole()?.id === node.role.id"
+                    [style.paddingLeft.px]="12 + node.depth * 18"
+                    (click)="selectRole(node.role)"
                   >
                     <div class="sr-entity-main">
-                      <span class="sr-entity-title">{{ role.name }}</span>
-                      <span class="sr-entity-meta">
-                        <span class="sr-mono-id">{{ role.code }}</span> · {{ role.permissionKeys.length }}
-                        {{ isThai() ? 'สิทธิ์' : 'perms' }}
+                      <span class="sr-entity-title">
+                        @if (node.depth > 0) {
+                          <span class="sr-cell-sub" style="margin-right: 4px;">└</span>
+                        }
+                        {{ node.role.name }}
+                      </span>
+                      <span class="sr-entity-meta tabular-nums">
+                        <span class="sr-mono-id">{{ node.role.code }}</span> · {{ node.role.permissionKeys.length }} / {{ roleCeilingCount(node.role) }}
+                        @if ((node.role.parentRoleIds?.length ?? 0) > 1) {
+                          · +{{ node.role.parentRoleIds?.length }} {{ isThai() ? 'แม่' : 'parents' }}
+                        }
                       </span>
                     </div>
                   </button>
@@ -256,45 +168,76 @@ import {
                   <div>
                     <div class="sr-mono-id">{{ role.code }} @if (role.isSystem) { · SYSTEM }</div>
                     <h2 class="sr-panel__title">{{ role.name }}</h2>
+                    <div class="sr-cell-sub tabular-nums" style="margin-top: 2px;">
+                      @if (hasSelectedParents()) {
+                        {{ isThai() ? 'สืบทอดจาก:' : 'Inherits from:' }} {{ parentNamesText(role) }}
+                        · {{ isThai() ? 'แสดงเฉพาะ' : 'showing' }} {{ scopedCeilingKeys().size }} {{ isThai() ? 'สิทธิ์ที่อนุญาต' : 'allowed' }}
+                      } @else {
+                        {{ isThai() ? 'บทบาทหลัก (Root): เห็นสิทธิ์ทั้งระบบ' : 'Root role: all system permissions' }}
+                        ({{ permissions().length }})
+                      }
+                    </div>
                   </div>
-                  <button
-                    type="button"
-                    class="sr-btn sr-btn--primary sr-btn--sm"
-                    [disabled]="isSaving()"
-                    (click)="saveRolePermissions()"
-                  >
-                    {{ isSaving() ? (isThai() ? 'กำลังบันทึก...' : 'Saving...') : (isThai() ? 'บันทึกสิทธิ์' : 'Save Permissions') }}
-                  </button>
+                  <div class="sr-row-inline">
+                    <button
+                      type="button"
+                      class="sr-btn sr-btn--secondary sr-btn--sm"
+                      [disabled]="isSaving()"
+                      (click)="openEditRole(role)"
+                    >
+                      {{ isThai() ? 'แก้ไขบทบาท' : 'Edit Role' }}
+                    </button>
+                    <button
+                      type="button"
+                      class="sr-btn sr-btn--primary sr-btn--sm"
+                      [disabled]="isSaving()"
+                      (click)="saveRolePermissions()"
+                    >
+                      {{ isSaving() ? (isThai() ? 'กำลังบันทึก...' : 'Saving...') : (isThai() ? 'บันทึกสิทธิ์' : 'Save Permissions') }}
+                    </button>
+                  </div>
                 </div>
+
                 <div class="sr-split-detail__body">
                   <div class="sr-stack-gap">
-                    @for (group of groupedPermissions(); track group.moduleKey) {
-                      <div>
-                        <div class="sr-row-between" style="margin-bottom: 8px;">
-                          <span class="sr-mono-id sr-cell-strong">{{ group.moduleKey }}</span>
-                          <span class="sr-cell-sub tabular-nums">
-                            {{ countSelectedInGroup(group.items) }} / {{ group.items.length }}
-                          </span>
-                        </div>
-                        <div class="sr-panel">
-                          <div class="sr-entity-list">
-                            @for (perm of group.items; track perm.id) {
-                              <label class="sr-entity-row is-clickable">
-                                <div class="sr-entity-main">
-                                  <span class="sr-matrix-perm-key">{{ perm.permissionKey }}</span>
-                                  <span class="sr-entity-meta">{{ perm.description }}</span>
-                                </div>
-                                <input
-                                  type="checkbox"
-                                  class="sr-matrix-checkbox"
-                                  [checked]="draftPermKeys().has(perm.permissionKey)"
-                                  (change)="togglePerm(perm.permissionKey)"
-                                />
-                              </label>
-                            }
+                    @if (scopedGroupedPermissions().length === 0) {
+                      <div class="sr-panel">
+                        <app-empty-state
+                          [title]="isThai() ? 'บทบาทแม่ยังไม่ได้เปิดสิทธิ์ใดๆ' : 'Parent roles have no enabled permissions yet'"
+                        />
+                      </div>
+                    } @else {
+                      @for (group of scopedGroupedPermissions(); track group.moduleKey) {
+                        <div>
+                          <div class="sr-row-between" style="margin-bottom: 8px;">
+                            <span class="sr-cell-strong">{{ moduleDisplayLabel(group.moduleKey) }}</span>
+                            <span class="sr-cell-sub tabular-nums">
+                              {{ countSelectedInGroup(group.items) }} / {{ group.items.length }}
+                            </span>
+                          </div>
+                          <div class="sr-panel">
+                            <div class="sr-entity-list">
+                              @for (perm of group.items; track perm.id) {
+                                <label class="sr-entity-row is-clickable">
+                                  <div class="sr-entity-main">
+                                    <span class="sr-entity-title">{{ permDisplayTitle(perm) }}</span>
+                                    <span class="sr-entity-meta">
+                                      <span class="sr-mono-id">{{ perm.permissionKey }}</span>
+                                      @if (perm.description) { · {{ perm.description }} }
+                                    </span>
+                                  </div>
+                                  <input
+                                    type="checkbox"
+                                    class="sr-matrix-checkbox"
+                                    [checked]="draftPermKeys().has(perm.permissionKey)"
+                                    (change)="togglePerm(perm.permissionKey)"
+                                  />
+                                </label>
+                              }
+                            </div>
                           </div>
                         </div>
-                      </div>
+                      }
                     }
                   </div>
                 </div>
@@ -467,8 +410,8 @@ import {
               <table class="sr-table">
                 <thead>
                   <tr>
-                    <th>Config Key</th>
-                    <th>{{ isThai() ? 'ค่า (JSON)' : 'Value (JSON)' }}</th>
+                    <th>{{ isThai() ? 'การตั้งค่า' : 'Setting' }}</th>
+                    <th>{{ isThai() ? 'ค่าปัจจุบัน' : 'Current Value' }}</th>
                     <th class="col-numeric">{{ isThai() ? 'มีผลตั้งแต่' : 'Effective From' }}</th>
                     <th class="col-numeric">{{ isThai() ? 'เวอร์ชัน' : 'Version' }}</th>
                     <th class="col-numeric">{{ isThai() ? 'จัดการ' : 'Action' }}</th>
@@ -477,9 +420,12 @@ import {
                 <tbody>
                   @for (c of configs(); track c.id) {
                     <tr>
-                      <td class="sr-mono-id sr-cell-strong">{{ c.configKey }}</td>
-                      <td class="sr-mono-id sr-cell-wrap" [title]="c.configValueJson">
-                        {{ c.configValueJson }}
+                      <td>
+                        <div class="sr-cell-strong">{{ configDisplayLabel(c.configKey) }}</div>
+                        <div class="sr-cell-sub sr-mono-id">{{ c.configKey }}</div>
+                      </td>
+                      <td class="sr-cell-wrap tabular-nums">
+                        {{ formatConfigValue(c.configValueJson) }}
                       </td>
                       <td class="col-numeric">{{ fmtDate(c.effectiveFrom) }}</td>
                       <td class="col-numeric">v{{ c.version }}</td>
@@ -526,6 +472,24 @@ import {
               placeholder="e.g. Internal Auditor"
             />
           </div>
+          <div>
+            <label class="sr-field-label">{{ isThai() ? 'สืบทอดสิทธิ์จากบทบาทแม่ (ไม่บังคับ)' : 'Inherit From Parent Roles (Optional)' }}</label>
+            <div class="sr-panel" style="padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; max-height: 200px; overflow-y: auto;">
+              @for (r of roles(); track r.id) {
+                <label style="display: inline-flex; align-items: center; gap: 8px; font-size: 0.8125rem; cursor: pointer;">
+                  <input
+                    type="checkbox"
+                    class="sr-matrix-checkbox"
+                    [checked]="newRoleParentIds().has(r.id)"
+                    (change)="toggleNewRoleParent(r.id)"
+                  />
+                  <span>{{ r.name }} <span class="sr-cell-sub tabular-nums">({{ r.permissionKeys.length }})</span></span>
+                </label>
+              } @empty {
+                <span class="sr-cell-sub">{{ isThai() ? 'ยังไม่มีบทบาท' : 'No roles yet' }}</span>
+              }
+            </div>
+          </div>
           <div class="sr-drawer-footer">
             <button
               type="button"
@@ -543,6 +507,77 @@ import {
             </button>
           </div>
         </form>
+      </app-slide-over-drawer>
+
+      <!-- Edit Role Drawer (Name, Parent Roles, Delete) -->
+      <app-slide-over-drawer
+        [open]="editRoleDrawerOpen()"
+        [title]="isThai() ? 'แก้ไขบทบาท' : 'Edit Role'"
+        [subtitle]="selectedRole()?.code ?? null"
+        (close)="editRoleDrawerOpen.set(false)"
+      >
+        @if (selectedRole(); as role) {
+          <form class="sr-form-stack" (ngSubmit)="saveEditedRole()">
+            <div>
+              <label class="sr-field-label">{{ isThai() ? 'ชื่อบทบาท' : 'Role Name' }}</label>
+              <input
+                class="sr-field-input"
+                type="text"
+                [(ngModel)]="editRoleName"
+                name="editRoleName"
+                required
+              />
+            </div>
+            <div>
+              <label class="sr-field-label">{{ isThai() ? 'สืบทอดสิทธิ์จากบทบาทแม่ (เลือกได้หลายบทบาท)' : 'Inherit From Parent Roles (Multi-Parent)' }}</label>
+              <div class="sr-panel" style="padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; max-height: 220px; overflow-y: auto;">
+                @for (cand of candidateParentRoles(); track cand.id) {
+                  <label style="display: inline-flex; align-items: center; gap: 8px; font-size: 0.8125rem; cursor: pointer;">
+                    <input
+                      type="checkbox"
+                      class="sr-matrix-checkbox"
+                      [checked]="draftParentIds().has(cand.id)"
+                      (change)="toggleDraftParent(cand.id)"
+                    />
+                    <span>{{ cand.name }} <span class="sr-cell-sub tabular-nums">({{ cand.permissionKeys.length }})</span></span>
+                  </label>
+                } @empty {
+                  <span class="sr-cell-sub">{{ isThai() ? 'ไม่มีบทบาทอื่นให้สืบทอด' : 'No other roles available' }}</span>
+                }
+              </div>
+            </div>
+            <div class="sr-drawer-footer" style="justify-content: space-between;">
+              @if (!role.isSystem) {
+                <button
+                  type="button"
+                  class="sr-btn sr-btn--secondary sr-btn--sm sr-link-btn--danger"
+                  [disabled]="isSaving()"
+                  (click)="deleteSelectedRole(role)"
+                >
+                  {{ isThai() ? 'ลบบทบาท' : 'Delete Role' }}
+                </button>
+              } @else {
+                <span class="sr-cell-sub">{{ isThai() ? 'บทบาทระบบลบไม่ได้' : 'System role cannot be deleted' }}</span>
+              }
+              <div class="sr-row-inline">
+                <button
+                  type="button"
+                  class="sr-btn sr-btn--secondary sr-btn--sm"
+                  (click)="editRoleDrawerOpen.set(false)"
+                >
+                  {{ isThai() ? 'ยกเลิก' : 'Cancel' }}
+                </button>
+                <button
+                  type="submit"
+                  class="sr-btn sr-btn--primary sr-btn--sm"
+                  [disabled]="isSaving() || !editRoleName.trim()"
+                >
+                  {{ isThai() ? 'บันทึก' : 'Save' }}
+                </button>
+              </div>
+            </div>
+          </form>
+        }
       </app-slide-over-drawer>
 
       <!-- Create User Drawer -->
@@ -761,37 +796,66 @@ import {
       <!-- System Config Create/Edit Drawer -->
       <app-slide-over-drawer
         [open]="cfgDrawerOpen()"
-        [title]="isThai() ? 'ตั้งค่าระบบ (System Config)' : 'Upsert System Config'"
+        [title]="cfgEditingKey() ? configDisplayLabel(cfgKey) : (isThai() ? 'เพิ่มค่าการตั้งค่าระบบ' : 'Add System Config')"
+        [subtitle]="cfgEditingKey() ? cfgKey : null"
         (close)="cfgDrawerOpen.set(false)"
       >
         <form class="sr-form-stack" (ngSubmit)="saveConfig()">
-          <div>
-            <label class="sr-field-label">Config Key</label>
-            <input
-              class="sr-field-input"
-              type="text"
-              [(ngModel)]="cfgKey"
-              name="cfgKey"
-              [disabled]="cfgEditingKey()"
-              required
-              placeholder="e.g. approval.timeout_hours"
-            />
-          </div>
-          <div>
-            <label class="sr-field-label">Value (JSON)</label>
-            <textarea
-              class="sr-field-textarea sr-mono-id"
-              [(ngModel)]="cfgValueJson"
-              name="cfgValueJson"
-              required
-              placeholder='{"hours": 48}'
-            ></textarea>
-            @if (cfgValidationError()) {
-              <p class="sr-cell-sub" style="color: var(--status-danger); margin: 4px 0 0;">
-                {{ cfgValidationError() }}
-              </p>
+          @if (!cfgEditingKey()) {
+            <div>
+              <label class="sr-field-label">{{ isThai() ? 'รหัสการตั้งค่า (Config Key)' : 'Config Key' }}</label>
+              <input
+                class="sr-field-input"
+                type="text"
+                [(ngModel)]="cfgKey"
+                name="cfgKey"
+                required
+                placeholder="e.g. approval.timeout_hours"
+              />
+            </div>
+          }
+          @if (cfgFields().length > 0) {
+            @for (field of cfgFields(); track field.key) {
+              <div>
+                <label class="sr-field-label">{{ configFieldLabel(field.key) }}</label>
+                @if (field.kind === 'boolean') {
+                  <label style="display: inline-flex; align-items: center; gap: 8px; font-size: 0.875rem; cursor: pointer;">
+                    <input
+                      type="checkbox"
+                      class="sr-matrix-checkbox"
+                      [checked]="field.value === 'true'"
+                      (change)="updateCfgField(field.key, $any($event.target).checked ? 'true' : 'false')"
+                    />
+                    <span>{{ field.value === 'true' ? (isThai() ? 'เปิดใช้งาน' : 'Enabled') : (isThai() ? 'ปิดใช้งาน' : 'Disabled') }}</span>
+                  </label>
+                } @else {
+                  <input
+                    class="sr-field-input"
+                    [type]="field.kind === 'number' ? 'number' : 'text'"
+                    [ngModel]="field.value"
+                    (ngModelChange)="updateCfgField(field.key, $event)"
+                    [name]="'cfg_' + field.key"
+                  />
+                }
+              </div>
             }
-          </div>
+          } @else {
+            <div>
+              <label class="sr-field-label">{{ isThai() ? 'ค่า' : 'Value' }}</label>
+              <input
+                class="sr-field-input"
+                type="text"
+                [(ngModel)]="cfgSingleValue"
+                name="cfgSingleValue"
+                required
+              />
+            </div>
+          }
+          @if (cfgValidationError()) {
+            <p class="sr-cell-sub" style="color: var(--status-danger); margin: 4px 0 0;">
+              {{ cfgValidationError() }}
+            </p>
+          }
           <div class="sr-drawer-footer">
             <button
               type="button"
@@ -843,7 +907,7 @@ export class ItSecurityPageComponent implements OnInit {
     { value: 'yyMM', label: 'yyMM (2612)' },
   ];
   protected readonly activeTab = signal('rbac');
-  protected readonly rbacView = signal<'MATRIX' | 'SPLIT'>('MATRIX');
+  protected readonly rbacView = signal<'MATRIX' | 'SPLIT'>('SPLIT');
 
   protected readonly roles = signal<RoleDto[]>([]);
   protected readonly permissions = signal<PermissionDto[]>([]);
@@ -858,9 +922,15 @@ export class ItSecurityPageComponent implements OnInit {
   protected readonly dirtyRoleIds = signal<string[]>([]);
   protected readonly selectedRole = signal<RoleDto | null>(null);
   protected readonly draftPermKeys = signal<Set<string>>(new Set());
+  protected readonly draftParentIds = signal<Set<string>>(new Set());
+  protected readonly newRoleParentIds = signal<Set<string>>(new Set());
 
   // Drawers
   protected readonly roleDrawerOpen = signal(false);
+  protected readonly editRoleDrawerOpen = signal(false);
+  protected readonly cfgFields = signal<Array<{ key: string; kind: 'string' | 'number' | 'boolean'; value: string }>>([]);
+  protected editRoleName = '';
+  protected cfgSingleValue = '';
   protected readonly userDrawerOpen = signal(false);
   protected readonly selectedUser = signal<TenantUserDto | null>(null);
   protected readonly seqDrawerOpen = signal(false);
@@ -920,6 +990,86 @@ export class ItSecurityPageComponent implements OnInit {
   protected readonly groupedPermissions = computed(() => {
     const map = new Map<string, PermissionDto[]>();
     for (const p of this.permissions()) {
+      const list = map.get(p.moduleKey) ?? [];
+      list.push(p);
+      map.set(p.moduleKey, list);
+    }
+    return [...map.entries()].map(([moduleKey, items]) => ({ moduleKey, items }));
+  });
+
+  protected readonly roleTreeRows = computed(() => {
+    const all = this.roles();
+    const byId = new Map(all.map((r) => [r.id, r]));
+    const childrenByParent = new Map<string, RoleDto[]>();
+    const roots: RoleDto[] = [];
+
+    for (const role of all) {
+      const validParents = (role.parentRoleIds ?? []).filter((pid) => byId.has(pid));
+      if (validParents.length === 0) {
+        roots.push(role);
+      } else {
+        for (const pid of validParents) {
+          const list = childrenByParent.get(pid) ?? [];
+          list.push(role);
+          childrenByParent.set(pid, list);
+        }
+      }
+    }
+
+    const rows: Array<{ role: RoleDto; depth: number; trackKey: string }> = [];
+    const visit = (role: RoleDto, depth: number, path: string, ancestors: Set<string>): void => {
+      if (ancestors.has(role.id) || depth > 6) return;
+      const trackKey = `${path}/${role.id}`;
+      rows.push({ role, depth, trackKey });
+      const nextAnc = new Set(ancestors);
+      nextAnc.add(role.id);
+      const kids = childrenByParent.get(role.id) ?? [];
+      for (const kid of kids) {
+        visit(kid, depth + 1, trackKey, nextAnc);
+      }
+    };
+
+    for (const root of roots) {
+      visit(root, 0, 'root', new Set());
+    }
+    return rows;
+  });
+
+  protected readonly candidateParentRoles = computed(() => {
+    const sel = this.selectedRole();
+    if (!sel) return [];
+    return this.roles().filter((r) => r.id !== sel.id);
+  });
+
+  protected readonly hasSelectedParents = computed(() => {
+    const sel = this.selectedRole();
+    return !!sel && (sel.parentRoleIds?.length ?? 0) > 0;
+  });
+
+  protected readonly scopedCeilingKeys = computed<Set<string>>(() => {
+    const sel = this.selectedRole();
+    if (!sel) return new Set();
+    const parentIds = sel.parentRoleIds ?? [];
+    if (parentIds.length === 0) {
+      return new Set(this.permissions().map((p) => p.permissionKey));
+    }
+    const byId = new Map(this.roles().map((r) => [r.id, r]));
+    const allowed = new Set<string>();
+    for (const pid of parentIds) {
+      const parent = byId.get(pid);
+      if (parent) {
+        for (const k of parent.permissionKeys) allowed.add(k);
+      }
+    }
+    return allowed;
+  });
+
+  protected readonly scopedGroupedPermissions = computed(() => {
+    const ceiling = this.scopedCeilingKeys();
+    const hasParents = this.hasSelectedParents();
+    const map = new Map<string, PermissionDto[]>();
+    for (const p of this.permissions()) {
+      if (hasParents && !ceiling.has(p.permissionKey)) continue;
       const list = map.get(p.moduleKey) ?? [];
       list.push(p);
       map.set(p.moduleKey, list);
@@ -1085,10 +1235,73 @@ export class ItSecurityPageComponent implements OnInit {
     }
   }
 
-  // --- Split-Pane Role View ---
+  // --- Split-Pane Role Tree View ---
   protected selectRole(role: RoleDto): void {
     this.selectedRole.set(role);
     this.draftPermKeys.set(new Set(role.permissionKeys));
+    this.draftParentIds.set(new Set(role.parentRoleIds ?? []));
+  }
+
+  protected roleCeilingCount(role: RoleDto): number {
+    const pids = role.parentRoleIds ?? [];
+    if (pids.length === 0) return this.permissions().length;
+    const byId = new Map(this.roles().map((r) => [r.id, r]));
+    const union = new Set<string>();
+    for (const pid of pids) {
+      const p = byId.get(pid);
+      if (p) {
+        for (const k of p.permissionKeys) union.add(k);
+      }
+    }
+    return union.size;
+  }
+
+  protected toggleDraftParent(parentId: string): void {
+    const next = new Set(this.draftParentIds());
+    if (next.has(parentId)) next.delete(parentId);
+    else next.add(parentId);
+    this.draftParentIds.set(next);
+  }
+
+  protected toggleNewRoleParent(parentId: string): void {
+    const next = new Set(this.newRoleParentIds());
+    if (next.has(parentId)) next.delete(parentId);
+    else next.add(parentId);
+    this.newRoleParentIds.set(next);
+  }
+
+  protected saveRoleParents(): void {
+    const role = this.selectedRole();
+    if (!role) return;
+    this.isSaving.set(true);
+    this.adminApi
+      .updateRoleParents(role.id, [...this.draftParentIds()])
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: () => {
+          this.isSaving.set(false);
+          this.reloadRolesPreserving(role.id);
+          this.showToast(this.isThai() ? 'บันทึกสายบังคับบัญชาและปรับเพดานสิทธิ์แล้ว' : 'Parent roles updated');
+        },
+        error: (err) => {
+          this.isSaving.set(false);
+          this.errorMessage.set(err?.error?.detail ?? 'Failed to update parent roles');
+        },
+      });
+  }
+
+  private reloadRolesPreserving(selectedId: string): void {
+    this.adminApi
+      .getRoles()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (roles) => {
+          this.roles.set(roles);
+          this.resetMatrixDraft(roles);
+          const found = roles.find((r) => r.id === selectedId) ?? roles[0];
+          if (found) this.selectRole(found);
+        },
+      });
   }
 
   protected togglePerm(key: string): void {
@@ -1106,18 +1319,20 @@ export class ItSecurityPageComponent implements OnInit {
   protected saveRolePermissions(): void {
     const role = this.selectedRole();
     if (!role) return;
+    const allowed = this.scopedCeilingKeys();
+    const keysToSave = this.hasSelectedParents()
+      ? [...this.draftPermKeys()].filter((k) => allowed.has(k))
+      : [...this.draftPermKeys()];
     this.isSaving.set(true);
     this.adminApi
-      .updateRolePermissions(role.id, [...this.draftPermKeys()])
+      .updateRolePermissions(role.id, keysToSave)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: (updated) => {
+        next: () => {
           this.isSaving.set(false);
-          this.roles.update((list) => list.map((r) => (r.id === updated.id ? updated : r)));
-          this.selectedRole.set(updated);
-          this.resetMatrixDraft(this.roles());
+          this.reloadRolesPreserving(role.id);
           this.showToast(
-            this.isThai() ? 'บันทึกสิทธิ์บทบาทเรียบร้อยแล้ว' : 'Permissions saved',
+            this.isThai() ? 'บันทึกสิทธิ์บทบาทและปรับสิทธิ์ลูกหลานเรียบร้อยแล้ว' : 'Permissions saved',
           );
         },
         error: (err) => {
@@ -1131,7 +1346,11 @@ export class ItSecurityPageComponent implements OnInit {
     if (!this.newRoleCode.trim() || !this.newRoleName.trim()) return;
     this.isSaving.set(true);
     this.adminApi
-      .createRole(this.newRoleCode.trim().toUpperCase(), this.newRoleName.trim())
+      .createRole(
+        this.newRoleCode.trim().toUpperCase(),
+        this.newRoleName.trim(),
+        [...this.newRoleParentIds()],
+      )
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (created) => {
@@ -1139,9 +1358,8 @@ export class ItSecurityPageComponent implements OnInit {
           this.roleDrawerOpen.set(false);
           this.newRoleCode = '';
           this.newRoleName = '';
-          this.roles.update((list) => [...list, created]);
-          this.resetMatrixDraft(this.roles());
-          this.selectRole(created);
+          this.newRoleParentIds.set(new Set());
+          this.reloadRolesPreserving(created.id);
           this.showToast(this.isThai() ? 'สร้างบทบาทใหม่เรียบร้อยแล้ว' : 'Role created');
         },
         error: (err) => {
@@ -1315,35 +1533,253 @@ export class ItSecurityPageComponent implements OnInit {
   }
 
   // --- System Configs ---
-  protected openCreateConfig(): void {
-    this.cfgEditingKey.set(false);
-    this.cfgKey = '';
-    this.cfgValueJson = '{}';
-    this.cfgValidationError.set(null);
-    this.cfgDrawerOpen.set(true);
+  protected openEditRole(role: RoleDto): void {
+    this.editRoleName = role.name;
+    this.draftParentIds.set(new Set(role.parentRoleIds ?? []));
+    this.editRoleDrawerOpen.set(true);
+  }
+
+  protected parentNamesText(role: RoleDto): string {
+    const byId = new Map(this.roles().map((r) => [r.id, r.name]));
+    return (role.parentRoleIds ?? [])
+      .map((id) => byId.get(id))
+      .filter((n): n is string => !!n)
+      .join(', ');
+  }
+
+  protected saveEditedRole(): void {
+    const role = this.selectedRole();
+    if (!role || !this.editRoleName.trim()) return;
+    this.isSaving.set(true);
+    this.adminApi
+      .updateRole(role.id, this.editRoleName.trim())
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: () => {
+          this.adminApi
+            .updateRoleParents(role.id, [...this.draftParentIds()])
+            .pipe(takeUntilDestroyed(this.destroyRef))
+            .subscribe({
+              next: () => {
+                this.isSaving.set(false);
+                this.editRoleDrawerOpen.set(false);
+                this.reloadRolesPreserving(role.id);
+                this.showToast(this.isThai() ? 'บันทึกบทบาทและสายบังคับบัญชาแล้ว' : 'Role updated');
+              },
+              error: (err) => {
+                this.isSaving.set(false);
+                this.errorMessage.set(err?.error?.detail ?? 'Failed to update parent roles');
+              },
+            });
+        },
+        error: (err) => {
+          this.isSaving.set(false);
+          this.errorMessage.set(err?.error?.detail ?? 'Failed to update role');
+        },
+      });
+  }
+
+  protected deleteSelectedRole(role: RoleDto): void {
+    if (role.isSystem) return;
+    const confirmed = window.confirm(
+      this.isThai() ? `ยืนยันการลบบทบาท "${role.name}" ?` : `Delete role "${role.name}"?`,
+    );
+    if (!confirmed) return;
+    this.isSaving.set(true);
+    this.adminApi
+      .deleteRole(role.id)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: () => {
+          this.isSaving.set(false);
+          this.editRoleDrawerOpen.set(false);
+          this.selectedRole.set(null);
+          this.reloadRolesPreserving('');
+          this.showToast(this.isThai() ? 'ลบบทบาทแล้ว' : 'Role deleted');
+        },
+        error: (err) => {
+          this.isSaving.set(false);
+          this.errorMessage.set(err?.error?.detail ?? 'Failed to delete role');
+        },
+      });
+  }
+
+  protected moduleDisplayLabel(moduleKey: string): string {
+    const mapTh: Record<string, string> = {
+      accounting: 'บัญชี & การเงิน',
+      audit: 'ตรวจสอบภายใน (Audit)',
+      core: 'หน้าหลักพนักงาน (Core)',
+      creative: 'คอนเทนต์ & ครีเอทีฟ',
+      executive: 'ผู้บริหาร (Executive BI)',
+      facility: 'อาคาร & ยานพาหนะ',
+      'hr-payroll': 'ฝ่ายบุคคล & เงินเดือน (HRM)',
+      integrations: 'การเชื่อมต่อ (API / Webhook)',
+      inventory: 'คลังสินค้า (WMS)',
+      'it-admin': 'IT & ความปลอดภัย',
+      legal: 'กฎหมาย & PDPA',
+      marketing: 'การตลาด',
+      'platform-saas': 'แพลตฟอร์ม SaaS',
+      pmo: 'บริหารโครงการ (PMO)',
+      pos: 'ขายหน้าร้าน (POS)',
+      procurement: 'ฝ่ายจัดซื้อ',
+      production: 'ฝ่ายผลิต & MRP',
+      quality: 'คุณภาพ & EHS',
+      sales: 'ฝ่ายขาย & CRM',
+      service: 'บริการหลังการขาย',
+    };
+    return this.isThai() ? (mapTh[moduleKey] ?? moduleKey) : moduleKey;
+  }
+
+  protected permDisplayTitle(perm: PermissionDto): string {
+    const mapTh: Record<string, string> = {
+      'accounting.manage': 'จัดการบัญชี (สมุดรายวัน, AR/AP, ภาษี, งบประมาณ)',
+      'audit.logs.read': 'ดูประวัติการใช้งานและตรวจสอบภายใน',
+      'core.approvals.manage': 'อนุมัติคำขอในกล่องข้อความกลาง',
+      'core.dashboard.view': 'หน้าหลักพนักงาน',
+      'core.interns.evaluate': 'ประเมินฝึกงาน & ทดลองงาน',
+      'core.requests.catalog.manage': 'จัดการรายการเบิก/ยืมอุปกรณ์',
+      'core.requests.manage': 'ส่งคำร้องและติดตามสถานะ',
+      'core.settings.manage': 'ตั้งค่าส่วนตัว (ภาษา & ธีม)',
+      'creative.manage': 'คอนเทนต์ & ครีเอทีฟ',
+      'executive.view': 'แดชบอร์ดผู้บริหาร (BI)',
+      'facility.manage': 'จองห้องประชุม รถ & ซ่อมบำรุง',
+      'hrm.attendance.manage': 'เวลาทำงาน ตารางกะ & ปฏิทิน',
+      'hrm.employees.manage': 'ทะเบียนพนักงาน สรรหา & ประเมิน',
+      'hrm.internships.certificate.issue': 'ออกใบรับรองการฝึกงาน',
+      'hrm.internships.config': 'ตั้งค่าเกณฑ์ประเมินฝึกงาน',
+      'hrm.internships.manage': 'จัดการข้อมูลนักศึกษาฝึกงาน',
+      'hrm.payroll.run': 'คำนวณเงินเดือน & สลิป',
+      'integrations.manage': 'จัดการ API Keys & Webhooks',
+      'inventory.manage': 'SKU รับ-เบิก-โอน & ตรวจนับสต็อก',
+      'it.config.manage': 'ตั้งค่าระบบและเลขรันเอกสาร',
+      'it.organizations.manage': 'จัดการบริษัทและสาขา',
+      'it.rbac.manage': 'จัดการบทบาท สิทธิ์ & ผู้ใช้',
+      'legal.manage': 'คลังสัญญา ใบอนุญาต & PDPA',
+      'marketing.manage': 'แคมเปญการตลาด & ราคา',
+      'platform.billing.manage': 'บิลค่าบริการแพลตฟอร์ม SaaS',
+      'platform.tenants.manage': 'จัดการผู้เช่า (Tenants)',
+      'pmo.manage': 'บริหารโครงการ & ทรัพยากร',
+      'pos.manage': 'หน้าจอขายหน้าร้าน (POS)',
+      'procurement.manage': 'คู่ค้า PR/RFQ & ใบสั่งซื้อ (PO)',
+      'production.manage': 'สูตร BOM แผน MRP & ใบสั่งผลิต',
+      'quality.manage': 'ตรวจคุณภาพ QC & ความปลอดภัย',
+      'sales.manage': 'ฝ่ายขาย & CRM (ลูกค้า, ดีล, ใบเสนอราคา, SO)',
+      'service.manage': 'ตั๋วซัพพอร์ต RMA & คิวช่าง',
+    };
+    return this.isThai()
+      ? (mapTh[perm.permissionKey] ?? perm.description ?? perm.permissionKey)
+      : (perm.description || perm.permissionKey);
+  }
+
+  protected configDisplayLabel(key: string): string {
+    const mapTh: Record<string, string> = {
+      'auth.session_timeout_minutes': 'อายุการเข้าสู่ระบบ (นาที)',
+      'auth.session_ttl_hours': 'อายุการเข้าสู่ระบบ (ชั่วโมง)',
+      'auth.max_failed_attempts': 'จำนวนครั้งล็อกอินผิดสูงสุด',
+      'approval.timeout_hours': 'ระยะเวลารออนุมัติ (ชั่วโมง)',
+      'payroll.default_vat_rate': 'อัตราภาษีมูลค่าเพิ่ม (%)',
+      'tax.vat_rate': 'อัตราภาษีมูลค่าเพิ่ม (%)',
+      'security.password_min_length': 'ความยาวรหัสผ่านขั้นต่ำ',
+      'system.default_language': 'ภาษาเริ่มต้นของระบบ',
+      'system.default_timezone': 'เขตเวลาเริ่มต้น',
+      'system.default_currency': 'สกุลเงินหลัก',
+    };
+    if (this.isThai() && mapTh[key]) return mapTh[key];
+    return key
+      .replace(/[._-]+/g, ' ')
+      .replace(/\b\w/g, (c) => c.toUpperCase());
+  }
+
+  protected configFieldLabel(fieldKey: string): string {
+    const mapTh: Record<string, string> = {
+      hours: 'ชั่วโมง',
+      minutes: 'นาที',
+      days: 'วัน',
+      rate: 'อัตรา (%)',
+      enabled: 'เปิดใช้งาน',
+      maxAttempts: 'จำนวนครั้งสูงสุด',
+      max_attempts: 'จำนวนครั้งสูงสุด',
+      minLength: 'ความยาวขั้นต่ำ',
+      defaultValue: 'ค่าเริ่มต้น',
+      value: 'ค่า',
+    };
+    return this.isThai() ? (mapTh[fieldKey] ?? fieldKey) : fieldKey;
+  }
+
+  protected formatConfigValue(raw: string): string {
+    try {
+      const parsed = JSON.parse(raw);
+      if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+        return Object.entries(parsed)
+          .map(([k, v]) => `${this.configFieldLabel(k)}: ${v === true ? 'เปิด' : v === false ? 'ปิด' : String(v)}`)
+          .join(' · ');
+      }
+      if (typeof parsed === 'boolean') return parsed ? (this.isThai() ? 'เปิดใช้งาน' : 'Enabled') : (this.isThai() ? 'ปิดใช้งาน' : 'Disabled');
+      return String(parsed);
+    } catch {
+      return raw;
+    }
+  }
+
+  protected updateCfgField(key: string, value: string): void {
+    this.cfgFields.update((list) => list.map((f) => (f.key === key ? { ...f, value } : f)));
   }
 
   protected openEditConfig(cfg: SystemConfigDto): void {
     this.cfgEditingKey.set(true);
     this.cfgKey = cfg.configKey;
+    this.cfgValidationError.set(null);
     try {
-      this.cfgValueJson = JSON.stringify(JSON.parse(cfg.configValueJson), null, 2);
+      const parsed = JSON.parse(cfg.configValueJson);
+      if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+        this.cfgFields.set(
+          Object.entries(parsed).map(([k, v]) => ({
+            key: k,
+            kind: typeof v === 'boolean' ? 'boolean' : typeof v === 'number' ? 'number' : 'string',
+            value: String(v ?? ''),
+          })),
+        );
+        this.cfgSingleValue = '';
+      } else {
+        this.cfgFields.set([]);
+        this.cfgSingleValue = String(parsed ?? '');
+      }
     } catch {
-      this.cfgValueJson = cfg.configValueJson;
+      this.cfgFields.set([]);
+      this.cfgSingleValue = cfg.configValueJson;
     }
+    this.cfgDrawerOpen.set(true);
+  }
+
+  protected openCreateConfig(): void {
+    this.cfgEditingKey.set(false);
+    this.cfgKey = '';
+    this.cfgFields.set([]);
+    this.cfgSingleValue = '';
     this.cfgValidationError.set(null);
     this.cfgDrawerOpen.set(true);
   }
 
   protected saveConfig(): void {
     if (!this.cfgKey.trim()) return;
-    try {
-      JSON.parse(this.cfgValueJson);
-    } catch {
-      this.cfgValidationError.set(
-        this.isThai() ? 'รูปแบบ JSON ไม่ถูกต้อง' : 'Invalid JSON syntax',
-      );
-      return;
+    let payloadJson: string;
+    const fields = this.cfgFields();
+    if (fields.length > 0) {
+      const obj: Record<string, string | number | boolean> = {};
+      for (const f of fields) {
+        obj[f.key] =
+          f.kind === 'boolean'
+            ? f.value === 'true'
+            : f.kind === 'number'
+              ? Number(f.value)
+              : f.value;
+      }
+      payloadJson = JSON.stringify(obj);
+    } else {
+      const raw = this.cfgSingleValue.trim();
+      if (raw === 'true' || raw === 'false') payloadJson = raw;
+      else if (raw !== '' && !Number.isNaN(Number(raw))) payloadJson = String(Number(raw));
+      else payloadJson = JSON.stringify(raw);
     }
 
     this.cfgValidationError.set(null);
@@ -1351,7 +1787,7 @@ export class ItSecurityPageComponent implements OnInit {
     this.adminApi
       .upsertConfig(
         this.cfgKey.trim(),
-        this.cfgValueJson,
+        payloadJson,
         this.sessionStore.user()?.activeCompanyId ?? null,
       )
       .pipe(takeUntilDestroyed(this.destroyRef))
@@ -1359,7 +1795,7 @@ export class ItSecurityPageComponent implements OnInit {
         next: () => {
           this.isSaving.set(false);
           this.cfgDrawerOpen.set(false);
-          this.showToast(this.isThai() ? 'บันทึกค่า Config แล้ว' : 'Config saved');
+          this.showToast(this.isThai() ? 'บันทึกค่าการตั้งค่าแล้ว' : 'Config saved');
           this.loadAll();
         },
         error: (err) => {

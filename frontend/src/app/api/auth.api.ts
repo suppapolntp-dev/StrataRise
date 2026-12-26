@@ -34,4 +34,10 @@ export class AuthApi {
       .post<void>(`${this.config.apiBaseUrl}/auth/logout`, {})
       .pipe(tap(() => this.sessionStore.clearSession()));
   }
+
+  verifyPassword(password: string): Observable<{ verified: boolean }> {
+    return this.http.post<{ verified: boolean }>(`${this.config.apiBaseUrl}/auth/verify-password`, {
+      password,
+    });
+  }
 }

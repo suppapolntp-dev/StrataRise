@@ -3,6 +3,9 @@ import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 import { APP_CONFIG } from '../core/config/app-config.token';
 import {
+  ConvertSalesDocResultDto,
+  CrmActivityDto,
+  CrmPartnerContactDto,
   ErpBudgetControlDto,
   ErpBusinessPartnerDto,
   ErpCycleCountDto,
@@ -11,10 +14,12 @@ import {
   ErpJournalEntryDto,
   ErpLedgerInvoiceDto,
   ErpPurchaseDocumentDto,
+  ErpSalesDocDetailDto,
   ErpSalesDocumentDto,
   ErpSalesTargetDto,
   ErpStockMovementDto,
   ErpTaxAssetRecordDto,
+  SalesDocItemInput,
 } from '../types/erp/erp.types';
 
 @Injectable({ providedIn: 'root' })
@@ -25,24 +30,67 @@ export class ErpApi {
     return `${this.config.apiBaseUrl}/erp`;
   }
 
-  // Sales
+  // Sales & CRM
   getDeals(): Observable<ErpDealLeadDto[]> { return this.http.get<ErpDealLeadDto[]>(`${this.base}/deals`); }
+  getDealById(id: string): Observable<ErpDealLeadDto> { return this.http.get<ErpDealLeadDto>(`${this.base}/deals/${id}`); }
   createDeal(p: Record<string, unknown>): Observable<ErpDealLeadDto> { return this.http.post<ErpDealLeadDto>(`${this.base}/deals`, p); }
-  updateDealStage(id: string, stage: string): Observable<ErpDealLeadDto> { return this.http.put<ErpDealLeadDto>(`${this.base}/deals/${id}/stage`, { stage }); }
+  updateDealStage(id: string, stage: string, lossReason?: string | null, lossNote?: string | null): Observable<ErpDealLeadDto> {
+    return this.http.put<ErpDealLeadDto>(`${this.base}/deals/${id}/stage`, { stage, lossReason: lossReason ?? null, lossNote: lossNote ?? null });
+  }
+  convertDealToQuote(id: string): Observable<ErpSalesDocumentDto> {
+    return this.http.post<ErpSalesDocumentDto>(`${this.base}/deals/${id}/convert-to-quote`, {});
+  }
 
   getSalesDocs(docType?: string): Observable<ErpSalesDocumentDto[]> {
     const params = docType && docType !== 'ALL' ? new HttpParams().set('docType', docType) : new HttpParams();
     return this.http.get<ErpSalesDocumentDto[]>(`${this.base}/sales-docs`, { params });
   }
+  getSalesDocDetail(id: string): Observable<ErpSalesDocDetailDto> { return this.http.get<ErpSalesDocDetailDto>(`${this.base}/sales-docs/${id}`); }
   createSalesDoc(p: Record<string, unknown>): Observable<ErpSalesDocumentDto> { return this.http.post<ErpSalesDocumentDto>(`${this.base}/sales-docs`, p); }
   updateSalesDocStatus(id: string, status: string): Observable<ErpSalesDocumentDto> { return this.http.put<ErpSalesDocumentDto>(`${this.base}/sales-docs/${id}/status`, { status }); }
+  replaceSalesDocItems(id: string, items: SalesDocItemInput[], headerDiscountAmount: number, applyVat: boolean): Observable<ErpSalesDocDetailDto> {
+    return this.http.put<ErpSalesDocDetailDto>(`${this.base}/sales-docs/${id}/items`, { items, headerDiscountAmount, applyVat });
+  }
+  convertSalesDoc(id: string, targetDocType: 'SO' | 'AR_INVOICE'): Observable<ConvertSalesDocResultDto> {
+    return this.http.post<ConvertSalesDocResultDto>(`${this.base}/sales-docs/${id}/convert`, { targetDocType });
+  }
+  getSalesDocPrintUrl(id: string): string {
+    return `${this.base}/sales-docs/${id}/print`;
+  }
 
   getSalesTargets(): Observable<ErpSalesTargetDto[]> { return this.http.get<ErpSalesTargetDto[]>(`${this.base}/sales-targets`); }
   createSalesTarget(p: Record<string, unknown>): Observable<ErpSalesTargetDto> { return this.http.post<ErpSalesTargetDto>(`${this.base}/sales-targets`, p); }
 
-  // Procurement
-  getPartners(): Observable<ErpBusinessPartnerDto[]> { return this.http.get<ErpBusinessPartnerDto[]>(`${this.base}/partners`); }
+  // Partners (shared CRM Customers & Procurement Vendors)
+  getPartners(opts?: { isCustomer?: boolean; isVendor?: boolean }): Observable<ErpBusinessPartnerDto[]> {
+    let params = new HttpParams();
+    if (opts?.isCustomer !== undefined) params = params.set('isCustomer', String(opts.isCustomer));
+    if (opts?.isVendor !== undefined) params = params.set('isVendor', String(opts.isVendor));
+    return this.http.get<ErpBusinessPartnerDto[]>(`${this.base}/partners`, { params });
+  }
+  getPartnerById(id: string): Observable<ErpBusinessPartnerDto> { return this.http.get<ErpBusinessPartnerDto>(`${this.base}/partners/${id}`); }
   createPartner(p: Record<string, unknown>): Observable<ErpBusinessPartnerDto> { return this.http.post<ErpBusinessPartnerDto>(`${this.base}/partners`, p); }
+
+  // CRM Partner Contacts
+  getPartnerContacts(partnerId: string): Observable<CrmPartnerContactDto[]> { return this.http.get<CrmPartnerContactDto[]>(`${this.base}/partners/${partnerId}/contacts`); }
+  createPartnerContact(partnerId: string, p: Record<string, unknown>): Observable<CrmPartnerContactDto> { return this.http.post<CrmPartnerContactDto>(`${this.base}/partners/${partnerId}/contacts`, p); }
+  updatePartnerContact(partnerId: string, contactId: string, p: Record<string, unknown>): Observable<CrmPartnerContactDto> { return this.http.put<CrmPartnerContactDto>(`${this.base}/partners/${partnerId}/contacts/${contactId}`, p); }
+  deletePartnerContact(partnerId: string, contactId: string): Observable<void> { return this.http.delete<void>(`${this.base}/partners/${partnerId}/contacts/${contactId}`); }
+
+  // CRM Activities Timeline
+  getActivities(filter?: { partnerId?: string; dealId?: string; ticketId?: string; activityType?: string; status?: string }): Observable<CrmActivityDto[]> {
+    let params = new HttpParams();
+    if (filter?.partnerId) params = params.set('partnerId', filter.partnerId);
+    if (filter?.dealId) params = params.set('dealId', filter.dealId);
+    if (filter?.ticketId) params = params.set('ticketId', filter.ticketId);
+    if (filter?.activityType && filter.activityType !== 'ALL') params = params.set('activityType', filter.activityType);
+    if (filter?.status && filter.status !== 'ALL') params = params.set('status', filter.status);
+    return this.http.get<CrmActivityDto[]>(`${this.base}/activities`, { params });
+  }
+  createActivity(p: Record<string, unknown>): Observable<CrmActivityDto> { return this.http.post<CrmActivityDto>(`${this.base}/activities`, p); }
+  updateActivity(id: string, p: Record<string, unknown>): Observable<CrmActivityDto> { return this.http.put<CrmActivityDto>(`${this.base}/activities/${id}`, p); }
+  completeActivity(id: string, outcome = ''): Observable<CrmActivityDto> { return this.http.post<CrmActivityDto>(`${this.base}/activities/${id}/complete`, { outcome }); }
+  deleteActivity(id: string): Observable<void> { return this.http.delete<void>(`${this.base}/activities/${id}`); }
 
   getPurchaseDocs(docType?: string): Observable<ErpPurchaseDocumentDto[]> {
     const params = docType && docType !== 'ALL' ? new HttpParams().set('docType', docType) : new HttpParams();

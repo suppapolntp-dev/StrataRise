@@ -9,22 +9,24 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { ErpApi } from '../../../api/erp.api';
 import { SlideOverDrawerComponent } from '../../../component/drawer/slide-over-drawer.component';
 import { EmptyStateComponent } from '../../../component/empty-state/empty-state.component';
 import { ModalDialogComponent } from '../../../component/modal-dialog/modal-dialog.component';
 import { ComboOption, SelectDropdownComponent } from '../../../component/select-dropdown/select-dropdown.component';
 import { StatusIndicatorComponent } from '../../../component/status-indicator/status-indicator.component';
+import { UnderlineTabItem, UnderlineTabsComponent } from '../../../component/underline-tabs/underline-tabs.component';
 import { LanguageService } from '../../../core/i18n/language.service';
 import { formatCurrencyThb, formatDateShort, statusToneOf } from '../../../core/utils/core-format';
-import { ErpDealLeadDto } from '../../../types/erp/erp.types';
+import { ErpBusinessPartnerDto, ErpDealLeadDto } from '../../../types/erp/erp.types';
 
 const STAGES = ['LEAD', 'QUALIFIED', 'PROPOSAL', 'NEGOTIATION', 'WON', 'LOST'] as const;
+const LOSS_REASONS = ['PRICE', 'COMPETITOR', 'TIMING', 'NO_DECISION', 'MISSING_FEATURE', 'OTHER'] as const;
 
 @Component({
   selector: 'app-sales-pipeline-page',
-  imports: [FormsModule, StatusIndicatorComponent, EmptyStateComponent, SlideOverDrawerComponent, ModalDialogComponent, SelectDropdownComponent],
+  imports: [FormsModule, RouterLink, StatusIndicatorComponent, EmptyStateComponent, SlideOverDrawerComponent, ModalDialogComponent, SelectDropdownComponent, UnderlineTabsComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="sr-page">
@@ -56,12 +58,7 @@ const STAGES = ['LEAD', 'QUALIFIED', 'PROPOSAL', 'NEGOTIATION', 'WON', 'LOST'] a
         </div>
       </div>
 
-      <div class="sr-row-actions" style="flex-wrap: wrap;">
-        <button type="button" class="sr-btn sr-btn--sm" [class.sr-btn--primary]="filterStage() === 'ALL'" [class.sr-btn--secondary]="filterStage() !== 'ALL'" (click)="setStage('ALL')">All ({{ deals().length }})</button>
-        @for (st of stages; track st) {
-          <button type="button" class="sr-btn sr-btn--sm" [class.sr-btn--primary]="filterStage() === st" [class.sr-btn--secondary]="filterStage() !== st" (click)="setStage(st)">{{ st }} ({{ stageCount(st) }})</button>
-        }
-      </div>
+      <app-underline-tabs [tabs]="stageTabs()" [activeId]="filterStage()" (tabSelect)="setStage($event)" />
 
       @if (toastMessage()) { <div class="sr-toast-inline" role="status">{{ toastMessage() }}</div> }
 
@@ -74,22 +71,34 @@ const STAGES = ['LEAD', 'QUALIFIED', 'PROPOSAL', 'NEGOTIATION', 'WON', 'LOST'] a
       } @else if (viewMode() === 'board') {
         <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: var(--space-3);">
           @for (st of stages; track st) {
-            <section class="sr-table-panel" style="padding: var(--space-3);">
+            <section
+              class="sr-table-panel"
+              style="padding: var(--space-3); transition: border-color 120ms ease;"
+              [style.borderColor]="dragOverStage() === st ? 'var(--border-strong)' : null"
+              (dragover)="onDragOver($event, st)"
+              (dragleave)="onDragLeave(st)"
+              (drop)="onDrop($event, st)"
+            >
               <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: var(--space-2);">
-                <app-status-indicator [tone]="toneOf(st)" [label]="st" />
-                <span class="sr-mono-id">฿{{ fmtMoney(stageTotal(st)) }}</span>
+                <app-status-indicator [tone]="toneOf(st)" [label]="st + ' (' + stageCount(st) + ')'" />
+                <span class="sr-mono-id tabular-nums">฿{{ fmtMoney(stageTotal(st)) }}</span>
               </div>
-              <div style="display: flex; flex-direction: column; gap: var(--space-2);">
+              <div style="display: flex; flex-direction: column; gap: var(--space-2); min-height: 60px;">
                 @for (d of dealsInStage(st); track d.id) {
-                  <article style="border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: var(--space-2) var(--space-3);">
-                    <button type="button" class="sr-link-btn sr-cell-strong" (click)="detailItem.set(d)">{{ d.title }}</button>
+                  <article
+                    draggable="true"
+                    (dragstart)="onDragStart(d)"
+                    (dragend)="onDragEnd()"
+                    style="border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: var(--space-2) var(--space-3); cursor: grab; background: var(--bg-surface);"
+                  >
+                    <a class="sr-link-btn sr-cell-strong" [routerLink]="['/crm/pipeline', d.id]">{{ d.title }}</a>
                     <div class="sr-cell-sub">{{ d.customerName }}</div>
                     <div style="display: flex; justify-content: space-between; margin-top: var(--space-2); align-items: center;">
-                      <span class="sr-mono-id">฿{{ fmtMoney(d.expectedValue) }}</span>
+                      <span class="sr-mono-id tabular-nums">฿{{ fmtMoney(d.expectedValue) }}</span>
                       <button type="button" class="sr-link-btn" (click)="openEdit(d)">{{ isThai() ? 'แก้ไข' : 'Edit' }}</button>
                     </div>
                   </article>
-                } @empty { <p class="sr-cell-sub">—</p> }
+                } @empty { <p class="sr-cell-sub">{{ isThai() ? 'ลากดีลมาวางที่นี่' : 'Drop deals here' }}</p> }
               </div>
             </section>
           }
@@ -113,7 +122,7 @@ const STAGES = ['LEAD', 'QUALIFIED', 'PROPOSAL', 'NEGOTIATION', 'WON', 'LOST'] a
               <tbody>
                 @for (d of paged(); track d.id) {
                   <tr>
-                    <td class="sr-mono-id"><button type="button" class="sr-link-btn" (click)="detailItem.set(d)">{{ d.dealCode }}</button></td>
+                    <td class="sr-mono-id"><a class="sr-link-btn" [routerLink]="['/crm/pipeline', d.id]">{{ d.dealCode }}</a></td>
                     <td><div class="sr-cell-strong">{{ d.title }}</div><div class="sr-cell-sub">{{ d.customerName }}</div></td>
                     <td>{{ d.ownerName }}</td>
                     <td class="col-numeric">฿{{ fmtMoney(d.expectedValue) }}</td>
@@ -156,6 +165,8 @@ const STAGES = ['LEAD', 'QUALIFIED', 'PROPOSAL', 'NEGOTIATION', 'WON', 'LOST'] a
               <div><span class="sr-detail-label">{{ isThai() ? 'วันคาดปิดดีล' : 'Expected Close' }}</span><div class="sr-detail-val">{{ fmtDate(d.expectedCloseDate) }}</div></div>
             </div>
             <div class="sr-form-actions">
+              <a class="sr-btn sr-btn--secondary sr-btn--sm" [routerLink]="['/crm/pipeline', d.id]" (click)="detailItem.set(null)">{{ isThai() ? 'ไทม์ไลน์ & รายละเอียด' : 'Timeline & Detail' }}</a>
+              <button type="button" class="sr-btn sr-btn--primary sr-btn--sm" (click)="convertToQuote(d)">{{ isThai() ? 'สร้างใบเสนอราคา' : 'Convert to Quote' }}</button>
               <button type="button" class="sr-btn sr-btn--secondary sr-btn--sm" (click)="openEdit(d); detailItem.set(null)">{{ isThai() ? 'แก้ไข' : 'Edit' }}</button>
               <button type="button" class="sr-btn sr-btn--secondary sr-btn--sm sr-link-btn--danger" (click)="promptDelete(d); detailItem.set(null)">{{ isThai() ? 'ลบดีล' : 'Delete' }}</button>
             </div>
@@ -170,9 +181,13 @@ const STAGES = ['LEAD', 'QUALIFIED', 'PROPOSAL', 'NEGOTIATION', 'WON', 'LOST'] a
           }
           <div class="sr-field"><label class="sr-field-label">{{ isThai() ? 'ชื่อดีล' : 'Title' }}</label><input class="sr-field-input" [(ngModel)]="form.title" name="title" required /></div>
           <div class="sr-form-grid-2">
-            <div class="sr-field"><label class="sr-field-label">{{ isThai() ? 'ลูกค้า' : 'Customer' }}</label><input class="sr-field-input" [(ngModel)]="form.customerName" name="customerName" required /></div>
-            <div class="sr-field"><label class="sr-field-label">{{ isThai() ? 'ผู้ดูแล' : 'Owner' }}</label><input class="sr-field-input" [(ngModel)]="form.ownerName" name="ownerName" required /></div>
+            <div class="sr-field">
+              <label class="sr-field-label">{{ isThai() ? 'เลือกลูกค้าจากทะเบียน' : 'Customer Account' }}</label>
+              <app-select-dropdown [options]="customerOptions()" [value]="form.partnerId || 'CUSTOM'" (valueChange)="onCustomerPick($event)" ariaLabel="Customer" />
+            </div>
+            <div class="sr-field"><label class="sr-field-label">{{ isThai() ? 'ชื่อลูกค้า' : 'Customer Name' }}</label><input class="sr-field-input" [(ngModel)]="form.customerName" name="customerName" required /></div>
           </div>
+          <div class="sr-field"><label class="sr-field-label">{{ isThai() ? 'ผู้ดูแล' : 'Owner' }}</label><input class="sr-field-input" [(ngModel)]="form.ownerName" name="ownerName" required /></div>
           <div class="sr-form-grid-2">
             <div class="sr-field"><label class="sr-field-label">{{ isThai() ? 'ขั้นตอน' : 'Stage' }}</label><app-select-dropdown [options]="stageOptions()" [value]="form.stage" (valueChange)="form.stage = $event" ariaLabel="Stage" /></div>
             <div class="sr-field"><label class="sr-field-label">{{ isThai() ? 'มูลค่า (บาท)' : 'Value (THB)' }}</label><input class="sr-field-input" type="number" [(ngModel)]="form.expectedValue" name="expectedValue" required /></div>
@@ -200,6 +215,17 @@ const STAGES = ['LEAD', 'QUALIFIED', 'PROPOSAL', 'NEGOTIATION', 'WON', 'LOST'] a
           </div>
         }
       </app-modal-dialog>
+
+      <app-modal-dialog [open]="lossTarget() !== null" [title]="isThai() ? 'ระบุเหตุผลที่แพ้ดีล (Closed Lost)' : 'Loss Reason Required'" (close)="lossTarget.set(null)">
+        <div class="sr-form-stack">
+          <div class="sr-field"><label class="sr-field-label">{{ isThai() ? 'สาเหตุหลัก' : 'Reason' }}</label><app-select-dropdown [options]="lossReasonOptions" [value]="lossReason" (valueChange)="lossReason = $event" ariaLabel="Loss Reason" /></div>
+          <div class="sr-field"><label class="sr-field-label">{{ isThai() ? 'บันทึกเพิ่มเติม' : 'Notes' }}</label><textarea class="sr-field-textarea" rows="3" [(ngModel)]="lossNote" name="lossNote"></textarea></div>
+          <div class="sr-form-actions">
+            <button type="button" class="sr-btn sr-btn--secondary sr-btn--sm" (click)="lossTarget.set(null)">{{ isThai() ? 'ยกเลิก' : 'Cancel' }}</button>
+            <button type="button" class="sr-btn sr-btn--primary sr-btn--sm" (click)="confirmLost()">{{ isThai() ? 'ยืนยันแพ้ดีล' : 'Confirm Lost' }}</button>
+          </div>
+        </div>
+      </app-modal-dialog>
     </section>
   `,
 })
@@ -216,6 +242,21 @@ export class SalesPipelinePageComponent implements OnInit {
   protected readonly stageOptions = computed<ComboOption[]>(() =>
     this.stages.map((st) => ({ value: st, label: st })),
   );
+  protected readonly stageTabs = computed<UnderlineTabItem[]>(() => [
+    { id: 'ALL', label: this.isThai() ? 'ทั้งหมด' : 'All', count: this.deals().length },
+    ...this.stages.map((st) => ({ id: st, label: st, count: this.stageCount(st) })),
+  ]);
+  protected readonly lossReasonOptions: ComboOption[] = LOSS_REASONS.map((r) => ({ value: r, label: r }));
+  protected readonly customers = signal<ErpBusinessPartnerDto[]>([]);
+  protected readonly customerOptions = computed<ComboOption[]>(() => [
+    { value: 'CUSTOM', label: this.isThai() ? '— ระบุชื่อเอง —' : '— Manual Name —' },
+    ...this.customers().map((c) => ({ value: c.id, label: `${c.partnerCode} · ${c.name}` })),
+  ]);
+  protected readonly draggedDeal = signal<ErpDealLeadDto | null>(null);
+  protected readonly dragOverStage = signal<string | null>(null);
+  protected readonly lossTarget = signal<ErpDealLeadDto | null>(null);
+  protected lossReason = 'PRICE';
+  protected lossNote = '';
   protected readonly viewMode = signal<'table' | 'board'>('table');
   protected readonly loading = signal(false);
   protected readonly saving = signal(false);
@@ -232,7 +273,7 @@ export class SalesPipelinePageComponent implements OnInit {
   protected readonly deleteTarget = signal<ErpDealLeadDto | null>(null);
   protected deleteConfirmText = '';
 
-  protected form = { dealCode: '', title: '', customerName: '', ownerName: '', stage: 'LEAD', expectedValue: 0, healthScore: 70, expectedCloseDate: new Date().toISOString().slice(0, 10) };
+  protected form = { dealCode: '', title: '', partnerId: null as string | null, customerName: '', ownerName: '', stage: 'LEAD', expectedValue: 0, healthScore: 70, expectedCloseDate: new Date().toISOString().slice(0, 10) };
 
   protected readonly totalPipeline = computed(() => this.deals().reduce((s, d) => s + d.expectedValue, 0));
   protected readonly wonValue = computed(() => this.deals().filter((d) => d.stage === 'WON').reduce((s, d) => s + d.expectedValue, 0));
@@ -267,6 +308,10 @@ export class SalesPipelinePageComponent implements OnInit {
       next: (r) => { this.deals.set(r); this.loading.set(false); },
       error: () => { this.errorMessage.set(this.isThai() ? 'โหลดข้อมูลดีลไม่สำเร็จ' : 'Unable to load deals.'); this.loading.set(false); },
     });
+    this.erp.getPartners({ isCustomer: true }).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: (c) => this.customers.set(c),
+      error: () => {},
+    });
   }
 
   protected stageCount(st: string): number { return this.deals().filter((d) => d.stage === st).length; }
@@ -280,19 +325,25 @@ export class SalesPipelinePageComponent implements OnInit {
 
   protected openCreate(): void {
     this.editingItem.set(null);
-    this.form = { dealCode: '', title: '', customerName: '', ownerName: '', stage: 'LEAD', expectedValue: 0, healthScore: 70, expectedCloseDate: new Date().toISOString().slice(0, 10) };
+    this.form = { dealCode: '', title: '', partnerId: null, customerName: '', ownerName: '', stage: 'LEAD', expectedValue: 0, healthScore: 70, expectedCloseDate: new Date().toISOString().slice(0, 10) };
     this.drawerOpen.set(true);
   }
   protected openEdit(d: ErpDealLeadDto): void {
     this.editingItem.set(d);
-    this.form = { dealCode: d.dealCode, title: d.title, customerName: d.customerName, ownerName: d.ownerName, stage: d.stage, expectedValue: d.expectedValue, healthScore: d.healthScore, expectedCloseDate: d.expectedCloseDate };
+    this.form = { dealCode: d.dealCode, title: d.title, partnerId: d.partnerId ?? null, customerName: d.customerName, ownerName: d.ownerName, stage: d.stage, expectedValue: d.expectedValue, healthScore: d.healthScore, expectedCloseDate: d.expectedCloseDate };
     this.drawerOpen.set(true);
+  }
+  protected onCustomerPick(val: string): void {
+    if (val === 'CUSTOM') { this.form.partnerId = null; return; }
+    const found = this.customers().find((c) => c.id === val);
+    this.form.partnerId = found?.id ?? null;
+    if (found) this.form.customerName = found.name;
   }
   protected save(): void {
     this.saving.set(true);
     const e = this.editingItem();
     const req = e
-      ? this.erp.updateDeal(e.id, { title: this.form.title, customerName: this.form.customerName, ownerName: this.form.ownerName, stage: this.form.stage, expectedValue: Number(this.form.expectedValue), healthScore: Number(this.form.healthScore), expectedCloseDate: this.form.expectedCloseDate })
+      ? this.erp.updateDeal(e.id, { title: this.form.title, partnerId: this.form.partnerId, customerName: this.form.customerName, ownerName: this.form.ownerName, stage: this.form.stage, expectedValue: Number(this.form.expectedValue), healthScore: Number(this.form.healthScore), expectedCloseDate: this.form.expectedCloseDate })
       : this.erp.createDeal({ ...this.form, expectedValue: Number(this.form.expectedValue), healthScore: Number(this.form.healthScore) });
     req.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: () => { this.saving.set(false); this.drawerOpen.set(false); this.showToast(this.isThai() ? 'บันทึกดีลแล้ว' : 'Deal saved.'); this.load(); },
@@ -300,9 +351,40 @@ export class SalesPipelinePageComponent implements OnInit {
     });
   }
   protected changeStage(d: ErpDealLeadDto, stage: string): void {
+    if (d.stage === stage) return;
+    if (stage === 'LOST') {
+      this.lossReason = d.lossReason || 'PRICE';
+      this.lossNote = d.lossNote || '';
+      this.lossTarget.set(d);
+      return;
+    }
     this.erp.updateDealStage(d.id, stage).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: () => { this.showToast(this.isThai() ? 'อัปเดตขั้นตอนแล้ว' : 'Stage updated.'); this.load(); },
       error: () => this.errorMessage.set(this.isThai() ? 'อัปเดตไม่สำเร็จ' : 'Failed to update stage.'),
+    });
+  }
+  protected confirmLost(): void {
+    const d = this.lossTarget(); if (!d) return;
+    this.erp.updateDealStage(d.id, 'LOST', this.lossReason, this.lossNote).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: () => { this.lossTarget.set(null); this.showToast(this.isThai() ? 'บันทึกเหตุผลแพ้ดีลแล้ว' : 'Marked as Lost.'); this.load(); },
+      error: () => this.errorMessage.set(this.isThai() ? 'อัปเดตไม่สำเร็จ' : 'Failed to mark lost.'),
+    });
+  }
+  protected onDragStart(d: ErpDealLeadDto): void { this.draggedDeal.set(d); }
+  protected onDragEnd(): void { this.draggedDeal.set(null); this.dragOverStage.set(null); }
+  protected onDragOver(ev: DragEvent, stage: string): void { ev.preventDefault(); this.dragOverStage.set(stage); }
+  protected onDragLeave(stage: string): void { if (this.dragOverStage() === stage) this.dragOverStage.set(null); }
+  protected onDrop(ev: DragEvent, stage: string): void {
+    ev.preventDefault();
+    const d = this.draggedDeal();
+    this.draggedDeal.set(null);
+    this.dragOverStage.set(null);
+    if (d && d.stage !== stage) this.changeStage(d, stage);
+  }
+  protected convertToQuote(d: ErpDealLeadDto): void {
+    this.erp.convertDealToQuote(d.id).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: (qt) => { this.detailItem.set(null); void this.router.navigate(['/crm/quotations', qt.id]); },
+      error: () => this.errorMessage.set(this.isThai() ? 'สร้างใบเสนอราคาไม่สำเร็จ' : 'Failed to convert deal.'),
     });
   }
   protected promptDelete(d: ErpDealLeadDto): void { this.deleteConfirmText = ''; this.deleteTarget.set(d); }

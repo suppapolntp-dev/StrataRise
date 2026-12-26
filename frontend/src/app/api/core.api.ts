@@ -263,6 +263,10 @@ export class CoreApi {
     return this.http.put<KnowledgeArticleDto>(`${this.base}/knowledge/${id}`, payload);
   }
 
+  deleteKnowledgeArticle(id: string): Observable<void> {
+    return this.http.delete<void>(`${this.base}/knowledge/${id}`);
+  }
+
   getSettings(): Observable<UserSettingsDto> {
     return this.http.get<UserSettingsDto>(`${this.base}/settings`);
   }
