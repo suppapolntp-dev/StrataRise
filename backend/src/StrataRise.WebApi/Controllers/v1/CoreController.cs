@@ -146,8 +146,13 @@ public sealed class CoreController : Controller, IAsyncActionFilter
         => _coreService.ToggleServiceResourceAsync(resourceId, ct);
 
     [HttpGet("expenses")]
-    public Task<ExpensesOverviewViewModel> GetExpenses([FromQuery] string? status, CancellationToken ct)
-        => _coreService.GetExpensesAsync(status, ct);
+    public Task<ExpensesOverviewViewModel> GetExpenses(
+        [FromQuery] string? status,
+        [FromQuery] bool crmOnly = false,
+        [FromQuery] Guid? partnerId = null,
+        [FromQuery] Guid? dealId = null,
+        CancellationToken ct = default)
+        => _coreService.GetExpensesAsync(status, crmOnly, partnerId, dealId, ct);
 
     [HttpPost("expenses")]
     public Task<ExpenseClaimViewModel> CreateExpenseClaim([FromBody] CreateExpenseClaimRequest request, CancellationToken ct)

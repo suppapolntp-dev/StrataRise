@@ -4,6 +4,7 @@
 @import './styles/_shell.css';
 @import './styles/_core.css';
 @import './styles/_core-dashboard.css';
+@import './styles/_crm-dashboard.css';
 @import './styles/_leaves.css';
 @import './styles/_benefits.css';
 @import './styles/_attendance-breakdown.css';

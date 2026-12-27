@@ -24,10 +24,18 @@ public sealed class ErpRepository : IErpRepository
         return _tenantContext.CurrentTenantId.Value;
     }
 
+    private static ErpBusinessPartnerViewModel MapPartner(ErpBusinessPartner x) => new(
+        x.Id, x.PartnerCode, x.Name, x.TaxId, x.IsCustomer, x.IsVendor,
+        x.CreditLimit, x.ScorecardRating, x.PaymentTermsDays, x.Status,
+        x.EntityType, x.Phone, x.Email, x.Website, x.Address, x.Province,
+        x.Industry, x.Source, x.OwnerName, x.Tags, x.Notes);
+
     private static ErpDealLeadViewModel MapDeal(ErpDealLead x) => new(
         x.Id, x.DealCode, x.Title, x.CustomerName, x.OwnerName, x.Stage,
         x.ExpectedValue, x.HealthScore, x.ExpectedCloseDate,
-        x.PartnerId, x.LossReason, x.LossNote);
+        x.PartnerId, x.LossReason, x.LossNote,
+        x.EntityType, x.ContactPhone, x.ContactEmail, x.ContactChannel,
+        x.InterestedProduct, x.Source, x.Notes);
 
     private static ErpSalesDocumentViewModel MapSalesDoc(ErpSalesDocument x) => new(
         x.Id, x.DocType, x.DocNumber, x.CustomerName, x.IssueDate,
@@ -56,24 +64,28 @@ public sealed class ErpRepository : IErpRepository
         var q = _dbContext.ErpBusinessPartners.AsNoTracking();
         if (isCustomer.HasValue) q = q.Where(x => x.IsCustomer == isCustomer.Value);
         if (isVendor.HasValue) q = q.Where(x => x.IsVendor == isVendor.Value);
-        return await q.OrderBy(x => x.PartnerCode)
-            .Select(x => new ErpBusinessPartnerViewModel(x.Id, x.PartnerCode, x.Name, x.TaxId, x.IsCustomer, x.IsVendor, x.CreditLimit, x.ScorecardRating, x.PaymentTermsDays, x.Status))
-            .ToListAsync(ct);
+        var rows = await q.OrderBy(x => x.PartnerCode).ToListAsync(ct);
+        return rows.Select(MapPartner).ToList();
     }
 
     public async Task<ErpBusinessPartnerViewModel> GetPartnerByIdAsync(Guid id, CancellationToken ct)
     {
         var x = await _dbContext.ErpBusinessPartners.AsNoTracking().FirstOrDefaultAsync(p => p.Id == id, ct)
             ?? throw new DomainException("Business partner not found.");
-        return new ErpBusinessPartnerViewModel(x.Id, x.PartnerCode, x.Name, x.TaxId, x.IsCustomer, x.IsVendor, x.CreditLimit, x.ScorecardRating, x.PaymentTermsDays, x.Status);
+        return MapPartner(x);
     }
 
     public async Task<ErpBusinessPartnerViewModel> CreatePartnerAsync(CreateErpBusinessPartnerRequest req, CancellationToken ct)
     {
-        var e = ErpBusinessPartner.Create(RequireTenantId(), req.PartnerCode, req.Name, req.TaxId, req.IsCustomer, req.IsVendor, req.CreditLimit, req.ScorecardRating, req.PaymentTermsDays);
+        var e = ErpBusinessPartner.Create(
+            RequireTenantId(), req.PartnerCode, req.Name, req.TaxId,
+            req.IsCustomer, req.IsVendor, req.CreditLimit, req.ScorecardRating, req.PaymentTermsDays,
+            entityType: req.EntityType, phone: req.Phone, email: req.Email, website: req.Website,
+            address: req.Address, province: req.Province, industry: req.Industry, source: req.Source,
+            ownerName: req.OwnerName, tags: req.Tags, notes: req.Notes);
         _dbContext.ErpBusinessPartners.Add(e);
         await _dbContext.SaveChangesAsync(ct);
-        return new ErpBusinessPartnerViewModel(e.Id, e.PartnerCode, e.Name, e.TaxId, e.IsCustomer, e.IsVendor, e.CreditLimit, e.ScorecardRating, e.PaymentTermsDays, e.Status);
+        return MapPartner(e);
     }
 
     public async Task<IReadOnlyList<CrmPartnerContactViewModel>> GetPartnerContactsAsync(Guid partnerId, CancellationToken ct)
@@ -198,7 +210,12 @@ public sealed class ErpRepository : IErpRepository
 
     public async Task<ErpDealLeadViewModel> CreateDealAsync(CreateErpDealLeadRequest req, CancellationToken ct)
     {
-        var e = ErpDealLead.Create(RequireTenantId(), req.DealCode, req.Title, req.CustomerName, req.OwnerName, req.Stage, req.ExpectedValue, req.HealthScore, req.ExpectedCloseDate, req.PartnerId, req.LossReason, req.LossNote);
+        var e = ErpDealLead.Create(
+            RequireTenantId(), req.DealCode, req.Title, req.CustomerName, req.OwnerName,
+            req.Stage, req.ExpectedValue, req.HealthScore, req.ExpectedCloseDate,
+            req.PartnerId, req.LossReason, req.LossNote,
+            req.EntityType, req.ContactPhone, req.ContactEmail, req.ContactChannel,
+            req.InterestedProduct, req.Source, req.Notes);
         _dbContext.ErpDealLeads.Add(e);
         await _dbContext.SaveChangesAsync(ct);
         return MapDeal(e);
@@ -568,9 +585,12 @@ public sealed class ErpRepository : IErpRepository
     {
         var e = await _dbContext.ErpBusinessPartners.FirstOrDefaultAsync(x => x.Id == id, ct)
             ?? throw new DomainException("Business partner not found.");
-        e.Update(req.Name, req.TaxId, req.IsCustomer, req.IsVendor, req.CreditLimit, req.ScorecardRating, req.PaymentTermsDays, req.Status);
+        e.Update(
+            req.Name, req.TaxId, req.IsCustomer, req.IsVendor, req.CreditLimit, req.ScorecardRating, req.PaymentTermsDays, req.Status,
+            req.EntityType, req.Phone, req.Email, req.Website, req.Address, req.Province,
+            req.Industry, req.Source, req.OwnerName, req.Tags, req.Notes);
         await _dbContext.SaveChangesAsync(ct);
-        return new ErpBusinessPartnerViewModel(e.Id, e.PartnerCode, e.Name, e.TaxId, e.IsCustomer, e.IsVendor, e.CreditLimit, e.ScorecardRating, e.PaymentTermsDays, e.Status);
+        return MapPartner(e);
     }
 
     public async Task DeletePartnerAsync(Guid id, CancellationToken ct)
@@ -585,7 +605,11 @@ public sealed class ErpRepository : IErpRepository
     {
         var e = await _dbContext.ErpDealLeads.FirstOrDefaultAsync(x => x.Id == id, ct)
             ?? throw new DomainException("Deal not found.");
-        e.Update(req.Title, req.CustomerName, req.OwnerName, req.Stage, req.ExpectedValue, req.HealthScore, req.ExpectedCloseDate, req.PartnerId, req.LossReason, req.LossNote);
+        e.Update(
+            req.Title, req.CustomerName, req.OwnerName, req.Stage, req.ExpectedValue, req.HealthScore, req.ExpectedCloseDate,
+            req.PartnerId, req.LossReason, req.LossNote,
+            req.EntityType, req.ContactPhone, req.ContactEmail, req.ContactChannel,
+            req.InterestedProduct, req.Source, req.Notes);
         await _dbContext.SaveChangesAsync(ct);
         return MapDeal(e);
     }

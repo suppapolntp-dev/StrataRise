@@ -30,7 +30,7 @@ public interface ICoreRepository
     Task<ServiceResourceItemViewModel> CreateServiceResourceAsync(Guid tenantId, CreateServiceResourceRequest request, CancellationToken cancellationToken);
     Task<ServiceResourceItemViewModel> ToggleServiceResourceAsync(Guid tenantId, Guid resourceId, CancellationToken cancellationToken);
 
-    Task<ExpensesOverviewViewModel> GetExpensesAsync(Guid tenantId, Guid userId, string? status, CancellationToken cancellationToken);
+    Task<ExpensesOverviewViewModel> GetExpensesAsync(Guid tenantId, Guid userId, string? status, bool crmOnly, Guid? partnerId, Guid? dealId, CancellationToken cancellationToken);
     Task<ExpenseClaimViewModel> CreateExpenseClaimAsync(Guid tenantId, Guid userId, CreateExpenseClaimRequest request, CancellationToken cancellationToken);
 
     Task<IReadOnlyList<VaultDocumentViewModel>> GetVaultDocumentsAsync(Guid tenantId, Guid userId, string? category, string? search, CancellationToken cancellationToken);

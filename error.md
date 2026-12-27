@@ -2,29 +2,29 @@
 
 <!-- ERROR_ENTRIES_START -->
 
-## [2026-12-26 09:13] CS8917: `var enc = System.Net.WebUtility.HtmlEncode;`
+## [2026-12-28 04:22] Stray Closing Brace in `@switch` (`crm-customers-page.component.ts`)
 
-- **จุดที่เกิด (Location):** `backend/src/StrataRise.WebApi/Controllers/v1/ErpController.cs:70`
+- **จุดที่เกิด (Location):** `frontend/src/app/page/crm/customers/crm-customers-page.component.ts:610` (`npx ng build`)
 - **อาการ / ข้อความ Error:**
-  > `error CS8917: The delegate type could not be inferred.`
-- **วิเคราะห์สาเหตุ (Root Cause):** `WebUtility.HtmlEncode` มีหลาย overload ทำให้ C# compiler infer delegate type จาก `var` ไม่ได้
-- **วิธีแก้ (Resolution):** ระบุ type ชัดเจนเป็น `Func<string?, string> enc = s => System.Net.WebUtility.HtmlEncode(s ?? string.Empty);` และรัน `dotnet build` + `docker compose up -d --build backend` ผ่าน
-- **แนวทางเลี่ยงในครั้งหน้า (Prevention Rule):** ใช้ typed lambda หรือ helper static method เสมอเมื่ออ้างอิง method ที่มีหลาย overload
+  > `NG5002: Unexpected closing block. The block may have been closed earlier.`
+- **วิเคราะห์สาเหตุ (Root Cause):** เหลือปีกกาปิด `}` เกิน 1 ตัวตอนเปลี่ยนบล็อก `@if (drawerTab() === 'SUMMARY')` เป็น `@switch (drawerTab())`
+- **วิธีแก้ (Resolution):** ลบ `}` ที่เกิน 1 ตัวออก แล้ว rebuild ผ่าน `BUILD=0` (0 warnings)
+- **แนวทางเลี่ยงในครั้งหน้า (Prevention Rule):** เวลาแปลง `@if/@else` เป็น `@switch/@case` ให้ตรวจสอบคู่ `{`/`}` ทั้งหัวและท้ายบล็อกใน edit เดียวกัน
 
-## [2026-12-26 08:06] TS2339: `eventDate` ไม่มีใน `HrmCalendarEventDto`
+## [2026-12-28 03:29] Type Mismatch `lifecycleFilterList` (`crm-customers-page.component.ts`)
 
-- **จุดที่เกิด (Location):** `frontend/src/app/page/hrm/calendar/hrm-calendar-page.component.ts:199`
+- **จุดที่เกิด (Location):** `frontend/src/app/page/crm/customers/crm-customers-page.component.ts:441` (`npx ng build`)
 - **อาการ / ข้อความ Error:**
-  > `Property 'eventDate' does not exist on type 'HrmCalendarEventDto'.`
-- **วิเคราะห์สาเหตุ (Root Cause):** เดาชื่อฟิลด์วันที่เป็น `eventDate` โดยไม่ได้เปิดตรวจ interface `HrmCalendarEventDto` ที่ใช้ชื่อจริงว่า `startDate`
-- **วิธีแก้ (Resolution):** เปลี่ยนเป็น `e.startDate >= today` และรัน `npx ng build` ยืนยันซ้ำ
-- **แนวทางเลี่ยงในครั้งหน้า (Prevention Rule):** เปิดเช็ก DTO/interface ใน `src/app/types/` ทุกครั้งก่อนอ้างอิงฟิลด์ใน computed signal
+  > `TS2322: Property 'value' is missing in type '{ id: AccountTab; label: string; count: number; }'`
+- **วิเคราะห์สาเหตุ (Root Cause):** reuse ข้อมูลจาก `this.tabs().slice(0, 4)` ซึ่งใช้ key `id` เข้ากับ computed signal ที่ประกาศชนิดเป็น `value`
+- **วิธีแก้ (Resolution):** map key เป็น `.map((t) => ({ value: t.id, label: t.label, count: t.count }))` แล้ว rebuild ผ่าน `BUILD=0` (0 warnings)
+- **แนวทางเลี่ยงในครั้งหน้า (Prevention Rule):** ใช้ชื่อ key เดียวกัน (`id` หรือ `value`) หรือ `.map()` แปลงให้ตรง type ชัดเจนเมื่อ reuse computed list ข้าม UI block
 
-## [2026-12-26 05:14] CoreInternsController คืน HTTP 400 (`Tenant context is required.`) และ Drawer `(closeDrawer)` ไม่ปิด
+## [2026-12-28 03:17] Angular Component Style Budget Exceeded (`crm-dashboard-page.component.ts`)
 
-- **จุดที่เกิด (Location):** `backend/src/StrataRise.WebApi/Controllers/v1/InternshipsController.cs` (`CoreInternsController`) และ `frontend/src/app/page/core/kpi-vote/core-kpi-vote-page.component.ts` (+ 2 ไฟล์ที่ใช้ `<app-slide-over-drawer>`)
+- **จุดที่เกิด (Location):** `frontend/src/app/page/crm/dashboard/crm-dashboard-page.component.ts` (`npx ng build`)
 - **อาการ / ข้อความ Error:**
-  > `Unhandled exception 400 Method=GET Path=/api/v1/core/interns/config` / `Path=/api/v1/core/interns` — `StrataRise.Domain.Common.DomainException: Tenant context is required.`
-- **วิเคราะห์สาเหตุ (Root Cause):** 1) `HrmInternshipsController` มี `[AllowPlatformAdminTenantScope]` แต่ `CoreInternsController` ที่อยู่ในไฟล์เดียวกันลืมใส่ ทำให้เมื่อผู้ใช้ Platform Admin เรียก `/api/v1/core/interns*` middleware ไม่ผูก Tenant scope จึงตก `RequireTenantId()` 2) `SlideOverDrawerComponent` ประกาศ output ชื่อ `close` แต่มี 3 หน้าที่ผูก `(closeDrawer)` จึงกดปิด drawer ไม่ได้
-- **วิธีแก้ (Resolution):** เพิ่ม `[AllowPlatformAdminTenantScope]` บน `CoreInternsController`, rebuild/restart container `stratarise-api`, และแก้ `(closeDrawer)` เป็น `(close)` ทั้ง 3 หน้า พร้อมเปลี่ยนปุ่มปิด `×` เป็น SVG icon ใน shared drawer และ modal
-- **แนวทางเลี่ยงในครั้งหน้า (Prevention Rule):** ทุก controller ใต้ `/api/v1/core/*` และ `/api/v1/hrm/*` ที่เรียก service ที่บังคับ `RequireTenantId()` ต้องติด `[AllowPlatformAdminTenantScope]` เสมอ และตรวจชื่อ output event ของ shared component ให้ตรงทุกครั้งก่อนวางใช้งาน
+  > `WARNING: angular:styles/component:css;...;crm-dashboard-page.component.ts exceeded maximum budget. Budget 4.00 kB was not met by 1.53 kB with a total of 5.54 kB.`
+- **วิเคราะห์สาเหตุ (Root Cause):** วางสไตล์ layout 3-column Bento ทั้งหมด (~5.54 kB) ไว้ใน inline `styles` ของ component เดียว ทำให้เกิน `anyComponentStyle` budget (`4kB` warning) ใน `angular.json`
+- **วิธีแก้ (Resolution):** ย้าย CSS ทั้งหมดของหน้าไปที่ `frontend/src/styles/_crm-dashboard.css` และ `@import` ใน `frontend/src/styles.css` ตาม convention เดียวกับ `_core-dashboard.css` แล้ว rebuild ใหม่ได้ `BUILD=0` (0 warnings)
+- **แนวทางเลี่ยงในครั้งหน้า (Prevention Rule):** หน้า dashboard หรือ layout ซับซ้อนที่มีหลาย widget/section ให้แยกไฟล์สไตล์ไปที่ `frontend/src/styles/_<page>.css` ตั้งแต่แรกแทนการใส่ inline `styles` ยาวใน component

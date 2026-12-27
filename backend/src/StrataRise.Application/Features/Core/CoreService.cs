@@ -170,10 +170,10 @@ public sealed class CoreService
         return _repository.ToggleServiceResourceAsync(tenantId, resourceId, ct);
     }
 
-    public Task<ExpensesOverviewViewModel> GetExpensesAsync(string? status, CancellationToken ct)
+    public Task<ExpensesOverviewViewModel> GetExpensesAsync(string? status, bool crmOnly, Guid? partnerId, Guid? dealId, CancellationToken ct)
     {
         var (tenantId, userId) = RequireContext();
-        return _repository.GetExpensesAsync(tenantId, userId, status, ct);
+        return _repository.GetExpensesAsync(tenantId, userId, status, crmOnly, partnerId, dealId, ct);
     }
 
     public Task<ExpenseClaimViewModel> CreateExpenseClaimAsync(CreateExpenseClaimRequest request, CancellationToken ct)

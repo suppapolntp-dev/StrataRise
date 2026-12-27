@@ -177,9 +177,15 @@ public sealed class ExpenseClaimConfiguration : IEntityTypeConfiguration<Expense
         builder.Property(x => x.ApproverUserId).HasColumnName("approver_user_id");
         builder.Property(x => x.ReviewedAt).HasColumnName("reviewed_at");
         builder.Property(x => x.ReviewComment).HasColumnName("review_comment").HasMaxLength(400);
+        builder.Property(x => x.PartnerId).HasColumnName("partner_id");
+        builder.Property(x => x.DealId).HasColumnName("deal_id");
+        builder.Property(x => x.Venue).HasColumnName("venue").HasMaxLength(160);
+        builder.Property(x => x.Attendees).HasColumnName("attendees").HasMaxLength(300);
 
         builder.HasIndex(x => new { x.TenantId, x.ClaimNumber }).IsUnique().HasDatabaseName("uq_expense_claims_number");
         builder.HasIndex(x => new { x.TenantId, x.UserId, x.Status }).HasDatabaseName("ix_expense_claims_user_status");
+        builder.HasIndex(x => new { x.TenantId, x.PartnerId }).HasDatabaseName("ix_expense_claims_partner");
+        builder.HasIndex(x => new { x.TenantId, x.DealId }).HasDatabaseName("ix_expense_claims_deal");
         builder.HasOne<Tenant>().WithMany().HasForeignKey(x => x.TenantId).OnDelete(DeleteBehavior.Cascade);
     }
 }

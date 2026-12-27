@@ -174,9 +174,15 @@ export class CoreApi {
     return this.http.post<ServiceResourceItemDto>(`${this.base}/resources/${id}/toggle`, {});
   }
 
-  getExpenses(status?: string): Observable<ExpensesOverviewDto> {
+  getExpenses(
+    status?: string,
+    opts?: { crmOnly?: boolean; partnerId?: string; dealId?: string },
+  ): Observable<ExpensesOverviewDto> {
     let params = new HttpParams();
     if (status && status !== 'ALL') params = params.set('status', status);
+    if (opts?.crmOnly) params = params.set('crmOnly', 'true');
+    if (opts?.partnerId) params = params.set('partnerId', opts.partnerId);
+    if (opts?.dealId) params = params.set('dealId', opts.dealId);
     return this.http.get<ExpensesOverviewDto>(`${this.base}/expenses`, { params });
   }
 
@@ -188,6 +194,10 @@ export class CoreApi {
     receiptFileName: string | null;
     receiptSizeBytes: number | null;
     note: string | null;
+    partnerId?: string | null;
+    dealId?: string | null;
+    venue?: string | null;
+    attendees?: string | null;
   }): Observable<ExpenseClaimDto> {
     return this.http.post<ExpenseClaimDto>(`${this.base}/expenses`, payload);
   }

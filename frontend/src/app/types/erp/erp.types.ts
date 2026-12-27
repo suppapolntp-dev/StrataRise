@@ -9,6 +9,17 @@ export interface ErpBusinessPartnerDto {
   scorecardRating: number;
   paymentTermsDays: number;
   status: string;
+  entityType?: string;
+  phone?: string | null;
+  email?: string | null;
+  website?: string | null;
+  address?: string | null;
+  province?: string | null;
+  industry?: string | null;
+  source?: string | null;
+  ownerName?: string | null;
+  tags?: string | null;
+  notes?: string | null;
 }
 
 export interface ErpDealLeadDto {
@@ -24,6 +35,13 @@ export interface ErpDealLeadDto {
   partnerId?: string | null;
   lossReason?: string | null;
   lossNote?: string | null;
+  entityType?: string;
+  contactPhone?: string | null;
+  contactEmail?: string | null;
+  contactChannel?: string | null;
+  interestedProduct?: string | null;
+  source?: string | null;
+  notes?: string | null;
 }
 
 export interface ErpSalesDocumentDto {

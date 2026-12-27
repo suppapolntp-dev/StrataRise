@@ -26,6 +26,10 @@ public static class ExpenseCategories
     public const string Medical = "MEDICAL";
     public const string Travel = "TRAVEL";
     public const string Meal = "MEAL";
+    public const string ClientMeal = "CLIENT_MEAL";
+    public const string ClientDrink = "CLIENT_DRINK";
+    public const string Gift = "GIFT";
+    public const string Event = "EVENT";
     public const string Training = "TRAINING";
     public const string Equipment = "EQUIPMENT";
     public const string Other = "OTHER";
@@ -227,6 +231,10 @@ public sealed class ExpenseClaim : TenantScopedEntity
     public Guid? ApproverUserId { get; private set; }
     public DateTimeOffset? ReviewedAt { get; private set; }
     public string? ReviewComment { get; private set; }
+    public Guid? PartnerId { get; private set; }
+    public Guid? DealId { get; private set; }
+    public string? Venue { get; private set; }
+    public string? Attendees { get; private set; }
 
     public static ExpenseClaim Create(
         Guid tenantId,
@@ -239,7 +247,11 @@ public sealed class ExpenseClaim : TenantScopedEntity
         string? receiptFileName = null,
         long? receiptSizeBytes = null,
         string? note = null,
-        string status = ExpenseStatuses.Pending)
+        string status = ExpenseStatuses.Pending,
+        Guid? partnerId = null,
+        Guid? dealId = null,
+        string? venue = null,
+        string? attendees = null)
     {
         if (amount <= 0)
         {
@@ -261,6 +273,10 @@ public sealed class ExpenseClaim : TenantScopedEntity
             ReceiptSizeBytes = receiptSizeBytes,
             Note = string.IsNullOrWhiteSpace(note) ? null : note.Trim(),
             Status = status,
+            PartnerId = partnerId,
+            DealId = dealId,
+            Venue = string.IsNullOrWhiteSpace(venue) ? null : venue.Trim(),
+            Attendees = string.IsNullOrWhiteSpace(attendees) ? null : attendees.Trim(),
             CreatedAt = DateTimeOffset.UtcNow
         };
     }

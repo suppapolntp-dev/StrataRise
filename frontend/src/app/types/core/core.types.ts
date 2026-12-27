@@ -165,6 +165,13 @@ export interface ExpenseClaimDto {
   status: string;
   reviewComment: string | null;
   createdAt: string;
+  partnerId?: string | null;
+  partnerName?: string | null;
+  dealId?: string | null;
+  dealCode?: string | null;
+  dealTitle?: string | null;
+  venue?: string | null;
+  attendees?: string | null;
 }
 
 export interface ExpensesOverviewDto {

@@ -281,6 +281,7 @@ export const routes: Routes = [
       { path: 'crm/quotations/:id', canActivate: [permissionGuard('sales.manage')], loadComponent: () => import('./page/crm/quotations/crm-quotation-detail-page.component').then((m) => m.CrmQuotationDetailPageComponent) },
       { path: 'crm/orders', canActivate: [permissionGuard('sales.manage')], loadComponent: () => import('./page/sales/orders/sales-orders-page.component').then((m) => m.SalesOrdersPageComponent) },
       { path: 'crm/targets', canActivate: [permissionGuard('sales.manage')], loadComponent: () => import('./page/sales/targets/sales-targets-page.component').then((m) => m.SalesTargetsPageComponent) },
+      { path: 'crm/expenses', canActivate: [permissionGuard('sales.manage')], loadComponent: () => import('./page/crm/expenses/crm-expenses-page.component').then((m) => m.CrmExpensesPageComponent) },
       { path: 'sales/pipeline', redirectTo: 'crm/pipeline', pathMatch: 'full' },
       { path: 'sales/quotations', redirectTo: 'crm/quotations', pathMatch: 'full' },
       { path: 'sales/orders', redirectTo: 'crm/orders', pathMatch: 'full' },

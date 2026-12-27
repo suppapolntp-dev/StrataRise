@@ -15,11 +15,26 @@ public sealed class ErpBusinessPartner : TenantScopedEntity
     public decimal ScorecardRating { get; private set; }
     public int PaymentTermsDays { get; private set; }
     public string Status { get; private set; } = "ACTIVE";
+    public string EntityType { get; private set; } = "COMPANY";
+    public string? Phone { get; private set; }
+    public string? Email { get; private set; }
+    public string? Website { get; private set; }
+    public string? Address { get; private set; }
+    public string? Province { get; private set; }
+    public string? Industry { get; private set; }
+    public string? Source { get; private set; }
+    public string? OwnerName { get; private set; }
+    public string? Tags { get; private set; }
+    public string? Notes { get; private set; }
 
     public static ErpBusinessPartner Create(
         Guid tenantId, string partnerCode, string name, string taxId,
         bool isCustomer, bool isVendor, decimal creditLimit,
-        decimal scorecardRating, int paymentTermsDays, string status = "ACTIVE")
+        decimal scorecardRating, int paymentTermsDays, string status = "ACTIVE",
+        string? entityType = null, string? phone = null, string? email = null,
+        string? website = null, string? address = null, string? province = null,
+        string? industry = null, string? source = null, string? ownerName = null,
+        string? tags = null, string? notes = null)
     {
         return new ErpBusinessPartner
         {
@@ -34,13 +49,28 @@ public sealed class ErpBusinessPartner : TenantScopedEntity
             ScorecardRating = Math.Clamp(scorecardRating, 0m, 5m),
             PaymentTermsDays = Math.Max(0, paymentTermsDays),
             Status = status.Trim().ToUpperInvariant(),
+            EntityType = NormalizeEntityType(entityType),
+            Phone = TrimOrNull(phone),
+            Email = TrimOrNull(email),
+            Website = TrimOrNull(website),
+            Address = TrimOrNull(address),
+            Province = TrimOrNull(province),
+            Industry = TrimOrNull(industry),
+            Source = TrimOrNull(source),
+            OwnerName = TrimOrNull(ownerName),
+            Tags = TrimOrNull(tags),
+            Notes = TrimOrNull(notes),
             CreatedAt = DateTimeOffset.UtcNow
         };
     }
 
     public void Update(
         string name, string taxId, bool isCustomer, bool isVendor,
-        decimal creditLimit, decimal scorecardRating, int paymentTermsDays, string status)
+        decimal creditLimit, decimal scorecardRating, int paymentTermsDays, string status,
+        string? entityType = null, string? phone = null, string? email = null,
+        string? website = null, string? address = null, string? province = null,
+        string? industry = null, string? source = null, string? ownerName = null,
+        string? tags = null, string? notes = null)
     {
         Name = name.Trim();
         TaxId = taxId.Trim();
@@ -50,8 +80,44 @@ public sealed class ErpBusinessPartner : TenantScopedEntity
         ScorecardRating = Math.Clamp(scorecardRating, 0m, 5m);
         PaymentTermsDays = Math.Max(0, paymentTermsDays);
         Status = status.Trim().ToUpperInvariant();
+        if (entityType is not null) EntityType = NormalizeEntityType(entityType);
+        if (phone is not null) Phone = TrimOrNull(phone);
+        if (email is not null) Email = TrimOrNull(email);
+        if (website is not null) Website = TrimOrNull(website);
+        if (address is not null) Address = TrimOrNull(address);
+        if (province is not null) Province = TrimOrNull(province);
+        if (industry is not null) Industry = TrimOrNull(industry);
+        if (source is not null) Source = TrimOrNull(source);
+        if (ownerName is not null) OwnerName = TrimOrNull(ownerName);
+        if (tags is not null) Tags = TrimOrNull(tags);
+        if (notes is not null) Notes = TrimOrNull(notes);
         UpdatedAt = DateTimeOffset.UtcNow;
     }
+
+    public void EnrichIfEmpty(
+        string? entityType, string? phone, string? email, string? website,
+        string? address, string? province, string? industry, string? source,
+        string? ownerName, string? tags, string? notes)
+    {
+        if (!string.IsNullOrWhiteSpace(entityType)) EntityType = NormalizeEntityType(entityType);
+        Phone ??= TrimOrNull(phone);
+        Email ??= TrimOrNull(email);
+        Website ??= TrimOrNull(website);
+        Address ??= TrimOrNull(address);
+        Province ??= TrimOrNull(province);
+        Industry ??= TrimOrNull(industry);
+        Source ??= TrimOrNull(source);
+        OwnerName ??= TrimOrNull(ownerName);
+        Tags ??= TrimOrNull(tags);
+        Notes ??= TrimOrNull(notes);
+        UpdatedAt = DateTimeOffset.UtcNow;
+    }
+
+    private static string NormalizeEntityType(string? value)
+        => string.Equals(value?.Trim(), "INDIVIDUAL", StringComparison.OrdinalIgnoreCase) ? "INDIVIDUAL" : "COMPANY";
+
+    private static string? TrimOrNull(string? value)
+        => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 }
 
 public sealed class ErpDealLead : TenantScopedEntity
@@ -69,12 +135,22 @@ public sealed class ErpDealLead : TenantScopedEntity
     public DateOnly ExpectedCloseDate { get; private set; }
     public string? LossReason { get; private set; }
     public string? LossNote { get; private set; }
+    public string EntityType { get; private set; } = "COMPANY";
+    public string? ContactPhone { get; private set; }
+    public string? ContactEmail { get; private set; }
+    public string? ContactChannel { get; private set; }
+    public string? InterestedProduct { get; private set; }
+    public string? Source { get; private set; }
+    public string? Notes { get; private set; }
 
     public static ErpDealLead Create(
         Guid tenantId, string dealCode, string title, string customerName,
         string ownerName, string stage, decimal expectedValue,
         int healthScore, DateOnly expectedCloseDate,
-        Guid? partnerId = null, string? lossReason = null, string? lossNote = null)
+        Guid? partnerId = null, string? lossReason = null, string? lossNote = null,
+        string? entityType = null, string? contactPhone = null, string? contactEmail = null,
+        string? contactChannel = null, string? interestedProduct = null,
+        string? source = null, string? notes = null)
     {
         return new ErpDealLead
         {
@@ -91,6 +167,13 @@ public sealed class ErpDealLead : TenantScopedEntity
             ExpectedCloseDate = expectedCloseDate,
             LossReason = string.IsNullOrWhiteSpace(lossReason) ? null : lossReason.Trim().ToUpperInvariant(),
             LossNote = string.IsNullOrWhiteSpace(lossNote) ? null : lossNote.Trim(),
+            EntityType = string.Equals(entityType?.Trim(), "INDIVIDUAL", StringComparison.OrdinalIgnoreCase) ? "INDIVIDUAL" : "COMPANY",
+            ContactPhone = TrimOrNull(contactPhone),
+            ContactEmail = TrimOrNull(contactEmail),
+            ContactChannel = TrimOrNull(contactChannel)?.ToUpperInvariant(),
+            InterestedProduct = TrimOrNull(interestedProduct),
+            Source = TrimOrNull(source)?.ToUpperInvariant(),
+            Notes = TrimOrNull(notes),
             CreatedAt = DateTimeOffset.UtcNow
         };
     }
@@ -114,7 +197,10 @@ public sealed class ErpDealLead : TenantScopedEntity
     public void Update(
         string title, string customerName, string ownerName, string stage,
         decimal expectedValue, int healthScore, DateOnly expectedCloseDate,
-        Guid? partnerId = null, string? lossReason = null, string? lossNote = null)
+        Guid? partnerId = null, string? lossReason = null, string? lossNote = null,
+        string? entityType = null, string? contactPhone = null, string? contactEmail = null,
+        string? contactChannel = null, string? interestedProduct = null,
+        string? source = null, string? notes = null)
     {
         Title = title.Trim();
         PartnerId = partnerId;
@@ -134,8 +220,33 @@ public sealed class ErpDealLead : TenantScopedEntity
             LossReason = null;
             LossNote = null;
         }
+        if (entityType is not null) EntityType = string.Equals(entityType.Trim(), "INDIVIDUAL", StringComparison.OrdinalIgnoreCase) ? "INDIVIDUAL" : "COMPANY";
+        if (contactPhone is not null) ContactPhone = TrimOrNull(contactPhone);
+        if (contactEmail is not null) ContactEmail = TrimOrNull(contactEmail);
+        if (contactChannel is not null) ContactChannel = TrimOrNull(contactChannel)?.ToUpperInvariant();
+        if (interestedProduct is not null) InterestedProduct = TrimOrNull(interestedProduct);
+        if (source is not null) Source = TrimOrNull(source)?.ToUpperInvariant();
+        if (notes is not null) Notes = TrimOrNull(notes);
         UpdatedAt = DateTimeOffset.UtcNow;
     }
+
+    public void EnrichIfEmpty(
+        string? entityType, string? contactPhone, string? contactEmail,
+        string? contactChannel, string? interestedProduct, string? source, string? notes)
+    {
+        if (!string.IsNullOrWhiteSpace(entityType))
+            EntityType = string.Equals(entityType.Trim(), "INDIVIDUAL", StringComparison.OrdinalIgnoreCase) ? "INDIVIDUAL" : "COMPANY";
+        ContactPhone ??= TrimOrNull(contactPhone);
+        ContactEmail ??= TrimOrNull(contactEmail);
+        ContactChannel ??= TrimOrNull(contactChannel)?.ToUpperInvariant();
+        InterestedProduct ??= TrimOrNull(interestedProduct);
+        Source ??= TrimOrNull(source)?.ToUpperInvariant();
+        Notes ??= TrimOrNull(notes);
+        UpdatedAt = DateTimeOffset.UtcNow;
+    }
+
+    private static string? TrimOrNull(string? value)
+        => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 }
 
 public sealed class ErpSalesDocument : TenantScopedEntity

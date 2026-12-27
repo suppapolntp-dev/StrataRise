@@ -53,9 +53,9 @@
   --shadow-popover: 0 12px 32px rgba(15, 23, 42, 0.14);
   --z-topbar: 30;
   --z-sidebar: 40;
-  --z-popover: 50;
   --z-drawer: 60;
   --z-modal: 70;
+  --z-popover: 90;
 
   /* Motion */
   --transition-fast: 150ms cubic-bezier(0.16, 1, 0.3, 1);

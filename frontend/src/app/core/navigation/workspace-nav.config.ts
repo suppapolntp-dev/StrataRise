@@ -168,6 +168,7 @@ export const WORKSPACE_DEFINITIONS: WorkspaceDefinition[] = [
       { id: 'sales-quotations', route: '/crm/quotations', labelTh: 'ใบเสนอราคา', labelEn: 'Quotations', icon: 'receipt', requiredPermission: 'sales.manage' },
       { id: 'sales-orders', route: '/crm/orders', labelTh: 'ใบสั่งขาย & บิล', labelEn: 'Orders & Billing', icon: 'inbox', requiredPermission: 'sales.manage' },
       { id: 'sales-targets', route: '/crm/targets', labelTh: 'เป้ายอดขาย', labelEn: 'Sales Targets', icon: 'clock', requiredPermission: 'sales.manage' },
+      { id: 'crm-expenses', route: '/crm/expenses', labelTh: 'เบิกค่ารับรองลูกค้า', labelEn: 'Client Expenses', icon: 'receipt', requiredPermission: 'sales.manage' },
     ],
   },
   {

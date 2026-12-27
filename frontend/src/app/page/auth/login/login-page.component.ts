@@ -40,7 +40,6 @@ interface LoginCopy {
   refLabel: string;
   themeDark: string;
   themeLight: string;
-  footerNote: string;
   invalidCredentialsTitle: string;
   invalidCredentialsDetail: string;
   rateLimitedTitle: string;
@@ -52,7 +51,7 @@ interface LoginCopy {
 }
 
 const TH_COPY: LoginCopy = {
-  brandSubtitle: 'Multi-Tenant Enterprise ERP',
+  brandSubtitle: 'StrataRise ERP',
   panelHeadline: 'แพลตฟอร์มบริหารองค์กรที่ชัดเจนและเป็นหนึ่งเดียว',
   panelDescription: 'รวมการจัดการบริษัทในเครือ สาขา สิทธิ์การเข้าถึง และข้อมูลบุคลากรไว้ในพื้นที่ทำงานเดียว',
   panelHighlights: [
@@ -69,7 +68,7 @@ const TH_COPY: LoginCopy = {
       description: 'บันทึก Session และประวัติการทำงานสำคัญพร้อมรหัสอ้างอิง',
     },
   ],
-  panelFooter: 'HttpOnly Session · CSRF Protection · Tenant RLS',
+  panelFooter: '© 2026 StrataRise · Developed by Suppapol',
   heading: 'เข้าสู่ระบบ',
   subheading: 'ใช้อีเมลองค์กรของคุณเพื่อเข้าถึงพื้นที่ทำงาน StrataRise',
   emailLabel: 'อีเมล',
@@ -87,7 +86,6 @@ const TH_COPY: LoginCopy = {
   refLabel: 'รหัสอ้างอิง',
   themeDark: 'โหมดมืด',
   themeLight: 'โหมดสว่าง',
-  footerNote: 'การเชื่อมต่อนี้ได้รับการคุ้มครองด้วย HttpOnly Session Cookie และ CSRF Verification',
   invalidCredentialsTitle: 'อีเมลหรือรหัสผ่านไม่ถูกต้อง',
   invalidCredentialsDetail: 'กรุณาตรวจสอบอีเมลและรหัสผ่านของคุณแล้วลองใหม่อีกครั้ง',
   rateLimitedTitle: 'พยายามเข้าสู่ระบบถี่เกินไป',
@@ -99,7 +97,7 @@ const TH_COPY: LoginCopy = {
 };
 
 const EN_COPY: LoginCopy = {
-  brandSubtitle: 'Multi-Tenant Enterprise ERP',
+  brandSubtitle: 'StrataRise ERP',
   panelHeadline: 'Unified operations for modern enterprises.',
   panelDescription: 'Manage companies, branches, dynamic permissions, and core teams in one calm workspace.',
   panelHighlights: [
@@ -116,7 +114,7 @@ const EN_COPY: LoginCopy = {
       description: 'Tracked sessions and critical actions with correlation reference IDs.',
     },
   ],
-  panelFooter: 'HttpOnly Session · CSRF Protection · Tenant RLS',
+  panelFooter: '© 2026 StrataRise · Developed by Suppapol',
   heading: 'Sign in',
   subheading: 'Use your organization email to access your StrataRise workspace.',
   emailLabel: 'Email',
@@ -134,7 +132,6 @@ const EN_COPY: LoginCopy = {
   refLabel: 'Ref',
   themeDark: 'Dark',
   themeLight: 'Light',
-  footerNote: 'Protected with HttpOnly session cookies and CSRF token verification.',
   invalidCredentialsTitle: 'Invalid email or password',
   invalidCredentialsDetail: 'Please check your email and password and try again.',
   rateLimitedTitle: 'Too many sign-in attempts',

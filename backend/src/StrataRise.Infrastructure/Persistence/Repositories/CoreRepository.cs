@@ -754,22 +754,70 @@ public sealed class CoreRepository : ICoreRepository
             item.Id, item.Category, item.Code, item.Name, item.Description, item.QuantityTotal, item.IsActive);
     }
 
+    private static readonly string[] CrmExpenseCategories =
+    [
+        ExpenseCategories.ClientMeal,
+        ExpenseCategories.ClientDrink,
+        ExpenseCategories.Gift,
+        ExpenseCategories.Event
+    ];
+
     public async Task<ExpensesOverviewViewModel> GetExpensesAsync(
-        Guid tenantId, Guid userId, string? status, CancellationToken ct)
+        Guid tenantId, Guid userId, string? status, bool crmOnly, Guid? partnerId, Guid? dealId, CancellationToken ct)
     {
         var profile = await _db.EmployeeProfiles.AsNoTracking()
             .FirstOrDefaultAsync(p => p.TenantId == tenantId && p.UserId == userId, ct);
         var names = await LoadUserNamesAsync(tenantId, ct);
 
-        var allMine = await _db.ExpenseClaims.AsNoTracking()
-            .Where(e => e.TenantId == tenantId && e.UserId == userId)
+        var query = _db.ExpenseClaims.AsNoTracking()
+            .Where(e => e.TenantId == tenantId);
+
+        if (crmOnly)
+        {
+            query = query.Where(e =>
+                e.PartnerId != null
+                || e.DealId != null
+                || CrmExpenseCategories.Contains(e.Category));
+        }
+        else
+        {
+            query = query.Where(e => e.UserId == userId);
+        }
+
+        if (partnerId.HasValue)
+        {
+            query = query.Where(e => e.PartnerId == partnerId.Value);
+        }
+
+        if (dealId.HasValue)
+        {
+            query = query.Where(e => e.DealId == dealId.Value);
+        }
+
+        var allMine = await query
             .OrderByDescending(e => e.ExpenseDate)
+            .ThenByDescending(e => e.CreatedAt)
             .Take(100)
             .ToListAsync(ct);
 
         var filtered = string.IsNullOrWhiteSpace(status) || status == "ALL"
             ? allMine
             : allMine.Where(e => e.Status == status.Trim().ToUpperInvariant()).ToList();
+
+        var partnerIds = filtered.Where(e => e.PartnerId.HasValue).Select(e => e.PartnerId!.Value).Distinct().ToList();
+        var dealIds = filtered.Where(e => e.DealId.HasValue).Select(e => e.DealId!.Value).Distinct().ToList();
+
+        var partnerNames = partnerIds.Count > 0
+            ? await _db.ErpBusinessPartners.AsNoTracking()
+                .Where(p => p.TenantId == tenantId && partnerIds.Contains(p.Id))
+                .ToDictionaryAsync(p => p.Id, p => p.Name, ct)
+            : new Dictionary<Guid, string>();
+
+        var dealMap = dealIds.Count > 0
+            ? await _db.ErpDealLeads.AsNoTracking()
+                .Where(d => d.TenantId == tenantId && dealIds.Contains(d.Id))
+                .ToDictionaryAsync(d => d.Id, d => (d.DealCode, d.Title), ct)
+            : new Dictionary<Guid, (string DealCode, string Title)>();
 
         var limit = profile?.WelfareMedicalLimit ?? 25000m;
         var used = profile?.WelfareMedicalUsed ?? 0m;
@@ -780,12 +828,23 @@ public sealed class CoreRepository : ICoreRepository
             MedicalRemaining: Math.Max(0m, limit - used),
             PendingTotal: allMine.Where(e => e.Status == ExpenseStatuses.Pending).Sum(e => e.Amount),
             ApprovedTotal: allMine.Where(e => e.Status is ExpenseStatuses.Approved or ExpenseStatuses.Reimbursed).Sum(e => e.Amount),
-            Items: filtered.Select(e => new ExpenseClaimViewModel(
-                e.Id, e.ClaimNumber, e.UserId,
-                names.GetValueOrDefault(e.UserId, "พนักงาน"),
-                e.Category, e.Title, e.ExpenseDate, e.Amount, e.CurrencyCode,
-                e.ReceiptFileName, e.ReceiptSizeBytes, e.Note, e.Status,
-                e.ReviewComment, e.CreatedAt)).ToList());
+            Items: filtered.Select(e =>
+            {
+                var hasDeal = e.DealId.HasValue && dealMap.TryGetValue(e.DealId.Value, out var dealInfo);
+                return new ExpenseClaimViewModel(
+                    e.Id, e.ClaimNumber, e.UserId,
+                    names.GetValueOrDefault(e.UserId, "พนักงาน"),
+                    e.Category, e.Title, e.ExpenseDate, e.Amount, e.CurrencyCode,
+                    e.ReceiptFileName, e.ReceiptSizeBytes, e.Note, e.Status,
+                    e.ReviewComment, e.CreatedAt,
+                    e.PartnerId,
+                    e.PartnerId.HasValue ? partnerNames.GetValueOrDefault(e.PartnerId.Value) : null,
+                    e.DealId,
+                    hasDeal ? dealMap[e.DealId!.Value].DealCode : null,
+                    hasDeal ? dealMap[e.DealId!.Value].Title : null,
+                    e.Venue,
+                    e.Attendees);
+            }).ToList());
     }
 
     public async Task<ExpenseClaimViewModel> CreateExpenseClaimAsync(
@@ -795,18 +854,43 @@ public sealed class CoreRepository : ICoreRepository
         var number = $"EX-{DateTime.UtcNow:yyyy}-{(count + 1):D4}";
         var claim = ExpenseClaim.Create(
             tenantId, number, userId, request.Category, request.Title, request.ExpenseDate,
-            request.Amount, request.ReceiptFileName, request.ReceiptSizeBytes, request.Note);
+            request.Amount, request.ReceiptFileName, request.ReceiptSizeBytes, request.Note,
+            ExpenseStatuses.Pending, request.PartnerId, request.DealId, request.Venue, request.Attendees);
 
         _db.ExpenseClaims.Add(claim);
         await _db.SaveChangesAsync(ct);
 
         var names = await LoadUserNamesAsync(tenantId, ct);
+        string? partnerName = null;
+        if (claim.PartnerId.HasValue)
+        {
+            partnerName = await _db.ErpBusinessPartners.AsNoTracking()
+                .Where(p => p.TenantId == tenantId && p.Id == claim.PartnerId.Value)
+                .Select(p => p.Name)
+                .FirstOrDefaultAsync(ct);
+        }
+
+        string? dealCode = null;
+        string? dealTitle = null;
+        if (claim.DealId.HasValue)
+        {
+            var deal = await _db.ErpDealLeads.AsNoTracking()
+                .Where(d => d.TenantId == tenantId && d.Id == claim.DealId.Value)
+                .Select(d => new { d.DealCode, d.Title })
+                .FirstOrDefaultAsync(ct);
+            dealCode = deal?.DealCode;
+            dealTitle = deal?.Title;
+        }
+
         return new ExpenseClaimViewModel(
             claim.Id, claim.ClaimNumber, claim.UserId,
             names.GetValueOrDefault(claim.UserId, "พนักงาน"),
             claim.Category, claim.Title, claim.ExpenseDate, claim.Amount, claim.CurrencyCode,
             claim.ReceiptFileName, claim.ReceiptSizeBytes, claim.Note, claim.Status,
-            claim.ReviewComment, claim.CreatedAt);
+            claim.ReviewComment, claim.CreatedAt,
+            claim.PartnerId, partnerName,
+            claim.DealId, dealCode, dealTitle,
+            claim.Venue, claim.Attendees);
     }
 
     public async Task<IReadOnlyList<VaultDocumentViewModel>> GetVaultDocumentsAsync(

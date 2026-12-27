@@ -195,7 +195,14 @@ public sealed record ExpenseClaimViewModel(
     string? Note,
     string Status,
     string? ReviewComment,
-    DateTimeOffset CreatedAt);
+    DateTimeOffset CreatedAt,
+    Guid? PartnerId = null,
+    string? PartnerName = null,
+    Guid? DealId = null,
+    string? DealCode = null,
+    string? DealTitle = null,
+    string? Venue = null,
+    string? Attendees = null);
 
 public sealed record ExpensesOverviewViewModel(
     decimal MedicalLimit,
@@ -212,7 +219,11 @@ public sealed record CreateExpenseClaimRequest(
     decimal Amount,
     string? ReceiptFileName,
     long? ReceiptSizeBytes,
-    string? Note);
+    string? Note,
+    Guid? PartnerId = null,
+    Guid? DealId = null,
+    string? Venue = null,
+    string? Attendees = null);
 
 public sealed record VaultDocumentViewModel(
     Guid Id,

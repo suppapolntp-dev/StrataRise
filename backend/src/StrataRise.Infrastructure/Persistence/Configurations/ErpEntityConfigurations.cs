@@ -20,6 +20,17 @@ internal sealed class ErpBusinessPartnerConfiguration : IEntityTypeConfiguration
         b.Property(x => x.ScorecardRating).HasColumnName("scorecard_rating").HasPrecision(4, 2).IsRequired();
         b.Property(x => x.PaymentTermsDays).HasColumnName("payment_terms_days").IsRequired();
         b.Property(x => x.Status).HasColumnName("status").HasMaxLength(30).IsRequired();
+        b.Property(x => x.EntityType).HasColumnName("entity_type").HasMaxLength(20).HasDefaultValue("COMPANY").IsRequired();
+        b.Property(x => x.Phone).HasColumnName("phone").HasMaxLength(60);
+        b.Property(x => x.Email).HasColumnName("email").HasMaxLength(180);
+        b.Property(x => x.Website).HasColumnName("website").HasMaxLength(200);
+        b.Property(x => x.Address).HasColumnName("address").HasMaxLength(400);
+        b.Property(x => x.Province).HasColumnName("province").HasMaxLength(100);
+        b.Property(x => x.Industry).HasColumnName("industry").HasMaxLength(120);
+        b.Property(x => x.Source).HasColumnName("source").HasMaxLength(60);
+        b.Property(x => x.OwnerName).HasColumnName("owner_name").HasMaxLength(120);
+        b.Property(x => x.Tags).HasColumnName("tags").HasMaxLength(300);
+        b.Property(x => x.Notes).HasColumnName("notes").HasMaxLength(1000);
         b.HasOne<Tenant>().WithMany().HasForeignKey(x => x.TenantId).OnDelete(DeleteBehavior.Cascade);
         b.HasIndex(x => new { x.TenantId, x.PartnerCode }).HasDatabaseName("uq_erp_partners_code").IsUnique();
     }
@@ -42,6 +53,13 @@ internal sealed class ErpDealLeadConfiguration : IEntityTypeConfiguration<ErpDea
         b.Property(x => x.ExpectedCloseDate).HasColumnName("expected_close_date").IsRequired();
         b.Property(x => x.LossReason).HasColumnName("loss_reason").HasMaxLength(60);
         b.Property(x => x.LossNote).HasColumnName("loss_note").HasMaxLength(500);
+        b.Property(x => x.EntityType).HasColumnName("entity_type").HasMaxLength(20).HasDefaultValue("COMPANY").IsRequired();
+        b.Property(x => x.ContactPhone).HasColumnName("contact_phone").HasMaxLength(60);
+        b.Property(x => x.ContactEmail).HasColumnName("contact_email").HasMaxLength(180);
+        b.Property(x => x.ContactChannel).HasColumnName("contact_channel").HasMaxLength(40);
+        b.Property(x => x.InterestedProduct).HasColumnName("interested_product").HasMaxLength(200);
+        b.Property(x => x.Source).HasColumnName("source").HasMaxLength(60);
+        b.Property(x => x.Notes).HasColumnName("notes").HasMaxLength(1000);
         b.HasOne<Tenant>().WithMany().HasForeignKey(x => x.TenantId).OnDelete(DeleteBehavior.Cascade);
         b.HasOne<ErpBusinessPartner>().WithMany().HasForeignKey(x => x.PartnerId).OnDelete(DeleteBehavior.SetNull);
         b.HasIndex(x => new { x.TenantId, x.DealCode }).HasDatabaseName("uq_erp_deals_code").IsUnique();

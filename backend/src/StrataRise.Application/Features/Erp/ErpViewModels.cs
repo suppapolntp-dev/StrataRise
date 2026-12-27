@@ -3,24 +3,38 @@ namespace StrataRise.Application.Features.Erp;
 public sealed record ErpBusinessPartnerViewModel(
     Guid Id, string PartnerCode, string Name, string TaxId,
     bool IsCustomer, bool IsVendor, decimal CreditLimit,
-    decimal ScorecardRating, int PaymentTermsDays, string Status);
+    decimal ScorecardRating, int PaymentTermsDays, string Status,
+    string EntityType = "COMPANY", string? Phone = null, string? Email = null,
+    string? Website = null, string? Address = null, string? Province = null,
+    string? Industry = null, string? Source = null, string? OwnerName = null,
+    string? Tags = null, string? Notes = null);
 
 public sealed record CreateErpBusinessPartnerRequest(
     string PartnerCode, string Name, string TaxId,
     bool IsCustomer, bool IsVendor, decimal CreditLimit,
-    decimal ScorecardRating, int PaymentTermsDays);
+    decimal ScorecardRating, int PaymentTermsDays,
+    string? EntityType = null, string? Phone = null, string? Email = null,
+    string? Website = null, string? Address = null, string? Province = null,
+    string? Industry = null, string? Source = null, string? OwnerName = null,
+    string? Tags = null, string? Notes = null);
 
 public sealed record ErpDealLeadViewModel(
     Guid Id, string DealCode, string Title, string CustomerName,
     string OwnerName, string Stage, decimal ExpectedValue,
     int HealthScore, DateOnly ExpectedCloseDate,
-    Guid? PartnerId = null, string? LossReason = null, string? LossNote = null);
+    Guid? PartnerId = null, string? LossReason = null, string? LossNote = null,
+    string EntityType = "COMPANY", string? ContactPhone = null, string? ContactEmail = null,
+    string? ContactChannel = null, string? InterestedProduct = null,
+    string? Source = null, string? Notes = null);
 
 public sealed record CreateErpDealLeadRequest(
     string DealCode, string Title, string CustomerName,
     string OwnerName, string Stage, decimal ExpectedValue,
     int HealthScore, DateOnly ExpectedCloseDate,
-    Guid? PartnerId = null, string? LossReason = null, string? LossNote = null);
+    Guid? PartnerId = null, string? LossReason = null, string? LossNote = null,
+    string? EntityType = null, string? ContactPhone = null, string? ContactEmail = null,
+    string? ContactChannel = null, string? InterestedProduct = null,
+    string? Source = null, string? Notes = null);
 
 public sealed record UpdateStageRequest(string Stage, string? LossReason = null, string? LossNote = null);
 public sealed record UpdateDocStatusRequest(string Status, string? ThreeWayMatchStatus = null);
@@ -124,12 +138,19 @@ public sealed record CreateErpBudgetControlRequest(
 
 public sealed record UpdateErpBusinessPartnerRequest(
     string Name, string TaxId, bool IsCustomer, bool IsVendor,
-    decimal CreditLimit, decimal ScorecardRating, int PaymentTermsDays, string Status);
+    decimal CreditLimit, decimal ScorecardRating, int PaymentTermsDays, string Status,
+    string? EntityType = null, string? Phone = null, string? Email = null,
+    string? Website = null, string? Address = null, string? Province = null,
+    string? Industry = null, string? Source = null, string? OwnerName = null,
+    string? Tags = null, string? Notes = null);
 
 public sealed record UpdateErpDealLeadRequest(
     string Title, string CustomerName, string OwnerName, string Stage,
     decimal ExpectedValue, int HealthScore, DateOnly ExpectedCloseDate,
-    Guid? PartnerId = null, string? LossReason = null, string? LossNote = null);
+    Guid? PartnerId = null, string? LossReason = null, string? LossNote = null,
+    string? EntityType = null, string? ContactPhone = null, string? ContactEmail = null,
+    string? ContactChannel = null, string? InterestedProduct = null,
+    string? Source = null, string? Notes = null);
 
 public sealed record UpdateErpSalesDocumentRequest(
     string DocType, string CustomerName, DateOnly IssueDate,

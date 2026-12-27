@@ -16,7 +16,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261226031154_AddRoleParentsHierarchy";
+    public override string LastMigrationId => "20261227222658_AddCrmExpenseFields";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -697,6 +697,11 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("uuid")
                     .HasColumnName("approver_user_id");
 
+                b.Property<string>("Attendees")
+                    .HasMaxLength(300)
+                    .HasColumnType("character varying(300)")
+                    .HasColumnName("attendees");
+
                 b.Property<string>("Category")
                     .IsRequired()
                     .HasMaxLength(24)
@@ -719,6 +724,10 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("character varying(3)")
                     .HasColumnName("currency_code");
 
+                b.Property<Guid?>("DealId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("deal_id");
+
                 b.Property<DateTimeOffset?>("DeletedAt")
                     .HasColumnType("timestamp with time zone")
                     .HasColumnName("deleted_at");
@@ -737,6 +746,10 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasMaxLength(500)
                     .HasColumnType("character varying(500)")
                     .HasColumnName("note");
+
+                b.Property<Guid?>("PartnerId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("partner_id");
 
                 b.Property<string>("ReceiptFileName")
                     .HasMaxLength(200)
@@ -780,11 +793,22 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("uuid")
                     .HasColumnName("user_id");
 
+                b.Property<string>("Venue")
+                    .HasMaxLength(160)
+                    .HasColumnType("character varying(160)")
+                    .HasColumnName("venue");
+
                 b.HasKey("Id");
 
                 b.HasIndex("TenantId", "ClaimNumber")
                     .IsUnique()
                     .HasDatabaseName("uq_expense_claims_number");
+
+                b.HasIndex("TenantId", "DealId")
+                    .HasDatabaseName("ix_expense_claims_deal");
+
+                b.HasIndex("TenantId", "PartnerId")
+                    .HasDatabaseName("ix_expense_claims_partner");
 
                 b.HasIndex("TenantId", "UserId", "Status")
                     .HasDatabaseName("ix_expense_claims_user_status");
@@ -2173,6 +2197,11 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("uuid")
                     .HasColumnName("id");
 
+                b.Property<string>("Address")
+                    .HasMaxLength(400)
+                    .HasColumnType("character varying(400)")
+                    .HasColumnName("address");
+
                 b.Property<DateTimeOffset>("CreatedAt")
                     .HasColumnType("timestamp with time zone")
                     .HasColumnName("created_at");
@@ -2185,6 +2214,24 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.Property<DateTimeOffset?>("DeletedAt")
                     .HasColumnType("timestamp with time zone")
                     .HasColumnName("deleted_at");
+
+                b.Property<string>("Email")
+                    .HasMaxLength(180)
+                    .HasColumnType("character varying(180)")
+                    .HasColumnName("email");
+
+                b.Property<string>("EntityType")
+                    .IsRequired()
+                    .ValueGeneratedOnAdd()
+                    .HasMaxLength(20)
+                    .HasColumnType("character varying(20)")
+                    .HasDefaultValue("COMPANY")
+                    .HasColumnName("entity_type");
+
+                b.Property<string>("Industry")
+                    .HasMaxLength(120)
+                    .HasColumnType("character varying(120)")
+                    .HasColumnName("industry");
 
                 b.Property<bool>("IsCustomer")
                     .HasColumnType("boolean")
@@ -2206,6 +2253,16 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("character varying(180)")
                     .HasColumnName("name");
 
+                b.Property<string>("Notes")
+                    .HasMaxLength(1000)
+                    .HasColumnType("character varying(1000)")
+                    .HasColumnName("notes");
+
+                b.Property<string>("OwnerName")
+                    .HasMaxLength(120)
+                    .HasColumnType("character varying(120)")
+                    .HasColumnName("owner_name");
+
                 b.Property<string>("PartnerCode")
                     .IsRequired()
                     .HasMaxLength(40)
@@ -2216,16 +2273,36 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("integer")
                     .HasColumnName("payment_terms_days");
 
+                b.Property<string>("Phone")
+                    .HasMaxLength(60)
+                    .HasColumnType("character varying(60)")
+                    .HasColumnName("phone");
+
+                b.Property<string>("Province")
+                    .HasMaxLength(100)
+                    .HasColumnType("character varying(100)")
+                    .HasColumnName("province");
+
                 b.Property<decimal>("ScorecardRating")
                     .HasPrecision(4, 2)
                     .HasColumnType("numeric(4,2)")
                     .HasColumnName("scorecard_rating");
+
+                b.Property<string>("Source")
+                    .HasMaxLength(60)
+                    .HasColumnType("character varying(60)")
+                    .HasColumnName("source");
 
                 b.Property<string>("Status")
                     .IsRequired()
                     .HasMaxLength(30)
                     .HasColumnType("character varying(30)")
                     .HasColumnName("status");
+
+                b.Property<string>("Tags")
+                    .HasMaxLength(300)
+                    .HasColumnType("character varying(300)")
+                    .HasColumnName("tags");
 
                 b.Property<string>("TaxId")
                     .IsRequired()
@@ -2240,6 +2317,11 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.Property<DateTimeOffset?>("UpdatedAt")
                     .HasColumnType("timestamp with time zone")
                     .HasColumnName("updated_at");
+
+                b.Property<string>("Website")
+                    .HasMaxLength(200)
+                    .HasColumnType("character varying(200)")
+                    .HasColumnName("website");
 
                 b.HasKey("Id");
 
@@ -2331,6 +2413,21 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("uuid")
                     .HasColumnName("id");
 
+                b.Property<string>("ContactChannel")
+                    .HasMaxLength(40)
+                    .HasColumnType("character varying(40)")
+                    .HasColumnName("contact_channel");
+
+                b.Property<string>("ContactEmail")
+                    .HasMaxLength(180)
+                    .HasColumnType("character varying(180)")
+                    .HasColumnName("contact_email");
+
+                b.Property<string>("ContactPhone")
+                    .HasMaxLength(60)
+                    .HasColumnType("character varying(60)")
+                    .HasColumnName("contact_phone");
+
                 b.Property<DateTimeOffset>("CreatedAt")
                     .HasColumnType("timestamp with time zone")
                     .HasColumnName("created_at");
@@ -2351,6 +2448,14 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("timestamp with time zone")
                     .HasColumnName("deleted_at");
 
+                b.Property<string>("EntityType")
+                    .IsRequired()
+                    .ValueGeneratedOnAdd()
+                    .HasMaxLength(20)
+                    .HasColumnType("character varying(20)")
+                    .HasDefaultValue("COMPANY")
+                    .HasColumnName("entity_type");
+
                 b.Property<DateOnly>("ExpectedCloseDate")
                     .HasColumnType("date")
                     .HasColumnName("expected_close_date");
@@ -2363,6 +2468,11 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.Property<int>("HealthScore")
                     .HasColumnType("integer")
                     .HasColumnName("health_score");
+
+                b.Property<string>("InterestedProduct")
+                    .HasMaxLength(200)
+                    .HasColumnType("character varying(200)")
+                    .HasColumnName("interested_product");
 
                 b.Property<bool>("IsDeleted")
                     .ValueGeneratedOnAdd()
@@ -2380,6 +2490,11 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("character varying(60)")
                     .HasColumnName("loss_reason");
 
+                b.Property<string>("Notes")
+                    .HasMaxLength(1000)
+                    .HasColumnType("character varying(1000)")
+                    .HasColumnName("notes");
+
                 b.Property<string>("OwnerName")
                     .IsRequired()
                     .HasMaxLength(120)
@@ -2389,6 +2504,11 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.Property<Guid?>("PartnerId")
                     .HasColumnType("uuid")
                     .HasColumnName("partner_id");
+
+                b.Property<string>("Source")
+                    .HasMaxLength(60)
+                    .HasColumnType("character varying(60)")
+                    .HasColumnName("source");
 
                 b.Property<string>("Stage")
                     .IsRequired()

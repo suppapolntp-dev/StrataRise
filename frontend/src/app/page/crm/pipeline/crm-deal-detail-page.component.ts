@@ -46,7 +46,7 @@ const LOSS_REASONS = ['PRICE', 'COMPETITOR', 'TIMING', 'NO_DECISION', 'MISSING_F
               <h1 class="sr-page-title">{{ d.title }}</h1>
               <app-status-indicator [tone]="toneOf(d.stage)" [label]="d.stage" />
             </div>
-            <p class="sr-page-subtitle sr-mono-id">{{ d.dealCode }} · {{ d.customerName }}</p>
+            <p class="sr-page-subtitle"><span class="sr-mono-id">{{ d.dealCode }}</span> · {{ d.customerName }}</p>
           </div>
           <div class="sr-header-actions">
             <app-select-dropdown style="min-width:150px;" size="sm" [options]="stageOptions" [value]="d.stage" (valueChange)="onStageChange($event)" ariaLabel="Stage" />
@@ -58,7 +58,7 @@ const LOSS_REASONS = ['PRICE', 'COMPETITOR', 'TIMING', 'NO_DECISION', 'MISSING_F
 
         <div class="crm-split">
           <aside class="sr-table-panel" style="padding: var(--space-4); align-self: start;">
-            <h2 class="sr-cell-strong" style="margin:0 0 var(--space-3);">{{ isThai() ? 'รายละเอียดดีล' : 'Deal Summary' }}</h2>
+            <h2 class="crm-section-heading">{{ isThai() ? 'รายละเอียดดีล' : 'Deal Summary' }}</h2>
             <div class="sr-form-stack">
               <div><span class="sr-detail-label">{{ isThai() ? 'ลูกค้า' : 'Customer' }}</span>
                 <div class="sr-detail-val">
@@ -78,7 +78,7 @@ const LOSS_REASONS = ['PRICE', 'COMPETITOR', 'TIMING', 'NO_DECISION', 'MISSING_F
           </aside>
 
           <div>
-            <h2 class="sr-cell-strong" style="margin:0 0 var(--space-3);">{{ isThai() ? 'ไทม์ไลน์การติดตามดีล' : 'Deal Activity Timeline' }}</h2>
+            <h2 class="crm-section-heading">{{ isThai() ? 'ไทม์ไลน์การติดตามดีล' : 'Deal Activity Timeline' }}</h2>
             <app-crm-activity-timeline [dealId]="d.id" [partnerId]="d.partnerId ?? null" />
           </div>
         </div>
@@ -104,6 +104,7 @@ const LOSS_REASONS = ['PRICE', 'COMPETITOR', 'TIMING', 'NO_DECISION', 'MISSING_F
   `,
   styles: `
     .crm-split { display: grid; grid-template-columns: minmax(260px, 320px) 1fr; gap: var(--space-4); }
+    .crm-section-heading { margin: 0 0 var(--space-3); font-family: var(--font-sans); font-size: 0.9375rem; font-weight: 600; line-height: 1.4; color: var(--text-primary); }
     @media (max-width: 900px) { .crm-split { grid-template-columns: 1fr; } }
   `,
 })

@@ -1,4 +1,13 @@
-import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  ElementRef,
+  computed,
+  input,
+  output,
+  signal,
+  viewChild,
+} from '@angular/core';
 
 export interface ComboOption {
   value: string;
@@ -6,28 +15,38 @@ export interface ComboOption {
   hint?: string;
 }
 
+interface PanelCoords {
+  top: number;
+  left: number;
+  width: number;
+  openUp: boolean;
+}
+
 /**
  * D2 Boxless Searchable ComboBox (StrataRise locked style).
- * Supports single and multi selection with zero native radio/checkbox boxes:
- * uses row highlight + right-side checkmark + explicit selection mode helper label.
+ * Uses position: fixed floating panel anchored to the trigger button so it
+ * never gets clipped by table/card overflow: hidden or buried under drawers/modals.
  */
 @Component({
   selector: 'app-select-dropdown',
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
-    '(document:keydown.escape)': 'open.set(false)',
+    '(document:keydown.escape)': 'close()',
+    '(window:resize)': 'close()',
+    '(window:scroll)': 'onWindowScroll($event)',
     'style': 'display: block;',
   },
   template: `
     <div class="d2-anchor" [class.d2-anchor--sm]="size() === 'sm'">
       <button
+        #triggerBtn
         type="button"
         class="d2-trigger"
         [class.d2-trigger--sm]="size() === 'sm'"
         [disabled]="disabled()"
         [attr.aria-expanded]="open()"
         [attr.aria-label]="ariaLabel()"
-        (click)="!disabled() && open.set(!open())"
+        (click)="toggleOpen()"
       >
         <span class="d2-trigger__text">{{ triggerLabel() }}</span>
         <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
@@ -36,8 +55,16 @@ export interface ComboOption {
       </button>
 
       @if (open()) {
-        <div class="d2-backdrop" (click)="open.set(false)" aria-hidden="true"></div>
-        <div class="d2-panel" role="listbox" [attr.aria-multiselectable]="multiple()">
+        <div class="d2-backdrop" (click)="close()" aria-hidden="true"></div>
+        <div
+          class="d2-panel"
+          role="listbox"
+          [attr.aria-multiselectable]="multiple()"
+          [style.top.px]="coords().openUp ? null : coords().top"
+          [style.bottom.px]="coords().openUp ? coords().top : null"
+          [style.left.px]="coords().left"
+          [style.min-width.px]="coords().width"
+        >
           <div class="d2-mode-hint">
             <span>{{ multiple() ? 'เลือกได้หลายรายการ' : 'เลือกได้ 1 รายการ' }}</span>
             @if (multiple()) {
@@ -109,7 +136,8 @@ export interface ComboOption {
     .d2-trigger__text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .d2-backdrop { position: fixed; inset: 0; z-index: calc(var(--z-popover) - 1); }
     .d2-panel {
-      position: absolute; top: calc(100% + 6px); left: 0; right: 0; min-width: 220px; z-index: var(--z-popover);
+      position: fixed; min-width: 220px; max-width: min(360px, calc(100vw - 16px));
+      z-index: var(--z-popover);
       background: var(--bg-surface-elevated); border: 1px solid var(--border-subtle);
       border-radius: 10px; box-shadow: var(--shadow-popover); overflow: hidden;
     }
@@ -149,8 +177,11 @@ export class SelectDropdownComponent {
   readonly valueChange = output<string>();
   readonly valuesChange = output<string[]>();
 
+  private readonly triggerBtn = viewChild<ElementRef<HTMLButtonElement>>('triggerBtn');
+
   protected readonly open = signal(false);
   protected readonly query = signal('');
+  protected readonly coords = signal<PanelCoords>({ top: 0, left: 0, width: 220, openUp: false });
 
   protected readonly selectedValues = computed(() =>
     this.multiple() ? this.values() : this.value() !== null ? [this.value()!] : [],
@@ -173,6 +204,46 @@ export class SelectDropdownComponent {
     const found = this.options().find((o) => o.value === this.value());
     return found?.label ?? this.placeholder();
   });
+
+  protected toggleOpen(): void {
+    if (this.disabled()) return;
+    if (this.open()) {
+      this.close();
+      return;
+    }
+    this.updatePosition();
+    this.open.set(true);
+  }
+
+  protected close(): void {
+    if (this.open()) this.open.set(false);
+  }
+
+  protected onWindowScroll(event: Event): void {
+    if (!this.open()) return;
+    const target = event.target as HTMLElement | null;
+    if (target?.closest?.('.d2-panel')) return;
+    this.close();
+  }
+
+  private updatePosition(): void {
+    const btn = this.triggerBtn()?.nativeElement;
+    if (!btn) return;
+    const rect = btn.getBoundingClientRect();
+    const gap = 6;
+    const estimatedHeight = 260;
+    const spaceBelow = window.innerHeight - rect.bottom;
+    const openUp = spaceBelow < estimatedHeight && rect.top > spaceBelow;
+    const width = Math.max(220, rect.width);
+    const maxLeft = Math.max(8, window.innerWidth - width - 8);
+    const left = Math.min(Math.max(8, rect.left), maxLeft);
+    this.coords.set({
+      top: openUp ? window.innerHeight - rect.top + gap : rect.bottom + gap,
+      left,
+      width,
+      openUp,
+    });
+  }
 
   protected isSelected(val: string): boolean {
     return this.selectedValues().includes(val);
